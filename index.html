@@ -31,6 +31,8 @@ body { font-family: var(--font); color: #f3ecff; }
 .bar div { height: 100%; width: 100%; transition: width .2s linear; }
 .hp div { background: #b4453a; }
 .mp div { background: #3d6fae; }
+.st { height: .5em; }
+.st div { background: #6aa04a; }
 .xp { height: .35em; }
 .xp div { background: #c9a66b; }
 #hptxt, #mptxt { width: 4.5em; font-variant-numeric: tabular-nums; color: #bdb4a2; }
@@ -87,7 +89,11 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
 
 .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(10, 9, 8, .8); }
 .overlay.hide { display: none; }
-#title { cursor: pointer; }
+#title { cursor: default; }
+.home { display: flex; flex-direction: column; gap: .5em; width: 13em; margin-bottom: 1.4em; }
+.home .btn { width: 100%; font-size: .85em; padding: .55em 1em; }
+.home .btn.big { font-size: 1.05em; padding: .7em 1em; border-color: rgba(201, 166, 107, .7); }
+.howto { max-width: 40em; cursor: pointer; } .howto summary { color: #c9a66b; margin-bottom: .4em; }
 .logo { font-weight: 600; font-size: 5.2em; letter-spacing: .04em; color: #f1e7cf; text-shadow: 0 3px 12px rgba(0, 0, 0, .7); }
 .logo.small { font-size: 2.2em; }
 .sub { color: #bdb4a2; font-style: italic; font-size: .95em; margin: .1em 0 2em; }
@@ -103,7 +109,25 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
 .btn:hover, #resetBtn:hover { background: rgba(52, 46, 38, .95); border-color: rgba(236, 228, 212, .5); }
 .btn.danger, #resetBtn { color: #e3a493; border-color: rgba(227, 164, 147, .45); }
 #settings, #look, #inv, #shop, #reader { z-index: 5; }
-.reader { width: min(26em, 80%); text-align: center; }
+#touch { display: none; }
+body.touch #wrap { touch-action: none; -webkit-user-select: none; user-select: none; }
+body.touch #touch { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+#touch button { pointer-events: auto; font: inherit; color: #ece4d4; background: rgba(16, 14, 12, .55); border: 1px solid rgba(236, 228, 212, .3); border-radius: 50%; }
+#tStick { position: absolute; left: 4%; bottom: 14%; width: 9em; height: 9em; border-radius: 50%; background: rgba(16, 14, 12, .35); border: 1px solid rgba(236, 228, 212, .25); pointer-events: auto; }
+#tKnob { position: absolute; left: 50%; top: 50%; width: 3.6em; height: 3.6em; margin: -1.8em 0 0 -1.8em; border-radius: 50%; background: rgba(236, 228, 212, .35); }
+#tBtns { position: absolute; right: 3%; bottom: 14%; display: grid; grid-template-columns: repeat(3, 4.2em); gap: .5em; }
+#tBtns button { width: 4.2em; height: 4.2em; font-size: .8em; } #tBtns .big { background: rgba(201, 166, 107, .45); }
+#tBtns .speak { grid-column: span 2; width: auto; border-radius: 2.1em; } #tBtns .speak.on { background: #c94a3c; }
+#tTop { position: absolute; right: 13em; top: 1em; display: flex; gap: .4em; }
+#tTop button { border-radius: .4em; padding: .4em .7em; font-size: .7em; }
+body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mic { display: none; }
+.reader { width: min(26em, 80%); text-align: center; background: linear-gradient(90deg, #ece4d2, #f8f4ea 8%, #f8f4ea 92%, #ece4d2) !important;
+  border: .7em solid #5a2a9a !important; border-radius: .35em; box-shadow: inset 0 0 0 1px #c8b8e0, 0 10px 30px rgba(0, 0, 0, .6); color: #2a2230; padding: 1em 1.6em 1.2em !important; }
+.reader .hint { color: #5a5068; } #reader b { color: #3a1a6a; }
+.reader .rd-k, .reader .rd-k span { color: #7a6a8a; } .reader .rd-say { color: #4a3a5a; } .reader .rd-plain { color: #2a2230; } .reader .rd-desc { color: #5a5068; }
+.reader #rdIn { color: #2a2230; background: #fffdf8; border-color: #b8a8d0; }
+.rd-mic { margin: .7em auto .2em; padding: .35em .8em; width: fit-content; font-size: .85em; font-weight: 600; border-radius: 1em; background: #e8e0f0; color: #5a2a9a; }
+.rd-mic.on { background: #c94a3c; color: #fff; } .rd-mic.off { background: #ddd6cc; color: #7a6a60; }
 .rd-k { color: #9f978a; font-size: .85em; margin-top: .4em; } .rd-k span { margin-left: .5em; color: #bdb4a2; }
 .rd-name { font-size: 2.6em; font-weight: 700; margin: .25em 0 .05em; }
 .rd-say { font-style: italic; color: #d8cfbd; letter-spacing: .04em; }
@@ -126,7 +150,7 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
 .panel select, .panel input:not([type]) { font: inherit; color: #fff; background: rgba(0, 0, 0, .4); border: 1px solid rgba(236, 228, 212, .3); padding: .2em .5em; }
 .panel b { color: #c9a66b; font-variant-numeric: tabular-nums; }
 .panel .btn { margin-top: 1em; width: 100%; }
-.panel textarea { width: 100%; height: 4.2em; margin-top: .4em; font-family: 'JetBrains Mono', Consolas, monospace; font-size: .7em; color: #d8cfbd;
+.panel textarea { width: 100%; height: 4.2em; margin-top: .4em; font-family: var(--font); font-size: .7em; color: #d8cfbd;
   background: rgba(0, 0, 0, .4); border: 1px solid rgba(236, 228, 212, .3); resize: vertical; word-break: break-all; }
 .panel .hint { color: #9f978a; font-size: .85em; margin: .3em 0; }
 #compass { position: absolute; left: 50%; top: 1.2em; transform: translateX(-50%); width: 30em; height: 1.8em; overflow: hidden; font-size: .95em; background: rgba(16, 14, 12, .5);
@@ -137,6 +161,12 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
 #compass .mn { font-size: .75em; top: .3em; color: #bdb4a2; }
 #compass .tk { top: 1.05em; width: 1px; height: .5em; background: rgba(236, 228, 212, .35); }
 #compass .qm { top: 1.05em; width: .5em; height: .5em; background: #e070e0; transform: translateX(-50%) rotate(45deg); }
+#compass .mk.dr { border-top-color: #ff3a20; }
+#victory { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 8, 6, .6); z-index: 50; }
+#victory.hide { display: none; }
+#victory .vbox { background: #1d1813; border: 2px solid #c9a24a; padding: 1.6em 2.4em; text-align: center; color: #f1e7cf; max-width: 30em; }
+#victory h2 { color: #f0c040; margin: 0 0 .5em; }
+#victory button { margin-top: 1em; font: inherit; padding: .5em 1.4em; cursor: pointer; }
 #compass .mk { top: 1.0em; width: 0; height: 0; border-left: .32em solid transparent; border-right: .32em solid transparent; border-top: .55em solid #f0c040; }
 #compass .tm { top: 1.05em; width: .55em; height: .55em; border-radius: 50%; background: #b07aff; box-shadow: 0 0 6px #b07aff; }
 #bossbar { position: absolute; left: 50%; top: 3.9em; transform: translateX(-50%); width: 24em; display: none; text-align: center; }
@@ -148,7 +178,9 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
 #mmDirs span { position: absolute; font-size: .72em; font-weight: 700; color: #f1e7cf; transform: translate(-50%, -50%); }
 #mmDirs .n { left: 50%; top: -.75em; color: #ff8a7a; } #mmDirs .s { left: 50%; top: calc(100% + .75em); }
 #mmDirs .w { left: -.8em; top: 50%; } #mmDirs .e { left: calc(100% + .8em); top: 50%; }
-#mmDirs .sn { left: 50%; top: calc(100% + 2.1em); font-weight: 400; font-size: .62em; color: #bdb4a2; white-space: nowrap; }
+#mmDirs .clk { left: 50%; top: calc(100% + 3.7em); white-space: nowrap; text-align: center; font-size: .9em; font-weight: 700; color: #f1e7cf; font-variant-numeric: tabular-nums; }
+#mmDirs .rg { left: 50%; top: calc(100% + 2.2em); font-size: .62em; white-space: nowrap; text-align: center; }
+#mmDirs .sn { left: 50%; top: calc(100% + 3.5em); text-align: center; font-weight: 400; font-size: .62em; color: #bdb4a2; white-space: nowrap; }
 #items { position: absolute; left: 50%; bottom: 2.2em; transform: translateX(-50%); display: flex; gap: .35em; }
 .slot { position: relative; width: 3.4em; height: 3.4em; display: flex; align-items: center; justify-content: center; background: rgba(16, 14, 12, .82);
   border: 1px solid rgba(236, 228, 212, .25); }
@@ -192,21 +224,31 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
 <div id="wrap">
   <canvas id="view"></canvas>
   <canvas id="game" width="1280" height="720"></canvas>
+  <div id="touch">
+    <div id="tStick"><div id="tKnob"></div></div>
+    <div id="tBtns">
+      <button data-k=" ">Jump</button><button data-k="shift">Dodge</button><button data-act="use" class="big">Use</button>
+      <button data-k="v" class="speak">Hold to speak</button><button data-k="enter">Type</button><button data-k="t">Talk</button><button data-k="r">Ride</button>
+    </div>
+    <div id="tTop"><button data-k="m">Map</button><button data-k="i">Bag</button><button data-k="tab">Spells</button><button data-k="f">View</button><button data-k="h">Menu</button></div>
+  </div>
   <div id="hud">
     <div id="stats">
       <div class="row"><span class="lbl">HP</span><div class="bar hp"><div id="hpfill"></div></div><span id="hptxt"></span></div>
       <div class="row"><span class="lbl">MP</span><div class="bar mp"><div id="mpfill"></div></div><span id="mptxt"></span></div>
+      <div class="row"><span class="lbl">ST</span><div class="bar st"><div id="stfill"></div></div><span id="sttxt"></span></div>
       <div class="row"><span class="lbl" id="lv">Lv 1</span><div class="bar xp"><div id="xpfill"></div></div></div>
       <div id="quest"></div>
     </div>
     <div id="compass"></div>
     <div id="bossbar"><div id="bossname"></div><div class="bar"><div id="bossfill"></div></div></div>
-    <div id="mmDirs"><span class="n">N</span><span class="e">E</span><span class="s">S</span><span class="w">W</span><span class="sn" id="season"></span></div>
+    <div id="mmDirs"><span class="n">N</span><span class="e">E</span><span class="s">S</span><span class="w">W</span><span class="rg" id="region"></span><span class="sn" id="season"></span><span class="clk" id="clock"></span></div>
     <div id="items"></div>
     <canvas id="minimap" width="128" height="128"></canvas>
     <div id="mic"><span id="micdot"></span><span id="mictxt">MIC OFF</span><span id="heard"></span></div>
     <div id="toast"></div>
     <div id="banner"></div>
+    <div id="victory" class="hide"><div class="vbox"><h2>The dragon is slain</h2><p id="vText"></p><button id="vOk">Keep exploring</button></div></div>
     <div id="castname"></div>
     <div id="bookhint"><kbd>Tab</kbd> spells <kbd>I</kbd> inventory <kbd>M</kbd> map</div>
     <div id="dialog"><b id="dlgName"></b><p id="dlgText"></p><div id="dlgOpts"></div></div>
@@ -215,15 +257,19 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
   <div id="title" class="overlay">
     <div class="logo">Incant</div>
     <div class="sub">a voice-cast adventure</div>
-    <div class="box">
-      <p>Speak an incantation to cast it. Tab opens your spellbook.</p>
-      <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop scrolls, stronger foes stronger spells. Village waystones let you travel from the map.</p>
+    <div class="home">
+      <button id="homePlay" class="btn big">Play</button>
+      <button id="titleLook" class="btn">Wizard</button>
+      <button id="titleSettings" class="btn">Settings</button>
+      <button id="homeNew" class="btn danger">New world</button>
+    </div>
+    <details class="box howto"><summary>How to play</summary>
+      <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
+      <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
       <p>1: wand (spells) &middot; 2: sword &middot; 3-6: hold a potion &middot; 7: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
-      <p id="voicenote"></p>
-    </div>
-    <div class="btnrow"><button id="titleLook" class="btn">Wizard</button><button id="titleSettings" class="btn">Settings</button></div>
-    <div class="go">CLICK TO BEGIN</div>
+    </details>
+    <p id="voicenote" class="hint"></p>
   </div>
   <div id="help" class="overlay hide">
     <div class="logo small">Paused</div>
@@ -247,7 +293,8 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
       <div id="rdSay" class="rd-say"></div>
       <div id="rdPlain" class="rd-plain"></div>
       <div id="rdDesc" class="rd-desc"></div>
-      <p class="hint">Read both aloud to learn it: hold V and say the incantation and the plain words. Or type them below and press Enter.</p>
+      <div id="rdMic" class="rd-mic"></div>
+      <p class="hint">Read both aloud to learn it: <b>hold V</b> and say the incantation and the plain words. Or type them below and press Enter.</p>
       <input id="rdIn" autocomplete="off" spellcheck="false" placeholder="type the words here">
       <p id="rdMsg" class="hint"></p>
     </div>
@@ -287,6 +334,7 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
       <label>Pixel mode (retro low-res look) <input type="checkbox" data-key="pixel"></label>
       <h3>Audio &amp; voice</h3>
       <label>Sound volume <span><input type="range" data-key="volume" min="0" max="1" step="0.05"><output></output></span></label>
+      <label>Music volume <span><input type="range" data-key="music" min="0" max="1" step="0.05"><output></output></span></label>
       <label>Push-to-talk (hold V to speak spells) <input type="checkbox" data-key="ptt"></label>
       <h3>World</h3>
       <label>Current seed <b id="seedNow"></b></label>
@@ -484,7 +532,7 @@ const World = {
     this.chunk(cx, cy).t[(y - cy * CS) * CS + (x - cx * CS)] = t;
     this.changed(x, y);
   },
-  set(x, y, t) { this.put(x, y, t); this.mods.set(tkey(x, y), t); },
+  set(x, y, t) { this.put(x, y, t); this.mods.set(tkey(x, y), t); if (this.onMod) this.onMod(x, y, t); },
   // height in tiles; shared by the 3D view and spell collision (spells fly over anything lower)
   height(x, y) {
     const v = this.variantAt(x, y);
@@ -538,7 +586,7 @@ const World = {
     return Math.abs(k) < 1 ? 0.6 * Math.sqrt(1 - k * k) : 0;
   },
   // what blocks a walker: the widest part of the prop below head height
-  walkR(p, x, y) { return Math.max(this.propRadius(p, 0.05, x, y), this.propRadius(p, 0.3, x, y)); }, // low pine branches no longer block walking
+  walkR(p, x, y) { const r = Math.max(this.propRadius(p, 0.05, x, y), this.propRadius(p, 0.3, x, y)); return p.t === T.TREE ? Math.max(r, 0.21 * p.sc) : p.t === T.PINE ? Math.max(r, 0.17 * p.sc) : r; }, // trees a little wider than their trunks: woods slow you, but you can still slip through // low pine branches no longer block walking
   // small round solids that are not tiles: lantern posts
   posts() {
     const list = this.lanterns.map(([x, y]) => ({ cx: x + 0.5, cy: y + 0.5, r: 0.12 }));
@@ -550,7 +598,14 @@ const World = {
     for (let ty = Math.floor(y0) - 1; ty <= Math.floor(y1) + 1; ty++) for (let tx = Math.floor(x0) - 1; tx <= Math.floor(x1) + 1; tx++) {
       if (!this.solid(tx, ty, fly)) continue;
       const p = this.prop(tx, ty);
-      if (p ? hitCircle(p.cx, p.cy, this.walkR(p, tx, ty)) : tx + 1 > x0 && tx < x1 && ty + 1 > y0 && ty < y1) return true;
+      if (p) { if (hitCircle(p.cx, p.cy, this.walkR(p, tx, ty))) return true; continue; }
+      let a0 = tx, a1 = tx + 1, b0 = ty, b1 = ty + 1;
+      const t = this.get(tx, ty);
+      if (t === T.WATER || t === T.DEEP) { // water stops 0.3 short of shores that face land, so diagonal pinches between pools are walkable; water-to-water stays sealed
+        const wet = (x, y) => { const n = this.get(x, y); return n === T.WATER || n === T.DEEP; };
+        if (!wet(tx - 1, ty)) a0 += 0.3; if (!wet(tx + 1, ty)) a1 -= 0.3; if (!wet(tx, ty - 1)) b0 += 0.3; if (!wet(tx, ty + 1)) b1 -= 0.3;
+      }
+      if (a1 > x0 && a0 < x1 && b1 > y0 && b0 < y1) return true;
     }
     return this.posts().some((c) => hitCircle(c.cx, c.cy, c.r));
   },
@@ -632,6 +687,10 @@ const World = {
   // Random places: at most one per 96x96 cell, decided by the seed, kept clear of the spawn village.
   CELL: 96,
   cells: new Map(),
+  lair() { // the dragon's lair: centre of the cell ~1500 tiles out at a seeded angle (so its stamp never leaves the cell)
+    const a = hash2(7, 7, this.seed) * Math.PI * 2, C = this.CELL;
+    return { x: Math.floor((64 + Math.cos(a) * 1500) / C) * C + C / 2, y: Math.floor((64 + Math.sin(a) * 1500) / C) * C + C / 2 };
+  },
   cell(gx, gy) {
     const k = gx + ',' + gy;
     let c = this.cells.get(k);
@@ -640,6 +699,17 @@ const World = {
     this.cells.set(k, c);
     const s = this.seed, C = this.CELL, roll = hash2(gx, gy, s + 404);
     const x = gx * C + 20 + Math.floor(hash2(gx, gy, s + 405) * (C - 40)), y = gy * C + 20 + Math.floor(hash2(gx, gy, s + 406) * (C - 40));
+    const L = this.lair();
+    if (Math.floor(L.x / C) === gx && Math.floor(L.y / C) === gy) { // scorched ground in a ring of crags, a cave mound to the north, a gap to the south
+      const { S, circle, ring, rect } = this.stamper(c.stamps), lx = L.x, ly = L.y;
+      circle(lx, ly, 16, T.ASH);
+      ring(lx, ly, 12.5, 15, T.ROCK);
+      rect(lx - 2, ly + 11, lx + 2, ly + 16, T.ASH);
+      rect(lx - 4, ly - 14, lx + 4, ly - 8, T.ROCK);
+      for (let i = 0; i < 7; i++) { const a = hash2(i, 9, s + 810) * Math.PI * 2, d = 5 + hash2(i, 10, s + 810) * 5; S(Math.round(lx + Math.cos(a) * d), Math.round(ly + Math.sin(a) * d), T.BOULDER); }
+      c.sites.push({ kind: 'lair', id: k, x: lx, y: ly, r: 15 });
+      return c;
+    }
     const kind = this.siteKind(roll);
     const b = this.baseTile(x, y);
     if (!kind || Math.hypot(x - 64, y - 64) < 40 || b === T.WATER || b === T.DEEP) return c;
@@ -647,14 +717,19 @@ const World = {
     let n = 0;
     const r = () => hash2(gx * 131 + n++, gy, s + 407);
     if (kind === 'village') {
-      circle(x, y, 14);
-      road(x - 16, y, x + 16, y); road(x, y - 12, x, y + 12);
-      for (let yy = y - 12; yy <= y + 12; yy++) for (let xx = x - 12; xx <= x + 12; xx++)
-        if ((xx - x) ** 2 + (yy - y) ** 2 < 140 && hash2(xx, yy, s + 408) < 0.08 && get(xx, yy) === T.GRASS) S(xx, yy, T.FLOWER);
+      const kindR = this.realmAt(x, y).type.kind, lean = { Heartlands: 0.35, Bloomvale: 0.3, Wildwood: 0.1, Sunscorch: 0.05 }[kindR] ?? -0.15;
+      const sz = r() + lean, R = sz < 0.35 ? 10 : sz < 0.85 ? 14 : 19; // hamlet, village or town; gentle regions grow bigger ones
+      circle(x, y, R);
+      road(x - R - 2, y, x + R + 2, y); road(x, y - R + 2, x, y + R - 2);
+      for (let yy = y - R; yy <= y + R; yy++) for (let xx = x - R; xx <= x + R; xx++)
+        if ((xx - x) ** 2 + (yy - y) ** 2 < (R - 2) ** 2 && hash2(xx, yy, s + 408) < 0.08 && get(xx, yy) === T.GRASS) S(xx, yy, T.FLOWER);
       circle(x, y, 3.2, T.DIRT);
       S(x + 2, y + 2, T.WAYSTONE); // fast-travel stone on the square
-      for (const [dx, dy] of [[-8, -7], [4, -7], [-8, 4], [4, 4], [-15, -2], [11, -2]]) if (r() < 0.7) house(x + dx, y + dy, c.houses);
-      c.sites.push({ kind, id: k, x, y, r: 14 });
+      const SLOTS = [[-8, -7], [4, -7], [-8, 4], [4, 4], [-15, -2], [11, -2], [-8, -14], [4, -14], [-8, 11], [4, 11], [-15, -9], [11, -9], [-15, 5], [11, 5]];
+      const nSlots = R === 10 ? 4 : R === 14 ? 6 : 14, keep = R === 10 ? 0.65 : R === 14 ? 0.75 : 0.85, first = c.houses.length;
+      for (const [dx, dy] of SLOTS.slice(0, nSlots)) if (r() < keep) house(x + dx, y + dy, c.houses);
+      for (const h of c.houses.slice(first)) h.style = kindR; // houses are built in their region's style
+      c.sites.push({ kind, id: k, x, y, r: R });
     } else if (kind === 'dungeon') {
       // dark walled dungeon: pillars off the centre cross (so the way to the chest stays open), a random spell gate on one side
       const w = 7 + Math.floor(r() * 4), h = 6 + Math.floor(r() * 3);
@@ -695,8 +770,8 @@ const World = {
     return out.filter((st) => Math.hypot(st.x - x, st.y - y) < r);
   },
   villagesNear(x, y, r) { // the spawn village plus generated ones
-    const out = this.sitesNear(x, y, r).filter((st) => st.kind === 'village').map((st) => ({ id: st.id, x: st.x, y: st.y }));
-    if (Math.hypot(64 - x, 64 - y) < r) out.unshift({ id: 'home', x: 64, y: 64 });
+    const out = this.sitesNear(x, y, r).filter((st) => st.kind === 'village').map((st) => ({ id: st.id, x: st.x, y: st.y, r: st.r }));
+    if (Math.hypot(64 - x, 64 - y) < r) out.unshift({ id: 'home', x: 64, y: 64, r: 14 });
     return out;
   },
   siteAt(x, y) {
@@ -1281,7 +1356,7 @@ const Voice = {
 (() => {
   let VW = 320; // overlay units: always 180 tall, width follows the window's aspect (see fit)
   const VH = 180, TS = 16, SAVE_KEY = 'incant-save-v5', SETTINGS_KEY = 'incant-settings';
-  const SETTINGS = Object.assign({ sens: 1, invertY: false, fov: 60, quality: 'high', volume: 0.8, fullscreen: true, pixel: false, view: 3, fog: 'normal', ptt: true },
+  const SETTINGS = Object.assign({ sens: 1, invertY: false, fov: 60, quality: 'high', volume: 0.8, music: 0.6, fullscreen: true, pixel: false, view: 3, fog: 'normal', ptt: true },
     JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
   const $ = (id) => document.getElementById(id);
   const cv = $('game'), ctx = cv.getContext('2d');
@@ -1308,10 +1383,36 @@ const Voice = {
     nova: 'A burst around you that', rain: 'Strikes every nearby foe and', seeker: 'A homing missile that', meteor: 'Falls where you aim and',
     blink: 'Blinks you forward; the landing', aura: 'An aura around you that', shield: 'A ward that absorbs blows while it', mend: 'Instantly',
   };
-  const SHAPE_WORD = { bolt: 'bolt', spray: 'spray', orb: 'orb', wave: 'wave', nova: 'nova', rain: 'rain', seeker: 'seeker', meteor: 'meteor', blink: 'blink', aura: 'ward', shield: 'shield', mend: 'heal' };
-  const BASE = { bolt: [3, 0.28], spray: [4, 0.55], orb: [5, 0.9], wave: [4, 0.5], nova: [6, 1.1], rain: [8, 1.3], seeker: [4, 0.6], meteor: [7, 1.2], blink: [4, 1.0], aura: [6, 1.0], shield: [5, 1.5], mend: [5, 0.8] };
-  const MIDS = ['a', 'e', 'i', 'o', 'u', 'ra', 're', 'ri', 'lo', 'ne', 'ta', 've', 'di', 'mo'];
-  const ENDS = ['tus', 'ra', 'ris', 'dus', 'nia', 'lum', 'ora', 'is', 'um', 'ara', 'ent', 'ix', 'or', 'ea', 'ius'];
+  const SHAPE_WORD = { bolt: 'bolt', spray: 'spray', orb: 'orb', wave: 'wave', nova: 'nova', rain: 'rain', seeker: 'seeker', meteor: 'meteor', blink: 'blink', aura: 'ward', shield: 'shield', mend: 'heal',
+    morph: 'toadform', petrify: 'petrify', reshape: 'reshape', calm: 'slumber', lure: 'lure', haste: 'haste', leap: 'leap', glow: 'glow', regen: 'renewal', veil: 'veil', dispel: 'unweave',
+    torment: 'torment', doom: 'doom', thrall: 'thrall' };
+  const BASE = { bolt: [3, 0.28], spray: [4, 0.55], orb: [5, 0.9], wave: [4, 0.5], nova: [6, 1.1], rain: [8, 1.3], seeker: [4, 0.6], meteor: [7, 1.2], blink: [4, 1.0], aura: [6, 1.0], shield: [5, 1.5], mend: [5, 0.8],
+    morph: [6, 3], petrify: [6, 2.5], reshape: [5, 1.5], calm: [5, 2], lure: [3, 3], haste: [6, 10], leap: [3, 1.5], glow: [3, 8], regen: [6, 6], veil: [7, 12], dispel: [5, 4], torment: [14, 6], doom: [25, 12], thrall: [18, 10] };
+  // the four schools: charms bend how things behave, transfiguration changes what they are, jinxes/hexes/curses harm, protective magic shields and heals
+  const SCHOOL = { curse: ['bolt', 'spray', 'orb', 'wave', 'seeker', 'nova', 'rain', 'meteor'], charm: ['blink', 'aura', 'lure', 'haste', 'leap', 'glow', 'calm'],
+    trans: ['morph', 'petrify', 'reshape'], ward: ['shield', 'mend', 'regen', 'veil', 'dispel'] };
+  const CAT_OF = { torment: 'curse', doom: 'curse', thrall: 'curse' };
+  for (const [c, l] of Object.entries(SCHOOL)) for (const sh of l) CAT_OF[sh] = c;
+  const DMG_ELS = ['fire', 'ice', 'wind', 'light', 'arcane', 'storm', 'shadow', 'earth', 'poison'];
+  const ELS_FOR = { morph: ['arcane', 'life', 'earth', 'poison', 'shadow'], petrify: ['earth', 'ice', 'arcane'], reshape: ['earth', 'ice', 'life', 'arcane', 'fire', 'wind', 'light'],
+    calm: ['arcane', 'light', 'life', 'shadow', 'wind'], lure: ['wind', 'arcane', 'light', 'storm'], haste: ['wind', 'storm', 'light', 'fire'], leap: ['wind', 'storm', 'earth', 'arcane'],
+    glow: ['light', 'fire', 'arcane', 'life'], regen: ['life', 'light', 'arcane', 'ice'], mend: ['life', 'light', 'arcane', 'ice'], veil: ['shadow', 'wind', 'arcane', 'ice', 'poison'], dispel: ['arcane', 'light', 'life', 'wind'] };
+  const SHAPE_DESC = {
+    morph: 'Transfigures a foe into a tiny, harmless creature for a while (bosses resist).', petrify: 'Turns a foe to stone for a few seconds.',
+    reshape: 'Transfigures the land ahead: rock crumbles, water freezes, ash regrows or thorns bloom, by its element.', calm: 'Lulls a foe into a deep sleep until it is struck (bosses resist).',
+    lure: 'Draws dropped items, coins and books to your feet.', haste: 'Lightens your step: you move faster for a while.', leap: 'Springs you high into the air.', glow: 'A light that follows you through the dark.',
+    regen: 'Mends your wounds slowly over a few seconds.', veil: 'Conceals you: foes lose track of you for a while.', dispel: 'Counters hostile magic: unweaves nearby missiles and breaks seals.',
+    torment: 'Forbidden. Fire, venom and dread that eat a foe away.', doom: 'Forbidden. Slays a foe outright; bosses only take grievous harm.', thrall: 'Forbidden. Binds a foe to fight its own kind for a while (bosses resist).',
+  };
+  const SHAPE_RANK = { meteor: 1, rain: 1, morph: 1, petrify: 1, calm: 1, veil: 1, haste: 1 };
+  function catLabel(sp) {
+    const c = CAT_OF[sp.shape];
+    if (c === 'curse') return sp.forbidden ? 'Forbidden curse' : sp.rank <= 2 ? 'Jinx' : sp.rank === 3 ? 'Hex' : 'Curse';
+    if (c === 'ward') return sp.shape === 'mend' || sp.shape === 'regen' ? 'Healing' : 'Protection';
+    return c === 'charm' ? 'Charm' : 'Transfiguration';
+  }
+  const MIDS = ['a', 'e', 'i', 'o', 'u', 'ra', 're', 'ri', 'lo', 'ne', 'ta', 've', 'di', 'mo', 'ca', 'fe', 'gi', 'lu', 'sa', 'pe', 'vo', 'ba', 'te', 'zo'];
+  const ENDS = ['tus', 'ra', 'ris', 'dus', 'nia', 'lum', 'ora', 'is', 'um', 'ara', 'ent', 'ix', 'or', 'ea', 'ius', 'ant', 'eus', 'ion', 'orn', 'esca', 'amus', 'ella', 'oth', 'ura', 'ys', 'ondo', 'ilda', 'ax'];
   const BANNED = ['incendio', 'glacius', 'lumos', 'nox', 'accio', 'expelliarmus', 'stupefy', 'reducto', 'confringo', 'episkey', 'aguamenti',
     'alohomora', 'ventus', 'protego', 'diffindo', 'sectumsempra', 'crucio', 'imperio', 'obliviate', 'fulgari', 'tonitrus', 'lumen'];
   const MODS = { // same element + shape, different feel
@@ -1333,17 +1434,17 @@ const Voice = {
     const st = parts.length > 1 ? parts.length - 2 : 0;
     return parts.map((q, i) => (i === st ? q.toUpperCase() : q)).join('-');
   }
-  function genSpells(seed) { // ~100 spells per world, all random: element x shape x modifier
+  function genSpells(seed) { // 400 spells per world in four schools, all random: element x shape x modifier
     let n = 0;
-    const r = () => hash2(n++, 777, seed), pick = (a) => a[(r() * a.length) | 0], els = Object.keys(ELEMENTS);
-    const plan = [], has = (el, sh, md) => plan.some((q) => q[0] === el && q[1] === sh && q[2] === md);
-    plan.push(['fire', pick(['bolt', 'spray', 'orb']), 'plain']); // the first spell is always a plain fire attack
+    const r = () => hash2(n++, 777, seed), pick = (a) => a[(r() * a.length) | 0];
+    const plan = [], seen = new Set(), add = (q) => { const k = q.join(); if (!seen.has(k)) { seen.add(k); plan.push(q); } };
+    add([pick(DMG_ELS), pick(PROJ), pick(['plain', 'swift'])]); // the first spell: always a rank 2 jinx of any harmful element, never a healing spell
     for (const el of ['fire', 'ice', pick(['wind', 'earth']), 'light', 'arcane']) // somewhere in the book, every kind of gate can be opened
-      if (!plan.some((q) => q[0] === el)) plan.push([el, pick([...PROJ, ...AREA]), pick(['plain', 'greater', 'wide'])]);
-    const want = 92 + ((r() * 17) | 0);
-    for (let tries = 0; plan.length < want && tries < 6000; tries++) {
-      const k = r(), sh = pick(k < 0.6 ? PROJ : k < 0.82 ? AREA : SELF), el = sh === 'mend' ? 'life' : pick(els), md = pick(modsFor(sh));
-      if (!has(el, sh, md)) plan.push([el, sh, md]);
+      if (!plan.some((q) => q[0] === el && CAT_OF[q[1]] === 'curse')) add([el, pick([...PROJ, ...AREA]), pick(['plain', 'greater', 'wide'])]);
+    for (const q of [['shadow', 'doom', 'plain'], ['poison', 'torment', 'plain'], ['arcane', 'thrall', 'plain']]) add(q); // the three forbidden curses
+    for (let tries = 0; plan.length < 400 && tries < 40000; tries++) {
+      const k = r(), sch = k < 0.5 ? 'curse' : k < 0.72 ? 'charm' : k < 0.85 ? 'trans' : 'ward', sh = pick(SCHOOL[sch]);
+      add([pick(ELS_FOR[sh] || (sch === 'curse' ? DMG_ELS : Object.keys(ELEMENTS))), sh, pick(modsFor(sh))]);
     }
     SPELLS = {}; ORDER = [];
     const used = new Set(), usedPh = [];
@@ -1358,10 +1459,11 @@ const Voice = {
       }
       if (!name) name = ELEMENTS[el].roots[0] + 'a' + MIDS[i % MIDS.length] + ENDS[i % ENDS.length];
       const MD = MODS[md], id = 's' + i, power = 0.85 + r() * 0.5, [cost, cd] = BASE[shape], E = ELEMENTS[el];
-      const base = shape === 'mend' ? 'Instantly mends your wounds.' : shape === 'shield' ? `A ${E.plain} ward that absorbs blows for a while.` : `${SHAPES[shape]} ${E.verb}.`;
+      const base = SHAPE_DESC[shape] || (shape === 'mend' ? 'Instantly mends your wounds.' : shape === 'shield' ? `A ${E.plain} ward that absorbs blows for a while.` : `${SHAPES[shape]} ${E.verb}.`);
+      const forbidden = ['doom', 'torment', 'thrall'].includes(shape);
       SPELLS[id] = { id, el, shape, mod: md, power, name: name[0].toUpperCase() + name.slice(1), say: sayIt(name), plain: `${MD.w ? MD.w + ' ' : ''}${E.plain} ${SHAPE_WORD[shape]}`,
         col: E.col, book: E.col, cost: Math.max(1, Math.round(cost * power * MD.cost)), cd: cd * MD.cd, desc: (MD.d ? MD.d + ' ' : '') + base,
-        rank: Math.max(1, Math.min(5, MOD_RANK[md] + (shape === 'meteor' || shape === 'rain' ? 1 : 0))) };
+        rank: forbidden ? 5 : Math.max(1, Math.min(5, MOD_RANK[md] + (SHAPE_RANK[shape] || 0))), forbidden };
       ORDER.push(id);
     });
   }
@@ -1386,14 +1488,14 @@ const Voice = {
     hp: 10, maxHp: 10, mana: 20, maxMana: 20, level: 1, xp: 0, inv: 0, kbx: 0, kby: 0,
     known: new Set(), casts: {}, cd: {}, glow: 0, castT: -9, castCol: '#fff', z: 0, vz: 0, // z = jump height in tiles
     mount: null, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buff: null, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
-    swingT: 0, swingCd: 0, zapT: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
+    swingT: 0, swingCd: 0, zapT: 0, stamina: 100, staminaT: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], gear: { sword: 0, wand: 0 }, points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
   };
   const cam = { x: 0, y: 0 };
   const keys = {};
   const mouse = { x: 0, y: 0, on: false };
 
   const masteryLvl = (id) => { const c = P.casts[id] || 0; let l = 0; for (let i = 1; i < MASTERY.length; i++) if (c >= MASTERY[i]) l = i; return l; };
-  const spellCost = (id) => Math.max(1, Math.round(SPELLS[id].cost * (1 - 0.1 * masteryLvl(id))));
+  const spellCost = (id) => Math.max(1, Math.round(SPELLS[id].cost * (1 - 0.1 * masteryLvl(id)) * WANDS[P.gear.wand].cost));
   const xpNeed = (l) => Math.round(10 * Math.pow(l, 1.5));
   const TRAIN = { // one point per level, spent in the inventory
     vit: ['Vitality', '+2 max health'], mind: ['Mind', '+4 max mana'], power: ['Spellpower', '+8% spell damage'], blade: ['Blade', '+0.5 sword damage'], swift: ['Swiftness', '+4% move speed'],
@@ -1408,7 +1510,7 @@ const Voice = {
   function nextHint() {
     if (!P.known.size) return 'Defeat a slime with your sword (click) to learn your first spell.';
     if (ORDER.length && ORDER.every((id) => P.known.has(id))) return 'You know every spell of this world.';
-    return 'Monsters sometimes drop spell scrolls (stronger foes, stronger spells). Rare shrine tomes and old bookshelves hold a few more.';
+    return 'Monsters sometimes drop spell scrolls (stronger foes, stronger spells). Rare shrine tomes and old bookshelves hold a few more.' + (P.dragon ? '' : ` Final quest: slay the level ${DRAGON_LVL} dragon (red mark).`);
   }
 
   // ---------- audio ----------
@@ -1448,6 +1550,7 @@ const Voice = {
     fizzle: () => tone(180, 0.15, 'square', 0.03, 120),
     kill: () => tone(420, 0.14, 'square', 0.04, 100),
     crack: () => tone(90, 0.35, 'sawtooth', 0.08, 40),
+    roar: () => { noise(1.3, 0.14, 260, 0.6); tone(95, 1.2, 'sawtooth', 0.08, 45); tone(140, 1, 'sawtooth', 0.04, 70, 0.1); },
   };
 
   // ---------- fx helpers ----------
@@ -1473,7 +1576,7 @@ const Voice = {
 
   // ---------- collision ----------
   // entity footprint = box of half-size hw (game px) centred on the feet, tested against model-shaped hitboxes
-  const PHW = 2.5; // player half-width in px against the world (was 4)
+  const PHW = 1.5; // player half-width in px against the world (enemy hits use foeBody, unchanged)
   function blocked(x, y, hw, fly) { return World.boxBlocked((x - hw) / TS, (y - hw) / TS, (x + hw) / TS, (y + hw) / TS, fly); }
   function moveEnt(e, dx, dy, hw, fly) {
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
@@ -1502,12 +1605,19 @@ const Voice = {
     const fps = window.View && View.fps, MD = MODS[sp.mod] || MODS.plain, speed = speed0 * MD.speed;
     for (let i = 0; i < MD.count; i++) { // twin / triple fan out a little
       const t = (i - (MD.count - 1) / 2) * 0.14, c = Math.cos(t), sn = Math.sin(t), a = { x: a0.x * c - a0.y * sn, y: a0.x * sn + a0.y * c };
-      G.shots.push({ el: sp.el, col: sp.col, shape: sp.shape, x: P.x + a.x * 6, y: P.y - 7 + a.y * 6, vx: a.x * speed, vy: a.y * speed, life, dmg, r: r * MD.size, hit: new Set(),
-        pierce: !!opt.pierce || MD.pierce, homing: !!opt.homing, zm: MD.zone,
+      G.shots.push({ el: sp.el, col: sp.col, shape: opt.shape || sp.shape, x: P.x + a.x * 6, y: P.y - 7 + a.y * 6, vx: a.x * speed, vy: a.y * speed, life, dmg, r: r * MD.size, hit: new Set(),
+        pierce: !!opt.pierce || MD.pierce, homing: !!opt.homing, zm: MD.zone, fx: opt.fx, fm: opt.fm,
         // height in tiles; in first person shots leave the eye and follow the look pitch
         h: (fps ? 0.75 : 0.45) + P.z + (P.mount ? 0.55 : 0), vh: fps && !opt.homing ? Math.tan(View.look) * speed / TS : 0 });
     }
   }
+  const weatherMul = (el) => { // the sky takes sides: rain and snow damp fire, storms feed lightning, snow feeds frost, sand feeds stone and wind
+    const w = G.weather;
+    return el === 'fire' && ['Rain', 'Thunderstorm', 'Snow', 'Blizzard'].includes(w) ? 0.8 : el === 'storm' && w === 'Thunderstorm' ? 1.3 : el === 'ice' && (w === 'Snow' || w === 'Blizzard') ? 1.25
+      : el === 'earth' && (w === 'Sandstorm' || w === 'Dust') ? 1.2 : el === 'wind' && (w === 'Blizzard' || w === 'Sandstorm') ? 1.2 : 1;
+  };
+  const inPeace = () => P.inside || World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) === 2; // villages: no blades, no spells but healing
+  const peaceFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Peaceful ground', '#bdb4a2'); };
   const buffOn = (k) => P.buff && P.buff.kind === k && P.buff.t > 0;
   const ITEMS = {
     heal: { name: 'Healing draught', short: 'Healing', col: '#e0505a', desc: 'Restores half your health.' },
@@ -1516,7 +1626,7 @@ const Voice = {
     might: { name: 'Might tonic', short: 'Might', col: '#c070ff', desc: 'Spells and sword hit harder for 45 s.' },
   };
   const ITEM_KEYS = ['heal', 'mana', 'swift', 'might'];
-  function giveCoins(n, x = P.x, y = P.y) { if (n > 0) { P.coins += n; floatText(x, y - 20, `+${n} coins`, '#f0c040'); } }
+  function giveCoins(n, x = P.x, y = P.y) { if (n > 0) { P.coins += n; floatText(x, y - 20, `+${n} coins`, '#f0c040'); tone(1320, 0.06, 'square', 0.02); tone(1760, 0.12, 'square', 0.02, null, 0.06); } }
   function giveItem(k, n = 1, x = P.x, y = P.y) { P.items[k] = (P.items[k] || 0) + n; floatText(x, y - 14, `+${n} ${ITEMS[k].name}`, ITEMS[k].col); }
   function holdItem(k) { if (P.items[k] > 0) setWeapon(k); else SFX.fizzle(); }
   function holdBook(id) {
@@ -1552,14 +1662,15 @@ const Voice = {
     if (!sp) return;
     if (!P.known.has(id)) { toast(`You don't know ${sp.name} (${sp.plain}) yet.`); SFX.fizzle(); return; }
     if (G.time < (P.cd[id] || 0)) return;
+    if (inPeace() && sp.shape !== 'mend' && sp.shape !== 'regen') { P.cd[id] = G.time + 0.5; peaceFizzle(); return; }
     const cost = spellCost(id);
     if (P.mana < cost) { toast('Not enough mana...'); SFX.fizzle(); return; }
-    P.mana -= cost; P.cd[id] = G.time + sp.cd;
+    P.mana -= cost; P.cd[id] = G.time + sp.cd * WANDS[P.gear.wand].cd;
     const before = masteryLvl(id);
     P.casts[id] = (P.casts[id] || 0) + 1;
     const lv = masteryLvl(id);
     if (lv > before) toast(`${sp.name} mastery rises: ${'★'.repeat(lv)}`);
-    const MD = MODS[sp.mod] || MODS.plain, m = (1 + 0.3 * lv) * sp.power * MD.dmg * (1 + 0.08 * P.stats.power) * (buffOn('might') ? 1.5 : 1), a = aimDir(), bx = P.x, by = P.y - 7;
+    const MD = MODS[sp.mod] || MODS.plain, m = (1 + 0.3 * lv) * sp.power * MD.dmg * (1 + 0.08 * P.stats.power) * WANDS[P.gear.wand].pow * weatherMul(sp.el) * (buffOn('might') ? 1.5 : 1), a = aimDir(), bx = P.x, by = P.y - 7;
     P.castT = G.time; P.castCol = sp.col; P.zapT = 0.18;
     burst(bx, by, [sp.col, '#ffffff'], 22, 55, 0.5);
     switch (sp.shape) {
@@ -1596,6 +1707,36 @@ const Voice = {
         burst(bx, by, [sp.col, '#ffffff'], 30, 60, 0.8);
         break;
       case 'shield': P.shield = Math.round(3 + 3 * m); P.shieldT = 12; burst(bx, by, [sp.col, '#ffffff'], 26, 50, 0.7); break;
+      case 'morph': case 'calm': case 'thrall': shoot(sp, a, 190, 1.2, 0, 7, { fx: sp.shape, fm: m, shape: 'seeker', homing: true }); break; // no harm: the spell itself is the effect
+      case 'petrify': shoot(sp, a, 200, 1.1, 1.5 * m, 7, { fx: 'petrify', fm: m, shape: 'bolt' }); break;
+      case 'torment': shoot(sp, a, 170, 1.4, 3 * m, 8, { fx: 'torment', fm: m, shape: 'seeker', homing: true }); break;
+      case 'doom': shoot(sp, a, 160, 1.4, 8 * m, 8, { fx: 'doom', fm: m, shape: 'orb', homing: true }); break;
+      case 'reshape': { // transfigure the ground where you aim
+        const cx = P.x + a.x * 4 * TS, cy = P.y + a.y * 4 * TS, rr = 2.6 * MD.size;
+        applyGates(sp.el, cx / TS, cy / TS, rr);
+        G.rings.push({ x: cx, y: cy, r: rr, col: sp.col, life: 0.7, max: 0.7 });
+        burst(cx, cy - 4, [sp.col, '#ffffff'], 40, 80, 0.8);
+        break;
+      }
+      case 'lure': { // charm: everything dropped nearby flies to you
+        let k = 0;
+        for (const q of G.pickups) if (Math.hypot(q.x - P.x, q.y - P.y) < 14 * TS * MD.size) { burst(q.x, q.y, sp.col, 8, 30, 0.4); q.x = P.x + (Math.random() - 0.5) * 6; q.y = P.y + (Math.random() - 0.5) * 6; k++; }
+        floatText(bx, by - 10, k ? `${k} drawn in` : 'nothing nearby', sp.col);
+        break;
+      }
+      case 'haste': P.buff = { kind: 'swift', t: 15 + 5 * lv + 10 * (MD.size - 1) }; floatText(bx, by - 10, 'Hasted', sp.col); break;
+      case 'leap': P.vz = 11 * Math.sqrt(MD.size); burst(bx, by + 6, [sp.col, '#ffffff'], 24, 60, 0.5); break;
+      case 'glow': P.glow = Math.max(P.glow, 60 + 20 * lv); burst(bx, by, [sp.col, '#ffffff'], 20, 40, 0.8, -20); break;
+      case 'regen': P.regen = { t: 8, rate: (0.5 + 0.25 * lv) * sp.power * MD.dmg }; burst(bx, by, ['#7dff8a', '#ffffff'], 20, 30, 0.9, -30); break;
+      case 'veil': P.veil = 8 + 2 * lv; floatText(bx, by - 10, 'Concealed', sp.col); break;
+      case 'dispel': { // counter-magic: hostile missiles nearby unravel, seals break
+        let k = 0;
+        for (const f of G.foeShots) if (Math.hypot(f.x - P.x, f.y - P.y) < 7 * TS * MD.size) { f.life = 0; burst(f.x, f.y, sp.col, 6, 30, 0.3); k++; }
+        applyGates('arcane', P.x / TS, P.y / TS, 3);
+        G.rings.push({ x: P.x, y: P.y, r: 7 * MD.size, col: sp.col, life: 0.5, max: 0.5 });
+        if (k) floatText(bx, by - 10, `${k} unwoven`, sp.col);
+        break;
+      }
       case 'mend': {
         const h = Math.min(P.maxHp - P.hp, Math.round(3 + 2 * lv * sp.power));
         P.hp += h; floatText(bx, by - 10, '+' + Math.round(h), '#7dff8a');
@@ -1609,6 +1750,18 @@ const Voice = {
       const n = G.villagers.find((v) => v.vid === P.quest.giver.vid && v.idx === P.quest.giver.idx);
       if (n && Math.hypot(n.x - P.x, n.y - P.y) < 5 * TS) finishQuest(`${n.name} is amazed!`);
     }
+  }
+  // transfigurations, sleeps, bindings and forbidden curses on a foe a spell touched
+  function applyFx(e, fx, m) {
+    if (!fx || e.dead) return;
+    const big = !!e.boss;
+    if (fx === 'morph' && !big) { if (!e.morph0) e.morph0 = e.scale; e.scale = e.morph0 * 0.45; e.morph = 6 + 2 * m; burst(e.x, e.y - 6, ['#c08aff', '#ffffff'], 24, 50, 0.6); }
+    else if (fx === 'calm' && !big) { e.calm = 6 + 3 * m; floatText(e.x, e.y - 18, 'zzz', '#c8d8ff'); }
+    else if (fx === 'thrall' && !big) { e.thrall = 15 + 3 * m; floatText(e.x, e.y - 18, 'bound', '#c08aff'); }
+    else if (fx === 'petrify') { e.frozen = Math.max(e.frozen || 0, big ? 1 : 3 + m); e.slow = 4; }
+    else if (fx === 'torment') { e.poison = 12; e.burn = 6; e.slow = 6; }
+    else if (fx === 'doom' && !big && !e.dead) damage(e, e.hp + 1, 0, 0, '#40ff70');
+    if (big && fx !== 'petrify' && fx !== 'torment' && fx !== 'doom') floatText(e.x, e.y - 18, 'resists', '#bdb4a2');
   }
   // what a spell does to a foe it touches, by element
   function elementHit(e, el, dmg, nx, ny, kb) {
@@ -1659,6 +1812,7 @@ const Voice = {
   // where a projectile ends (foe, wall or out of range)
   function impact(s) {
     const small = s.shape === 'spray';
+    if (!(s.dmg > 0)) { burst(s.x, s.y, [s.col, '#ffffff'], 14, 40, 0.45); return; } // harmless charms leave no burning patch
     zone(s.el, s.x, s.y + 7, (small ? 1.1 : s.shape === 'orb' ? 2.4 : 1.8) * (s.zm || 1), s.dmg / 3);
     applyGates(s.el, s.x / TS, (s.y + 7) / TS, small ? 0.7 : 1.2); // where a spell lands, the land reacts
     burst(s.x, s.y, [s.col, '#ffffff'], small ? 12 : 26, small ? 45 : 80, 0.55);
@@ -1716,20 +1870,27 @@ const Voice = {
 
   // ---------- enemies ----------
   const KIND = { slime: { hp: 4, spd: 38, xp: 3, dmg: 0 }, wisp: { hp: 3, spd: 46, xp: 4, dmg: 0 }, brute: { hp: 14, spd: 24, xp: 12, dmg: 1 },
-    wolf: { hp: 5, spd: 62, xp: 5, dmg: 1 }, archer: { hp: 4, spd: 30, xp: 6, dmg: 0 }, bat: { hp: 2, spd: 70, xp: 3, dmg: 0 } };
+    wolf: { hp: 5, spd: 62, xp: 5, dmg: 1 }, archer: { hp: 4, spd: 30, xp: 6, dmg: 0 }, bat: { hp: 2, spd: 70, xp: 3, dmg: 0 }, dragon: { hp: 40, spd: 55, xp: 80, dmg: 2 } };
   const AFFIX = [['Giant', { scale: 1.6, hp: 2.5, dmg: 1 }], ['Swift', { spd: 1.6 }], ['Brutal', { dmg: 2, hp: 1.3 }], ['Ancient', { scale: 1.25, hp: 1.8, spd: 1.15 }]];
   const SEASONS = [['Spring', 0.1], ['Summer', 0.3], ['Autumn', -0.15], ['Winter', -0.3]], SEASON_DAYS = 4; // a 6-minute day; 4 days a season
   const season = () => SEASONS[Math.floor(G.time / 360 / SEASON_DAYS) % 4];
   const sunK = () => Math.cos(G.time / 360 * Math.PI * 2) + season()[1]; // sun height: the season shifts it, so nights grow in autumn and winter
+  const hordeK = () => { // 0 until 20:30, 1 from 21:00 to 05:00, fades out by 06:00: the night horde
+    const h = (12 + G.time / 360 * 24) % 24;
+    return h >= 21 || h < 5 ? 1 : h >= 20.5 ? (h - 20.5) * 2 : h < 6 ? 6 - h : 0;
+  };
   const dayK = () => Math.min(1, Math.max(0, (sunK() + 0.2) / 0.8)); // 1 in full daylight
+  // danger d allows monster levels lvlRange(d) (d1: 1-2, d2: 3-4 ... d9: up to 18); inside that, they match your level
+  const lvlRange = (d) => [Math.max(1, Math.round(1 + (d - 1) * 1.5)), 2 + (d - 1) * 2];
+  function monsterLevel(d) { const [lo, hi] = lvlRange(d); return Math.max(lo, Math.min(hi, P.level + ((Math.random() * 3) | 0) - 1)); }
   function spawnEnemy(type, x, y, vd, lvl) {
-    lvl = lvl || World.realmAt(Math.floor(x / TS), Math.floor(y / TS)).lvl;
+    lvl = lvl || monsterLevel(World.realmAt(Math.floor(x / TS), Math.floor(y / TS)).lvl);
     const f = 1 + (lvl - 1) * 0.6, tier = lvl <= 2 ? 0 : lvl <= 4 ? 1 : 2, K = KIND[type];
     const e = {
       type, x, y, hp: K.hp * f, tier, dmg: Math.round(1 + (f - 1) * 0.8) + K.dmg, spd: K.spd, xp: Math.round(K.xp * f), scale: 1,
       t: Math.random() * 6, seed: Math.random() * 6, slow: 0, flash: 0, kbx: 0, kby: 0, hop: 0, hopT: Math.random(), hvx: 0, hvy: 0, dead: false, burn: 0, poison: 0, dotT: 0,
     };
-    if (Math.random() < 0.15) { // elite with a random trait
+    if (Math.random() < Math.min(0.45, 0.05 + 0.04 * lvl)) { // elites grow common where the danger is high
       const [name, a] = AFFIX[(Math.random() * AFFIX.length) | 0];
       e.elite = name; e.scale = a.scale || 1; e.hp *= a.hp || 1; e.dmg += a.dmg || 0; e.spd *= a.spd || 1; e.xp *= 2;
     }
@@ -1745,17 +1906,18 @@ const Voice = {
       if (st && st.kind === 'dungeon' && !P.bosses.includes(st.id) && !G.enemies.some((e) => e.boss && e.boss.key === st.id)) {
         for (let k = 0; k < 30; k++) { // the guardian waits by the chest
           const tx = st.x + ((Math.random() * 7) | 0) - 3, ty = st.y + ((Math.random() * 5) | 0) - 2;
-          if (World.get(tx, ty) === T.STONE && Math.hypot(tx - ptx, ty - pty) > 3) { spawnBoss(['slime', 'wisp', 'brute'][(hash2(st.x, st.y, World.seed + 70) * 3) | 0], tx * TS + 8, ty * TS + 12, World.realmAt(st.x, st.y).lvl + 1, st.id); return; }
+          if (World.get(tx, ty) === T.STONE && Math.hypot(tx - ptx, ty - pty) > 3) { spawnBoss(['slime', 'wisp', 'brute'][(hash2(st.x, st.y, World.seed + 70) * 3) | 0], tx * TS + 8, ty * TS + 12, lvlRange(World.realmAt(st.x, st.y).lvl)[1] + 1, st.id); return; }
         }
       }
+      if (dayK() > 0.5) return; // by day nothing but slimes and wolves walks, even in dungeons
       const inRuins = G.enemies.filter((e) => World.regionAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) === 1).length;
       if (inRuins < 4) for (let k = 0; k < 10; k++) {
         const R = World.darkRectAt(ptx, pty), tx = R.x0 + 1 + (Math.random() * (R.x1 - R.x0 - 1) | 0), ty = R.y0 + 1 + (Math.random() * (R.y1 - R.y0 - 1) | 0);
         if (World.get(tx, ty) === T.STONE && Math.hypot(tx - ptx, ty - pty) > 4) { spawnEnemy('wisp', tx * TS + 8, ty * TS + 12, 40); return; }
       }
     }
-    const dk = World.realmAt(ptx, pty).type.dark ? 0 : dayK(); // daylight keeps most monsters away (Gloomwood never sees it)
-    if (G.enemies.length >= Math.round(22 - 15 * dk)) return;
+    const dk = dayK(); // daylight: fewer monsters, and only slimes and wolves
+    if (G.enemies.length >= Math.round(4 + 2 * (1 - dk) + 22 * hordeK())) return; // ~4 by day, ~6 in the evening, 28 from 21:00
     for (let k = 0; k < 8; k++) {
       const a = Math.random() * Math.PI * 2, d = (11 + Math.random() * 7) * TS;
       const x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d, tx = Math.floor(x / TS), ty = Math.floor(y / TS);
@@ -1767,23 +1929,36 @@ const Voice = {
       let trees = 0;
       for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const t = World.get(tx + ox, ty + oy); if (t === T.TREE || t === T.PINE) trees++; }
       const rl = World.realmAt(tx, ty), TYPES = ['slime', 'wisp', 'brute', 'wolf', 'archer', 'bat'];
-      const wt = rl.type.mobs.map((v, i) => (dk > 0.5 && i !== 0 && i !== 3 ? 0 : i === 5 ? v * (1 + 2 * (1 - dk)) : i === 1 && trees >= 2 ? v + 1 : v)); // by day only slimes and wolves
+      const dz = rl.lvl - 1, DANGER = [1 / (1 + 0.35 * dz), 1, 1 + 0.45 * dz, 1 + 0.25 * dz, 1 + 0.35 * dz, 1]; // danger: fewer slimes, more brutes, wolves, archers
+      const MIN_D = [1, 1, 3, 1, 2, 2]; // brutes from danger 3, archers and bats from danger 2
+      const wt = rl.type.mobs.map((v, i) => (rl.lvl < MIN_D[i] ? 0 : dk > 0.5 && i !== 0 && i !== 3 ? 0 : (i === 5 ? v * (1 + 2 * (1 - dk)) : i === 1 && trees >= 2 ? v + 1 : v) * DANGER[i])); // by day only slimes and wolves
       let roll = Math.random() * wt.reduce((a, b) => a + b, 0), ti = 0;
       while (ti < 5 && roll >= wt[ti]) roll -= wt[ti++];
       const type = region === 1 ? 'wisp' : TYPES[ti];
-      if (rl.lvl >= 3 && dk < 0.2 && region !== 1 && !G.enemies.some((e) => e.boss) && Math.random() < 0.02) { spawnBoss(type, tx * TS + 8, ty * TS + 12, rl.lvl + 1, null); return; }
-      spawnEnemy(type, tx * TS + 8, ty * TS + 12, vd, rl.lvl);
+      if (rl.lvl >= 3 && dk < 0.2 && region !== 1 && !G.enemies.some((e) => e.boss) && Math.random() < 0.006 * rl.lvl) { spawnBoss(type, tx * TS + 8, ty * TS + 12, lvlRange(rl.lvl)[1] + 1, null); return; }
+      spawnEnemy(type, tx * TS + 8, ty * TS + 12, vd, monsterLevel(rl.lvl));
       return;
     }
   }
   // ---------- bosses: one guards every dungeon; rare ones roam dangerous regions at night ----------
   const BOSS_TITLES = { slime: ['the Bloated', 'the Devourer', 'Mire-King', 'the Ooze Mother'], wisp: ['the Pale Flame', 'Lantern of Woe', 'the Whisperer', 'Gloamheart'],
-    brute: ['the Mountain', 'Stonefist', 'the Unbroken', 'Graveborn'] };
+    brute: ['the Mountain', 'Stonefist', 'the Unbroken', 'Graveborn'], dragon: ['the World-Eater', 'Ashen Sky', 'the Last Flame', 'Doom of Kings'] };
+  const DRAGON_LVL = 20;
+  const dragonLair = () => World.lair(); // ~1500 tiles out, a new direction each world
+  function victory(e) {
+    P.dragon = true; G.paused = true; giveCoins(500, e.x, e.y);
+    $('vText').textContent = `${e.boss.name} has fallen to a level ${P.level} wizard. The realm breathes again, and ${P.known.size} spells now answer your voice. The world is still yours to wander.`;
+    $('victory').classList.remove('hide');
+    if (document.exitPointerLock) document.exitPointerLock();
+    [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, 0.35, 'triangle', 0.06, null, i * 0.16));
+    save();
+  }
+  $('vOk').addEventListener('click', () => { $('victory').classList.add('hide'); G.paused = false; });
   function spawnBoss(type, x, y, lvl, key) {
     spawnEnemy(type, x, y, 0, lvl);
     const e = G.enemies[G.enemies.length - 1], r = Math.random(), K = KIND[type];
-    Object.assign(e, { elite: null, scale: type === 'brute' ? 1.7 : 2.2, lvl, spd: K.spd * 0.85, dmg: 1 + Math.floor(lvl / 3) + K.dmg, xp: Math.round(K.xp * (1 + (lvl - 1) * 0.6) * 5) });
-    e.hp = e.maxHp = (25 + 12 * lvl) * (type === 'brute' ? 1.3 : type === 'wisp' ? 0.8 : 1); // a fight of roughly half a minute
+    Object.assign(e, { elite: null, scale: type === 'dragon' ? 1 : type === 'brute' ? 1.7 : 2.2, lvl, spd: K.spd * 0.85, dmg: 1 + Math.floor(lvl / 3) + K.dmg, xp: Math.round(K.xp * (1 + (lvl - 1) * 0.6) * 5) });
+    e.hp = e.maxHp = (25 + 12 * lvl) * (type === 'dragon' ? 2.5 : type === 'brute' ? 1.3 : type === 'wisp' ? 0.8 : 1); // a fight of roughly half a minute
     e.boss = { name: personName(r) + ' ' + BOSS_TITLES[type][((r * 97) % 1 * 4) | 0], key, t: 2.5, phase: 1 };
     banner(e.boss.name, `Level ${lvl} ${SPECIES[type].toLowerCase()} boss`);
     tone(110, 0.6, 'sawtooth', 0.06, 70); tone(165, 0.6, 'sawtooth', 0.04, 90, 0.15);
@@ -1795,6 +1970,14 @@ const Voice = {
       b.phase = 2; G.shake = Math.max(G.shake, 2);
       if (e.type === 'slime') for (let i = 0; i < 3; i++) spawnEnemy('slime', e.x + (Math.random() - 0.5) * 40, e.y + (Math.random() - 0.5) * 40, 0, Math.max(1, e.lvl - 2));
     }
+    if (e.breath > 0) { // a sweeping stream of dragonfire
+      e.breath -= dt; e.breathAcc = (e.breathAcc || 0) + dt;
+      while (e.breathAcc > 0.07) {
+        e.breathAcc -= 0.07;
+        const a = Math.atan2(P.y - e.y, P.x - e.x) + (Math.random() - 0.5) * 0.5;
+        G.foeShots.push({ x: e.x, y: e.y - 14, vx: Math.cos(a) * 160, vy: Math.sin(a) * 160, life: 0.9, dmg: Math.max(1, Math.round(e.dmg * 0.5)), col: '#ff7a20' });
+      }
+    }
     b.t -= dt * (b.phase === 2 ? 1.5 : 1);
     if (b.t > 0 || e.frozen > 0) return;
     if (e.type === 'wisp') { // a fan of orbs: dodge sideways
@@ -1805,19 +1988,25 @@ const Voice = {
     } else if (e.type === 'brute') { // a charge, then a ground slam: jump or get clear
       b.t = 4; e.charge = 0.7; e.cvx = dx / d * 260; e.cvy = dy / d * 260; e.slamT = 0.75;
       tone(90, 0.3, 'sawtooth', 0.06, 60);
+    } else if (e.type === 'dragon') { // flame breath, a wing-beat shockwave up close, or a diving charge
+      const k = (b.n = (b.n || 0) + 1) % 3;
+      if (k !== 2 || d > 7 * TS) { b.t = b.phase === 2 ? 2.4 : 3.2; e.breath = b.phase === 2 ? 1.3 : 0.9; SFX.roar(); }
+      else if (d < 4 * TS) { b.t = 2.8; bossSlam(e); }
+      else { b.t = 3.4; e.charge = 0.8; e.cvx = dx / d * 230; e.cvy = dy / d * 230; e.slamT = 0.85; }
     } else { // a great leap and a shockwave where it lands
       b.t = 3.4; e.hop = 0.6; e.hvx = dx / d * 110; e.hvy = dy / d * 110; e.slamT = 0.6;
     }
   }
   function bossSlam(e) {
-    const r = 3.2;
+    const r = e.type === 'dragon' ? 4.5 : 3.2;
     G.rings.push({ x: e.x, y: e.y, r, col: '#e8c080', life: 0.5, max: 0.5 });
     burst(e.x, e.y - 4, ['#e8c080', '#ffffff'], 30, 90, 0.6);
     G.shake = Math.max(G.shake, 3); tone(60, 0.3, 'square', 0.07, 40);
     if (!P.inside && Math.hypot(P.x - e.x, P.y - e.y) < r * TS && P.z < 0.3) hurtPlayer(e.dmg, e.x, e.y); // a jump clears it
   }
   function damage(e, dmg, kx, ky, col) {
-    e.hp -= dmg; e.flash = 0.12; e.kbx += kx; e.kby += ky;
+    G.combatT = G.time; // hitting or being hit keeps you 'in combat' for a few seconds
+    e.hp -= dmg; e.flash = 0.12; e.kbx += kx; e.kby += ky; e.calm = 0; // a blow wakes a sleeper
     floatText(e.x, e.y - 16, Math.max(1, Math.round(dmg)), '#ffffff');
     SFX.hit(); burst(e.x, e.y - 6, col, 6, 40, 0.35);
     if (e.hp <= 0 && !e.dead) kill(e);
@@ -1826,12 +2015,14 @@ const Voice = {
     e.dead = true;
     const tx0 = Math.floor(e.x / TS), ty0 = Math.floor(e.y / TS);
     if (!P.known.size && e.type === 'slime' && !P.books.length && !G.pickups.some((q) => q.type === 'book')) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, 0, ORDER[0]), 'The slime dropped a spell book. Walk over it.'), 600);
-    else if (P.known.size && Math.random() < (e.boss ? 1 / 10 : 1 / 30)) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, rankFor(e.lvl)), `The level ${e.lvl} ${SPECIES[e.type].toLowerCase()} dropped a spell book.`), 600); // 1 in 30 (bosses 1 in 10)
-    const cols = { slime: ['#5cc95c', '#9ef09e', '#ffffff'], brute: ['#6a7a5a', '#9a9a8a', '#ffffff'], wolf: ['#8a8a8a', '#cfcfcf', '#ffffff'], archer: ['#e8dcc0', '#ffffff', '#bdb4a2'], bat: ['#4a3a4a', '#8a6a8a', '#ffffff'] }[e.type] || ['#7fb2ff', '#e8f4ff', '#ffffff'];
+    else if (P.known.size && Math.random() < (e.boss ? 0.25 : Math.min(0.3, 0.1 + 0.01 * (e.lvl - 1)) * (e.elite ? 1.5 : 1))) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, rankFor(e.lvl)), `The level ${e.lvl} ${SPECIES[e.type].toLowerCase()} dropped a spell book.`), 600); // 1 in 20 (bosses 1 in 10)
+    const cols = { slime: ['#5cc95c', '#9ef09e', '#ffffff'], brute: ['#6a7a5a', '#9a9a8a', '#ffffff'], wolf: ['#8a8a8a', '#cfcfcf', '#ffffff'], archer: ['#e8dcc0', '#ffffff', '#bdb4a2'], bat: ['#4a3a4a', '#8a6a8a', '#ffffff'], dragon: ['#ff7a20', '#ffd27a', '#7a1e16'] }[e.type] || ['#7fb2ff', '#e8f4ff', '#ffffff'];
     burst(e.x, e.y - 6, cols, 18, 55, 0.6);
     SFX.kill(); gainXp(e.xp);
+    const gold = Math.round((1 + e.lvl * 1.5) * (e.boss ? 10 : e.elite ? 3 : 1) * (0.6 + Math.random() * 0.8));
     if (e.boss) {
       if (e.boss.key) P.bosses.push(e.boss.key);
+      if (e.type === 'dragon') setTimeout(() => victory(e), 1800);
       banner(`${e.boss.name} falls`, `+${e.xp} XP`);
       G.shake = 4;
       giveItem(ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0], 1, e.x, e.y); giveItem('heal', 1, e.x, e.y);
@@ -1839,12 +2030,11 @@ const Voice = {
       save();
     }
     const r = Math.random();
-    if (r < 0.12) G.pickups.push({ type: 'heart', x: e.x, y: e.y, life: 20 });
-    else if (r < 0.32) G.pickups.push({ type: 'orb', x: e.x, y: e.y, life: 20 });
-    if (Math.random() < (e.elite ? 0.5 : 0.08)) G.pickups.push({ type: 'potion', kind: ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0], x: e.x + 6, y: e.y, life: 40 });
+    if (r < Math.min(0.6, 0.3 + 0.02 * (e.lvl - 1))) G.pickups.push({ type: 'potion', kind: Math.random() < 0.6 ? 'heal' : 'mana', x: e.x, y: e.y, life: 40 }); // 30% at level 1, rising with the foe's level
+    if (e.elite && Math.random() < 0.5) G.pickups.push({ type: 'potion', kind: ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0], x: e.x + 6, y: e.y, life: 40 });
 
     const q = P.quest;
-    giveCoins(Math.round((1 + e.lvl * 1.5) * (e.boss ? 10 : e.elite ? 3 : 1) * (0.6 + Math.random() * 0.8)), e.x, e.y); // stronger foes carry more
+    giveCoins(gold, e.x, e.y); // stronger foes carry more
     if (q && q.type === 'slay' && !q.done && e.type === q.kind && ++q.have >= q.need) { q.done = true; toast(`Quest done! Return to ${q.giver.name}.`, 4000); }
   }
   function gainXp(n) {
@@ -1856,6 +2046,7 @@ const Voice = {
     }
   }
   function hurtPlayer(dmg, fx, fy) {
+    G.combatT = G.time;
     if (P.inv > 0 || P.iframe > 0 || G.deadT > 0) return;
     if (P.shield > 0) { // the ward soaks damage first
       const soak = Math.min(P.shield, dmg);
@@ -1925,7 +2116,7 @@ const Voice = {
     const sp = SPELLS[id];
     P.known.add(id); P.books = P.books.filter((b) => b !== id);
     syncSpellWords();
-    banner(`${sp.name} learned, rank ${sp.rank}`, `Say "${sp.name}" or "${sp.plain}" with the wand in hand (1). ${sp.desc}`);
+    banner(`${sp.name} learned: ${catLabel(sp)}, rank ${sp.rank}`, `Say "${sp.name}" or "${sp.plain}" with the wand in hand (1). ${sp.desc}`);
     SFX.learn();
     burst(P.x, P.y - 8, [sp.col, '#ffffff', '#f5d74a'], 40, 80, 1);
     save();
@@ -1937,8 +2128,8 @@ const Voice = {
     const sp = SPELLS[id];
     READER.open = true; READER.id = id; READER.got = { L: false, E: false };
     $('rdName').classList.remove('ok'); $('rdPlain').classList.remove('ok');
-    $('rdRank').textContent = `rank ${sp.rank} · ${sp.el}`;
-    $('rdName').textContent = sp.name; $('rdName').style.color = sp.col;
+    $('rdRank').textContent = `${catLabel(sp)} · rank ${sp.rank} · ${sp.el}`;
+    $('rdName').textContent = sp.name; $('rdName').style.color = `color-mix(in srgb, ${sp.col} 45%, #1e1028)`; // element tint, dark enough to read on the white page
     $('rdSay').textContent = sp.say;
     $('rdPlain').textContent = `"${sp.plain}"`;
     $('rdDesc').textContent = sp.desc;
@@ -2002,7 +2193,7 @@ const Voice = {
   };
   const SPECIES = { slime: 'Slime', wisp: 'Wisp', brute: 'Brute', wolf: 'Wolf', archer: 'Skeleton', bat: 'Bat' };
   function genSpecies(seed) {
-    for (const [k, [a, b]] of Object.entries(SPECIES_PARTS)) SPECIES[k] = a[(hash2(1, k.length, seed + 61) * a.length) | 0] + b[(hash2(2, k.charCodeAt(0), seed + 62) * b.length) | 0];
+    SPECIES.dragon = 'Dragon'; for (const [k, [a, b]] of Object.entries(SPECIES_PARTS)) SPECIES[k] = a[(hash2(1, k.length, seed + 61) * a.length) | 0] + b[(hash2(2, k.charCodeAt(0), seed + 62) * b.length) | 0];
   }
   const plural = (k) => SPECIES[k] + 's';
   const chatter = () => ['Fine weather for spellcraft.', `Mind the ${plural('slime').toLowerCase()} beyond the fields.`, `They say ${plural('wisp').toLowerCase()} hate the light.`,
@@ -2020,10 +2211,10 @@ const Voice = {
     for (const v of World.villagesNear(ptx, pty, 60)) {
       if (G.vPop.has(v.id)) continue;
       G.vPop.add(v.id);
-      for (let i = 0; i < (v.id === 'home' ? 4 : 3); i++) {
-        const sp = freeSpot(v.x, v.y, 7, (vh(v.id, i, 1) * 1e6) | 0);
+      for (let i = 0; i < (v.r >= 19 ? 7 : v.r >= 14 ? 5 : 3); i++) {
+        const sp = freeSpot(v.x, v.y, Math.max(7, v.r - 5), (vh(v.id, i, 1) * 1e6) | 0);
         G.villagers.push({ vid: v.id, idx: i, home: { x: v.x, y: v.y }, x: sp.x, y: sp.y, tx: sp.x, ty: sp.y, wait: 1 + i, t: 0, moving: false, dir: { x: 0, y: 1 },
-          elder: v.id === 'home' && i === 0, merchant: i === 1, name: (v.id === 'home' && i === 0 ? 'Elder ' : '') + personName(vh(v.id + ':' + World.seed, i, 2)), look: vh(v.id, i, 3) });
+          elder: v.id === 'home' && i === 0, merchant: i === 1, smith: i === 2, wandmaker: i === 3, name: (v.id === 'home' && i === 0 ? 'Elder ' : '') + personName(vh(v.id + ':' + World.seed, i, 2)), look: vh(v.id, i, 3) });
       }
       for (let i = G.horses.filter((h) => h.vid === v.id).length; i < 2; i++) {
         const sp = freeSpot(v.x, v.y, 9, (vh(v.id, i, 4) * 1e6) | 0);
@@ -2050,16 +2241,18 @@ const Voice = {
     moveEnt(n, n.dir.x * speed * dt, n.dir.y * speed * dt, 4, false);
     if (Math.hypot(n.x - ox, n.y - oy) < speed * dt * 0.2) { n.tx = n.x; n.ty = n.y; n.wait = 0; } // stuck: choose another spot
   }
-  function nearestNpc() {
-    let best = null, bd = 2.2 * TS;
-    for (const n of G.villagers) { const d = Math.hypot(n.x - P.x, n.y - P.y); if (d < bd) { bd = d; best = n; } }
-    return best;
+  // the prompt target is "sticky": it appears inside rIn, stays until rOut, and only switches to someone clearly closer,
+  // so a villager pacing at the edge, or two standing together, no longer makes the [T]/[R] label blink or jump
+  const STICK = {};
+  function stickyNearest(key, list, rIn, rOut, skip) {
+    const dist = (o) => Math.hypot(o.x - P.x, o.y - P.y), cur = STICK[key];
+    let best = null, bd = rIn * TS;
+    for (const o of list) { if (skip && skip(o)) continue; const d = dist(o); if (d < bd) { bd = d; best = o; } }
+    if (cur && list.includes(cur) && !(skip && skip(cur))) { const dc = dist(cur); if (dc < rOut * TS && (!best || dc < bd + 0.6 * TS)) best = cur; }
+    return (STICK[key] = best);
   }
-  function nearestHorse() {
-    let best = null, bd = 1.8 * TS;
-    for (const h of G.horses) { const d = Math.hypot(h.x - P.x, h.y - P.y); if (h !== P.mount && d < bd) { bd = d; best = h; } }
-    return best;
-  }
+  const nearestNpc = () => stickyNearest('npc', G.villagers, 2.2, 3);
+  const nearestHorse = () => stickyNearest('horse', G.horses, 1.8, 2.5, (h) => h === P.mount);
   function updateVillage(dt) {
     G.villT -= dt;
     if (G.villT <= 0) { G.villT = 1; populate(); }
@@ -2096,9 +2289,11 @@ const Voice = {
   // juke: quick dash in the move direction (backwards if standing still) with a short invulnerable window
   function dodge() {
     if (P.dashCd > 0 || G.deadT > 0) return;
+    if (P.stamina < 30) { SFX.fizzle(); return; } // too winded
+    P.stamina -= 30; P.staminaT = 0.8;
     let d = P.dir;
     if (!P.moving) { const f = window.View ? View.forward() : { x: 0, y: 1 }; d = { x: -f.x, y: -f.y }; }
-    P.dashT = 0.18; P.dashCd = 0.7; P.dashX = d.x; P.dashY = d.y; P.iframe = 0.3;
+    P.dashT = 0.14; P.dashCd = 0.9; P.dashX = d.x; P.dashY = d.y; P.iframe = 0.2; // shorter, slower to recover, briefer i-frames
     burst(P.x, P.y, ['#d8ccff', '#ffffff'], 10, 40, 0.35);
     tone(500, 0.1, 'triangle', 0.04, 900);
   }
@@ -2106,9 +2301,10 @@ const Voice = {
   // ---------- sword: left click, a short arc in front of you (no mana) ----------
   function swing() {
     if (P.swingCd > 0 || G.deadT > 0 || P.weapon !== 'sword') return;
+    if (inPeace()) { P.swingCd = 0.5; peaceFizzle(); return; }
     P.swingT = 0.25; P.swingCd = 0.5;
-    const a = window.View ? View.forward() : P.dir, dmg = (2 + 0.5 * P.stats.blade) * (buffOn('might') ? 1.5 : 1);
-    tone(900, 0.12, 'sawtooth', 0.025, 160);
+    const a = window.View ? View.forward() : P.dir, dmg = (SWORDS[P.gear.sword].dmg + 0.5 * P.stats.blade) * (buffOn('might') ? 1.5 : 1);
+    tone(900, 0.12, 'sawtooth', 0.025, 160); noise(0.16, 0.04, 1400, 0.8); // whoosh
     let hit = 0;
     for (const e of G.enemies) {
       const dx = (e.x - P.x) / TS, dy = (e.y - P.y) / TS, d = Math.hypot(dx, dy);
@@ -2134,7 +2330,15 @@ const Voice = {
     return false;
   }
   function movePlayer(dx, dy) {
-    if (!P.inside) return moveEnt(P, dx, dy, P.mount ? PHW + 1.5 : PHW, false);
+    if (!P.inside) {
+      const lock = dungeonLock(), ox = P.x, oy = P.y;
+      moveEnt(P, dx, dy, P.mount ? PHW + 0.5 : PHW, false);
+      if (lock && World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) !== 1) { // sealed in until the guardian falls
+        P.x = ox; P.y = oy;
+        if (G.time > (G.lockToastT || 0)) { G.lockToastT = G.time + 4; toast(`The way out is sealed until ${lock.boss.name} falls.`, 3000); }
+      }
+      return;
+    }
     const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
     for (let i = 0; i < n; i++) {
       if (!insideBlocked(P.x + dx / n, P.y, 4)) P.x += dx / n;
@@ -2168,7 +2372,7 @@ const Voice = {
     if (what === 'bed') {
       P.hp = P.maxHp; P.mana = P.maxMana;
       const night = sunK() < -0.6;
-      if (night) G.time = Math.ceil(G.time / 360) * 360; // sleep until morning
+      if (night) G.time = Math.ceil((G.time - 270) / 360) * 360 + 270; // sleep until dawn (06:00 on the clock)
       banner('Rested', night ? 'You sleep until morning. Health and mana restored.' : 'Health and mana restored.');
       SFX.mend();
     } else if (what === 'shelf') {
@@ -2250,7 +2454,7 @@ const Voice = {
     let text, offer = null;
     if (q && q.type === 'deliver' && n.vid === q.target.id) { text = 'A letter for me? Thank you, traveller!'; finishQuest('Letter delivered.'); }
     else if (q && q.done && mine) { text = 'You did it! Take this, with my thanks.'; finishQuest(`${n.name} thanks you.`); }
-    else if (n.merchant) { openShop(n); return; }
+    else if (n.merchant || n.smith || n.wandmaker) { openShop(n, n.smith ? 'smith' : n.wandmaker ? 'wand' : 'potion'); return; }
     else if (q) text = (mine ? 'How goes it? ' : chatter()[(vh(n.vid, n.idx, 9) * 7) | 0] + ' ') + 'Your task: ' + questLine() + '.';
     else { offer = makeQuest(n); text = (n.elder ? nextHint() + ' Also... ' : '') + offer.text; }
     dlgOffer = offer;
@@ -2293,16 +2497,21 @@ const Voice = {
       G.fireT = 0.5;
       for (const e of G.enemies) for (const b of World.burning) if (Math.abs(e.x / TS - b.x - 0.5) < 1.3 && Math.abs(e.y / TS - b.y - 0.5) < 1.3) { e.burn = Math.max(e.burn, 2); break; }
     }
+    G.sunT = (G.sunT || 0) - dt;
+    if (G.sunT <= 0) { // sunrise: every night creature catches fire and burns away (no XP, no drops); bosses endure
+      G.sunT = 0.3;
+      if (dayK() > 0.5) for (const e of G.enemies) {
+        if (e.dead || e.boss || e.type === 'slime' || e.type === 'wolf') continue;
+        e.sunBurn = (e.sunBurn || 0) + 0.3; e.burn = 1; e.flash = 0.1;
+        if (e.sunBurn > 1.5) { e.dead = true; burst(e.x, e.y - 6, ['#ff8a2a', '#ffd27a', '#5a5048'], 24, 50, 0.8, -30); }
+      }
+    }
     G.realmT = (G.realmT || 0) - dt;
     if (G.realmT <= 0 && !P.inside) {
       G.realmT = 0.5;
-      if (dayK() > 0.6) for (const e of G.enemies) { // daylight: night creatures fade away (no XP, no drops) except in dungeons and Gloomwood
-        if (e.dead || e.boss || e.type === 'slime' || e.type === 'wolf') continue;
-        const ex = Math.floor(e.x / TS), ey = Math.floor(e.y / TS);
-        if (World.regionAt(ex, ey) === 1 || World.realmAt(ex, ey).type.dark) continue;
-        e.dead = true; burst(e.x, e.y - 6, ['#ffd27a', '#ffffff', '#8a8070'], 16, 40, 0.7, -20);
-      }
+
       const rl = World.realmAt(Math.floor(P.x / TS), Math.floor(P.y / TS));
+      G.danger = rl.lvl; G.realmName = rl.name;
       if (rl.id !== G.realmId) { G.realmId = rl.id; banner(rl.name, `${rl.type.kind}, danger ${rl.lvl}`); }
       const vn = World.villagesNear(P.x / TS, P.y / TS, 13)[0]; // walking into a village wakes its waystone
       if (vn && !P.waypoints.some((w) => w.id === vn.id)) { P.waypoints.push({ id: vn.id, x: vn.x, y: vn.y }); toast(`The waystone of ${villageName(vn)} wakes. Travel here from the map (M).`, 4000); save(); }
@@ -2346,7 +2555,16 @@ const Voice = {
     G.meteors = G.meteors.filter((mt) => !mt.done);
     // weather: rain comes and goes with slow noise; storms flash
     G.rain = Math.min(1, Math.max(0, (fbm(G.time / 90, 3.7, World.seed + 55) - World.tr().rain) * 5));
-    if (G.rain > 0.7 && Math.random() < dt * 0.08) { G.flash = 0.25; G.flashCol = '#e8f0ff'; setTimeout(() => tone(60, 1.2, 'sawtooth', 0.05 * G.rain, 30), 600); }
+    G.cloud = Math.max(G.rain, Math.min(1, Math.max(0, (fbm(G.time / 120, 1.3, World.seed + 66) - 0.4) * 3))); // cloud cover drifts on its own
+    G.wxT = (G.wxT || 0) - dt;
+    if (G.wxT <= 0) { G.wxT = 1; const wx = Math.floor(P.x / TS), wy = Math.floor(P.y / TS), b = World.biome(wx, wy); G.cold = World.snowy(wx, wy); G.dry = !G.cold && (b === 'desert' || b === 'mesa' || b === 'savanna'); }
+    const whr = (12 + G.time / 360 * 24) % 24;
+    G.fogW = (1 - G.rain) * Math.min(1, Math.max(0, (fbm(G.time / 150, 9.1, World.seed + 77) - 0.55) * 4)) * (whr > 3 && whr < 10 ? 1 : 0.35); // mostly misty mornings
+    G.weather = G.rain > 0.7 ? (G.cold ? 'Blizzard' : G.dry ? 'Sandstorm' : 'Thunderstorm') : G.rain > 0.15 ? (G.cold ? 'Snow' : G.dry ? 'Dust' : 'Rain')
+      : G.fogW > 0.35 ? 'Fog' : G.cloud > 0.5 ? (G.cold ? 'Light snow' : 'Cloudy') : 'Clear';
+    if (G.weather === 'Thunderstorm' && Math.random() < dt * 0.08) { G.flash = 0.25; G.flashCol = '#e8f0ff'; setTimeout(() => { noise(2.4, 0.16 * G.rain, 140, 0.4, 0, 'lowpass'); tone(55, 1.4, 'sawtooth', 0.03 * G.rain, 30); }, 600); }
+    updateAudio(dt);
+    if (P.weapon === 'sword' && inPeace()) setWeapon('wand'); // blades are put away in villages
 
     for (const p of G.parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= 0.97; p.life -= dt; }
     G.parts = G.parts.filter((p) => p.life > 0);
@@ -2355,8 +2573,12 @@ const Voice = {
     for (const b of G.bolts) b.life -= dt;
     G.bolts = G.bolts.filter((b) => b.life > 0);
 
+    if (!P.dragon && !P.inside && G.deadT <= 0) { // the end goal waits at its lair
+      const L = dragonLair();
+      if (Math.hypot(P.x / TS - L.x, P.y / TS - L.y) < 30 && !G.enemies.some((e) => e.type === 'dragon')) { spawnBoss('dragon', (L.x + 0.5) * TS, (L.y + 0.5) * TS, DRAGON_LVL, null); SFX.roar(); }
+    }
     G.spawnT -= dt;
-    if (G.spawnT <= 0) { G.spawnT = 0.9 + 1.5 * dayK(); trySpawn(); }
+    if (G.spawnT <= 0) { G.spawnT = 0.6 + 2.4 * (1 - hordeK()); trySpawn(); }
 
     cam.x = P.x - VW / 2;
     cam.y = P.y - 8 - VH / 2;
@@ -2385,6 +2607,7 @@ const Voice = {
     // walking 74 px/s, galloping 170; a dodge (Shift) is a short burst that ignores steering
     const speed = (P.mount ? 170 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     let vx = mx * speed, vy = my * speed;
+    P.staminaT = Math.max(0, (P.staminaT || 0) - dt); if (!P.staminaT) P.stamina = Math.min(100, P.stamina + 22 * dt); // refills after a short breather
     P.dashCd = Math.max(0, P.dashCd - dt); P.iframe = Math.max(0, P.iframe - dt);
     if (P.dashT > 0) { P.dashT -= dt; vx = P.dashX * (P.mount ? 380 : 330); vy = P.dashY * (P.mount ? 380 : 330); }
     movePlayer((vx + P.kbx) * dt, (vy + P.kby) * dt);
@@ -2399,6 +2622,8 @@ const Voice = {
     if (P.shieldT > 0) { P.shieldT -= dt; if (P.shieldT <= 0) P.shield = 0; }
     P.glow = Math.max(0, P.glow - dt);
 
+    if (P.regen) { P.hp = Math.min(P.maxHp, P.hp + P.regen.rate * dt); if ((P.regen.t -= dt) <= 0) P.regen = null; }
+    if (P.veil > 0) P.veil -= dt;
     if (P.aura) { // ward/aura spells tick twice a second
       const au = P.aura;
       au.t -= dt; au.tick -= dt;
@@ -2447,6 +2672,7 @@ const Voice = {
     if (e.type === 'wolf') return { y: 0.32 * k, r: 0.32 * k };
     if (e.type === 'archer') return { y: 0.62 * k, r: 0.3 * k };
     if (e.type === 'bat') return { y: 0.62 + Math.sin(e.t * 4) * 0.08, r: 0.26 * k };
+    if (e.type === 'dragon') return { y: 1.1 + Math.sin(e.t * 2.2) * 0.18, r: 1.0 };
     return { y: 0.55 + Math.sin(e.t * 3) * 0.08, r: 0.27 * k };
   }
   function updateShots(dt) {
@@ -2479,7 +2705,8 @@ const Voice = {
         if (dx * dx + dy * dy + dz * dz >= (s.r / TS + fb.r) ** 2) continue;
         s.hit.add(e);
         const l = Math.hypot(s.vx, s.vy) || 1;
-        elementHit(e, s.el, s.dmg, s.vx / l, s.vy / l, 60);
+        if (s.dmg > 0) elementHit(e, s.el, s.dmg, s.vx / l, s.vy / l, 60);
+        applyFx(e, s.fx, s.fm || 1);
         if (!s.pierce) { impact(s); s.dead = true; break; }
       }
     }
@@ -2496,11 +2723,13 @@ const Voice = {
         if (e.dead) continue;
       }
       e.frozen = Math.max(0, (e.frozen || 0) - dt);
-      const sm = e.frozen > 0 ? 0 : e.slow > 0 ? 0.45 : 1;
+      e.calm = Math.max(0, (e.calm || 0) - dt); e.thrall = Math.max(0, (e.thrall || 0) - dt);
+      if (e.morph > 0 && (e.morph -= dt) <= 0) { e.scale = e.morph0 || 1; e.morph0 = 0; burst(e.x, e.y - 6, ['#c08aff', '#ffffff'], 16, 40, 0.5); } // the transfiguration wears off
+      const sm = e.frozen > 0 || e.calm > 0 ? 0 : (e.slow > 0 ? 0.45 : 1) * (e.morph > 0 ? 0.5 : 1);
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
       if (d > 34 * TS) { e.dead = true; continue; }
       let vx = 0, vy = 0;
-      const chase = G.deadT <= 0;
+      const chase = G.deadT <= 0 && !(P.veil > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0); // veiled, asleep, bound or transfigured: no hunting you
       if (e.boss && chase && !P.inside && d < 14 * TS) bossAct(e, dx, dy, d, dt);
       if (e.slamT > 0 && (e.slamT -= dt) <= 0) bossSlam(e);
       if (e.type === 'slime') {
@@ -2535,16 +2764,31 @@ const Voice = {
       } else if (e.type === 'bat') { // erratic flight over water and low walls
         const k = chase && d < 9 * TS ? 1 : 0.3;
         vx = dx / d * e.spd * k + Math.cos(e.t * 7 + e.seed) * 50; vy = dy / d * e.spd * k + Math.sin(e.t * 6.3 + e.seed) * 50;
+      } else if (e.type === 'dragon') { // circles you a few tiles out
+        if (chase) { const want = d > 6 * TS ? 1 : d < 3 * TS ? -0.7 : 0.15; vx = (dx / d * want - dy / d * 0.6) * e.spd; vy = (dy / d * want + dx / d * 0.6) * e.spd; }
       } else if (chase && d < 7 * TS) {
         vx = dx / d * e.spd + Math.cos(e.t * 3) * 20; vy = dy / d * e.spd + Math.sin(e.t * 2.3) * 20;
       } else { vx = Math.cos(e.t * 0.7 + e.seed) * 20; vy = Math.sin(e.t * 0.9 + e.seed) * 20; }
+      if (e.thrall > 0) { // bound by the forbidden curse: it hunts its own kind
+        let o = null, od = 10 * TS;
+        for (const q of G.enemies) { const qd = Math.hypot(q.x - e.x, q.y - e.y); if (q !== e && !q.dead && !(q.thrall > 0) && qd < od) { od = qd; o = q; } }
+        if (o) {
+          vx = (o.x - e.x) / (od || 1) * e.spd * 1.2; vy = (o.y - e.y) / (od || 1) * e.spd * 1.2;
+          e.biteT = (e.biteT || 0) - dt;
+          if (od < 1.3 * TS && e.biteT <= 0) { e.biteT = 0.8; damage(o, 1 + e.dmg * 2 + e.lvl * 0.5, (o.x - e.x) / (od || 1) * 80, (o.y - e.y) / (od || 1) * 80, '#c08aff'); }
+        } else { vx *= 0.2; vy *= 0.2; }
+      }
+      e.restT = (e.restT == null ? Math.random() * 3 : e.restT) - dt; // run 2-4 s, then slow right down for ~1 s
+      if (!e.boss && e.restT < 0) { vx *= 0.15; vy *= 0.15; if (e.restT < -0.6 - Math.random() * 0.6) e.restT = 2 + Math.random() * 2; }
       if (e.charge > 0) { e.charge -= dt; vx = e.cvx; vy = e.cvy; }
-      moveEnt(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, ({ brute: 8, slime: 5, wolf: 5, archer: 4, bat: 3 }[e.type] || 4) * Math.min(e.scale, 1.5), e.type === 'wisp' || e.type === 'bat'); // big bosses still fit between pillars
+      const ox = e.x, oy = e.y, outside = World.regionAt(Math.floor(ox / TS), Math.floor(oy / TS)) !== 2;
+      moveEnt(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, ({ brute: 8, slime: 5, wolf: 5, archer: 4, bat: 3, dragon: 6 }[e.type] || 4) * Math.min(e.scale, 1.5), e.type === 'wisp' || e.type === 'bat' || e.type === 'dragon'); // big bosses still fit between pillars
+      if (outside && World.regionAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) === 2) { e.x = ox; e.y = oy; e.kbx = e.kby = 0; e.charge = 0; } // villages are safe ground: monsters stop at the edge
       const decay = Math.pow(0.002, dt);
       e.kbx *= decay; e.kby *= decay;
       if (e.slow > 0 && Math.random() < dt * 6) burst(e.x, e.y - 8, '#bfe3f5', 1, 10, 0.4);
       const fb = foeBody(e);
-      if (!P.inside && !(e.frozen > 0) && d < (fb.r + 0.25) * TS && P.z < fb.y + fb.r) hurtPlayer(e.dmg, e.x, e.y); // touching, unless jumped over or indoors
+      if (!P.inside && !(e.frozen > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0) && Math.hypot(P.x - e.x, P.y - e.y) < (fb.r + 0.25) * TS && P.z < fb.y + fb.r) hurtPlayer(e.dmg, e.x, e.y); // touching, unless jumped over or indoors
     }
     G.enemies = G.enemies.filter((e) => !e.dead);
   }
@@ -2553,11 +2797,10 @@ const Voice = {
   function drawText(str, x, y, col, size = 5.5) {
     ctx.font = `600 ${size}px ${uiFont()}`;
     ctx.textAlign = 'center';
-    ctx.lineWidth = size < 5 ? 1.1 : 1.6;
-    ctx.strokeStyle = 'rgba(10,6,20,0.85)';
-    ctx.strokeText(str, x, y);
-    ctx.fillStyle = col;
+    ctx.fillStyle = col; // no outline; a soft shadow keeps it readable on bright ground
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.6)'; ctx.shadowBlur = 1.5; ctx.shadowOffsetY = 0.4;
     ctx.fillText(str, x, y);
+    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   }
 
   function render() {
@@ -2576,12 +2819,15 @@ const Voice = {
       ctx.fillStyle = '#e8404c'; ctx.fillRect(x, s.y, w * Math.max(0, e.hp) / e.maxHp, 1.5);
     }
     for (const e of G.enemies) { // level over every foe, coloured by danger; strong ones and bosses also show a name
-      if (Math.hypot(e.x - P.x, e.y - P.y) > 9 * TS) continue; // only foes close to you
+      const dd = Math.hypot(e.x - P.x, e.y - P.y) / TS;
+      if (dd > 9.5) continue; // only foes close to you, fading out at the edge instead of popping
       const fb = foeBody(e), s = pr(e.x, e.y, fb.y + fb.r + (e.hp < e.maxHp ? 0.62 : 0.38));
       if (!s.vis) continue;
       const diff = e.lvl - P.level, col = e.boss || diff >= 4 ? '#ff6a5a' : diff >= 2 ? '#f0a050' : diff <= -3 ? '#9a948a' : '#e8e0cf';
       const name = e.boss ? e.boss.name : `${e.elite ? e.elite + ' ' : ''}${SPECIES[e.type]}`;
+      ctx.globalAlpha = Math.min(1, (9.5 - dd) / 1.5);
       drawText(`${name}  Lv ${e.lvl}`, s.x, s.y, col, 4.2);
+      ctx.globalAlpha = 1;
     }
     for (const t of G.texts) {
       const s = pr(t.x, t.y, 1.1);
@@ -2595,7 +2841,7 @@ const Voice = {
       if (sp) { const s = pr((P.inside.x + sp[1]) * TS, (P.inside.y + sp[2]) * TS, 1.1); if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
       if (door && !nearestNpc()) { const s = pr((door.x + 2.5) * TS, (door.y + 4.1) * TS, 1.7); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
       const n = P.inside ? null : nearestNpc(), h = P.mount || P.inside ? null : nearestHorse();
-      if (n) { const s = pr(n.x, n.y, 1.5); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (shop)' : ''), s.x, s.y, '#ffe9a8'); }
+      if (n) { const s = pr(n.x, n.y, 1.5); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (potions)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
       if (h) { const s = pr(h.x, h.y, 1.8); if (s.vis) drawText('[R] Ride', s.x, s.y, '#ffe9a8'); }
     }
     if (G.started) {
@@ -2610,11 +2856,12 @@ const Voice = {
   // ---------- HUD ----------
   const H = { hpf: $('hpfill'), hpt: $('hptxt'), mpf: $('mpfill'), mpt: $('mptxt'), lv: $('lv'), xpf: $('xpfill') };
   function buildBook() {
-    const known = ORDER.filter((id) => P.known.has(id));
+    const SO = { curse: 0, charm: 1, trans: 2, ward: 3 };
+    const known = ORDER.filter((id) => P.known.has(id)).sort((a, b) => SO[CAT_OF[SPELLS[a].shape]] - SO[CAT_OF[SPELLS[b].shape]] || SPELLS[a].rank - SPELLS[b].rank); // by school, then rank
     $('bookList').innerHTML = known.map((id) => {
       const sp = SPELLS[id], lv = masteryLvl(id);
       return `<div class="spell" style="--c:${sp.col}"><div class="sn">${sp.name}</div><div class="ss">“${sp.say}” · or simply “${sp.plain}”</div>
-        <div class="sd">${sp.desc}</div><div class="sm"><span>Rank ${sp.rank}</span><span>${spellCost(id)} MP</span><span>${'★'.repeat(lv)}${'☆'.repeat(4 - lv)}</span><span>${P.casts[id] || 0} casts</span></div></div>`;
+        <div class="sd">${sp.desc}</div><div class="sm"><span>${catLabel(sp)}</span><span>Rank ${sp.rank}</span><span>${spellCost(id)} MP</span><span>${'★'.repeat(lv)}${'☆'.repeat(4 - lv)}</span><span>${P.casts[id] || 0} casts</span></div></div>`;
     }).join('') + `<p class="sh">${known.length} of ${ORDER.length} spells learned. ${nextHint()}</p>`;
   }
   function toggleBook() {
@@ -2638,6 +2885,7 @@ const Voice = {
     for (let b = 0; b < 360; b += 15) { const q = pos(b); if (q === null) continue; h += b % 45 ? `<span class="tk" style="left:${q}%"></span>` : `<span class="${b % 90 ? 'mn' : b ? 'mj' : 'mj north'}" style="left:${q}%">${DIRS[b / 45]}</span>`; }
     const px = P.x / TS, py = P.y / TS, qt = questTarget();
     if (qt) { const q = pos(bearing(qt.x - px, qt.y - py)); if (q !== null) h += `<span class="qm" style="left:${q}%"></span>`; }
+    if (!P.dragon) { const L = dragonLair(), q = pos(bearing(L.x + 0.5 - px, L.y + 0.5 - py)); if (q !== null) h += `<span class="mk dr" style="left:${q}%"></span>`; }
     if (P.mark) { const q = pos(bearing(P.mark.x + 0.5 - px, P.mark.y + 0.5 - py)); if (q !== null) h += `<span class="mk" style="left:${q}%"></span>`; }
     if (h !== lastCompass) { $('compass').innerHTML = h; lastCompass = h; }
   }
@@ -2646,7 +2894,14 @@ const Voice = {
   const VN1 = ['Ash', 'Bram', 'Cold', 'Dun', 'Elm', 'Fern', 'Glen', 'Hay', 'Ivy', 'Kings', 'Lark', 'Mill', 'North', 'Oak', 'Pine', 'Rush', 'Stone', 'Thorn', 'Wil', 'Yew', 'Hearth', 'Bright'];
   const VN2 = ['ford', 'by', 'wick', 'stead', 'ham', 'ton', 'brook', 'field', 'hollow', 'mere', 'well', 'gate'];
   const villageName = (v) => { const h = hash2(v.x, v.y, World.seed + 321); return VN1[(h * VN1.length) | 0] + VN2[((h * 7919) % 1 * VN2.length) | 0]; };
+  function dungeonLock() { // the living guardian of the dungeon you stand in, if any
+    if (World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) !== 1) return null;
+    return G.enemies.find((e) => e.boss && e.boss.key && !e.dead) || null;
+  }
   function travelTo(w) {
+    const lock = dungeonLock();
+    if (lock) { toast(`The way out is sealed until ${lock.boss.name} falls.`, 3000); return; }
+    if (G.time - (G.combatT || -99) < 6 || G.enemies.some((e) => !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 8 * TS)) { toast("You can't travel in the middle of a fight.", 2500); SFX.fizzle(); return; }
     if (P.mount) toggleRide();
     P.inside = null;
     P.x = (w.x + 0.5) * TS; P.y = (w.y + 5.5) * TS; P.z = P.vz = 0; // on the road just south of the square
@@ -2658,14 +2913,37 @@ const Voice = {
   }
 
   // ---------- village shops: one merchant per village sells potions ----------
-  const PRICES = { heal: 15, mana: 12, swift: 20, might: 25 }, SHOP = { open: false };
+  const PRICES = { heal: 15, mana: 12, swift: 20, might: 25 }, SHOP = { open: false, kind: 'potion', tier: 1 };
+  const SWORDS = [{ name: 'Iron sword', dmg: 2, price: 0, d: 'Your first blade.' }, { name: 'Steel sword', dmg: 3, price: 60, d: 'Keener and heavier.' },
+    { name: 'Runed blade', dmg: 4.5, price: 160, d: 'Old letters glow along the steel.' }, { name: 'Dragonbone sword', dmg: 6.5, price: 400, d: 'Carved from something enormous.' }];
+  function gearName(kind, i) { // every world names its own blades and wands
+    const h = (k) => hash2(i * 7 + k, kind.length, World.seed + 313), pk = (a, k) => a[(h(k) * a.length) | 0];
+    if (kind === 'sword') {
+      const mat = [['Iron', 'Bronze', 'Copper', 'Ashwood'], ['Steel', 'Bluesteel', 'Silversteel', 'Coldiron'], ['Runed', 'Moonforged', 'Starsilver', 'Spellwrought'], ['Dragonbone', 'Wyrmfang', 'Sunforged', 'Voidglass']][i];
+      return `${pk(mat, 1)} ${pk(['blade', 'sabre', 'brand', 'longsword', 'edge', 'falchion'], 2)}${i >= 2 ? ' of ' + pk(['Embers', 'the Dawn', 'Whispers', 'the Old Kings', 'Falling Stars', 'the Deep'], 3) : ''}`;
+    }
+    const wood = [['Oak', 'Hazel', 'Rowan', 'Birch'], ['Silver birch', 'Willow', 'Hawthorn', 'Yew'], ['Crystal', 'Elderwood', 'Moonglass', 'Blackthorn'], ['Starwood', 'Emberwood', 'Wyrmheart', 'Dreamroot']][i];
+    return `${pk(wood, 1)} wand${i >= 1 ? ', ' + pk(['owl feather', 'moonstone', 'wisp ember', 'frost pearl', 'comet shard', 'storm glass'], 2) + ' core' : ''}`;
+  }
+  const WANDS = [{ name: 'Oak wand', pow: 1, cost: 1, cd: 1, price: 0, d: 'Plain and honest.' }, { name: 'Silver wand', pow: 1.15, cost: 0.9, cd: 0.95, price: 80, d: '+15% spell damage, spells cost 10% less.' },
+    { name: 'Crystal wand', pow: 1.3, cost: 0.85, cd: 0.9, price: 200, d: '+30% damage, 15% cheaper, 10% faster.' }, { name: 'Starwood wand', pow: 1.5, cost: 0.75, cd: 0.85, price: 450, d: '+50% damage, 25% cheaper, 15% faster.' }];
+  SWORDS.forEach((w, i) => Object.defineProperty(w, 'name', { get: () => gearName('sword', i) }));
+  WANDS.forEach((w, i) => Object.defineProperty(w, 'name', { get: () => gearName('wand', i) }));
   function buildShop() {
+    if (SHOP.kind !== 'potion') { // weapons: better pieces only in more dangerous regions
+      const list = SHOP.kind === 'smith' ? SWORDS : WANDS, have = P.gear[SHOP.kind === 'smith' ? 'sword' : 'wand'];
+      $('shopList').innerHTML = `<h3>${SHOP.kind === 'smith' ? 'Swords' : 'Wands'} <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>`
+        + list.map((w, i) => i === 0 ? '' : `<div class="invrow${i <= have ? ' on' : i > SHOP.tier || P.coins < w.price ? ' dim' : ''}" data-gear="${i}"><span><b>${w.name}</b>${SHOP.kind === 'smith' ? ` <small>${w.dmg} damage</small>` : ''}<br><i>${w.d}</i></span><span>${i <= have ? 'Owned' : i > SHOP.tier ? 'Not sold here' : w.price + ' coins'}</span></div>`).join('')
+        + `<p class="hint">You carry: ${list[have].name}. Finer work is sold in more dangerous regions.</p>`;
+      return;
+    }
     $('shopList').innerHTML = `<h3>Potions <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>` + ITEM_KEYS.map((k) =>
       `<div class="invrow${P.coins < PRICES[k] ? ' dim' : ''}" data-buy="${k}"><span><i class="ic pot" style="--c:${ITEMS[k].col}"></i> <b>${ITEMS[k].name}</b> <small>you have ${P.items[k] || 0}</small><br><i>${ITEMS[k].desc}</i></span><span>${PRICES[k]} coins</span></div>`).join('');
   }
-  function openShop(n) {
-    SHOP.open = true;
-    $('shopName').textContent = `${n.name}'s shop`;
+  function openShop(n, kind = 'potion') {
+    SHOP.open = true; SHOP.kind = kind;
+    SHOP.tier = Math.min(3, 1 + Math.floor(World.realmAt(Math.floor(n.home.x), Math.floor(n.home.y)).lvl / 2)); // danger 1: tier 1, 2-3: tier 2, 4+: tier 3
+    $('shopName').textContent = `${n.name}'s ${kind === 'smith' ? 'forge' : kind === 'wand' ? 'wand shop' : 'shop'}`;
     buildShop();
     $('shop').classList.remove('hide');
     G.paused = true;
@@ -2673,6 +2951,13 @@ const Voice = {
   }
   function closeShop() { SHOP.open = false; $('shop').classList.add('hide'); G.paused = false; }
   $('shopList').addEventListener('click', (e) => {
+    const gr = e.target.closest('[data-gear]');
+    if (gr) { // buy a better sword or wand (replaces the old one)
+      const i = +gr.dataset.gear, slot = SHOP.kind === 'smith' ? 'sword' : 'wand', w = (slot === 'sword' ? SWORDS : WANDS)[i];
+      if (!w || i <= P.gear[slot] || i > SHOP.tier || P.coins < w.price) { SFX.fizzle(); return; }
+      P.coins -= w.price; P.gear[slot] = i; SFX.learn(); toast(`You bought the ${w.name}.`); buildShop(); save();
+      return;
+    }
     const r = e.target.closest('[data-buy]');
     if (!r) return;
     const k = r.dataset.buy;
@@ -2690,8 +2975,8 @@ const Voice = {
     $('invList').innerHTML = `<h3>Training <span style="float:right">${P.points || 0} point${P.points === 1 ? '' : 's'} to spend</span></h3>` + Object.entries(TRAIN).map(([k, [name, eff]]) => row('t:' + k, `<b>${name}</b> <small>${P.stats[k]}</small><br><i>${eff} per point</i>`, P.points > 0 ? '+1' : '', P.points > 0 ? '' : 'dim')).join('')
       + `<h3>Purse</h3>` + row('', '<i class="ic coin"></i> <b>Coins</b><br><i>From monsters, chests and quests. Spend them at village shops.</i>', `${P.coins}`)
       + '<h3>Weapons</h3>'
-      + row('w:wand', `<i class="ic wand" style="--c:${LOOK.orb}"></i> <b>Wand</b> <small>1</small><br><i>Casts the spells you speak or type.</i>`, P.weapon === 'wand' ? 'In hand' : 'Equip', P.weapon === 'wand' ? 'on' : '')
-      + row('w:sword', `<i class="ic sword"></i> <b>Sword</b> <small>2</small><br><i>Click to swing: 2 damage, up to 3 foes.</i>`, P.weapon === 'sword' ? 'In hand' : 'Equip', P.weapon === 'sword' ? 'on' : '')
+      + row('w:wand', `<i class="ic wand" style="--c:${LOOK.orb}"></i> <b>${WANDS[P.gear.wand].name}</b> <small>1</small><br><i>Casts the spells you speak or type.</i>`, P.weapon === 'wand' ? 'In hand' : 'Equip', P.weapon === 'wand' ? 'on' : '')
+      + row('w:sword', `<i class="ic sword"></i> <b>${SWORDS[P.gear.sword].name}</b> <small>2</small><br><i>Click to swing: ${SWORDS[P.gear.sword].dmg} damage, up to 3 foes.</i>`, P.weapon === 'sword' ? 'In hand' : 'Equip', P.weapon === 'sword' ? 'on' : '')
       + '<h3>Potions</h3>'
       + ITEM_KEYS.map((k, i) => row('p:' + i, `<i class="ic pot" style="--c:${ITEMS[k].col}"></i> <b>${ITEMS[k].name}</b> <small>${i + 3}</small><br><i>${ITEMS[k].desc} Hold it, then click to drink.</i>`, P.items[k] ? `${P.items[k]} &middot; ${P.weapon === k ? 'In hand' : 'Hold'}` : 'None', P.weapon === k ? 'on' : P.items[k] ? '' : 'dim')).join('')
       + (P.books.length ? '<h3>Spell books (unread)</h3>' + P.books.map((id) => row('r:' + id, `<i class="ic book"></i> <b>${SPELLS[id].name}</b> <small>rank ${SPELLS[id].rank} &middot; 7</small><br><i>Hold it, click to open, then read both words aloud.</i>`, P.weapon === 'book' && P.bookSel === id ? 'In hand' : 'Hold', P.weapon === 'book' && P.bookSel === id ? 'on' : '')).join('') : '')
@@ -2793,6 +3078,11 @@ const Voice = {
       ctx.beginPath(); ctx.moveTo(X, Y - 8); ctx.lineTo(X + 6, Y); ctx.lineTo(X, Y + 8); ctx.lineTo(X - 6, Y); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(villageName(wp), X + 1, Y + 19); ctx.fillStyle = '#cfe2ff'; ctx.fillText(villageName(wp), X, Y + 18);
     }
+    if (!P.dragon) { // the dragon's lair: a red diamond
+      const L = dragonLair(), X = sx(L.x + 0.5), Y = sy(L.y + 0.5);
+      ctx.fillStyle = '#ff3a20'; ctx.strokeStyle = '#100e0c'; ctx.beginPath(); ctx.moveTo(X, Y - 9); ctx.lineTo(X + 7, Y); ctx.lineTo(X, Y + 9); ctx.lineTo(X - 7, Y); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.font = `italic 12px ${uiFont()}`; ctx.fillStyle = '#ffb0a0'; ctx.fillText('Dragon lair', X + 10, Y + 4);
+    }
     if (P.mark) { const X = sx(P.mark.x + 0.5), Y = sy(P.mark.y + 0.5); ctx.fillStyle = '#f0c040'; ctx.strokeStyle = '#100e0c'; ctx.beginPath(); ctx.arc(X, Y - 10, 5, 0, Math.PI * 2); ctx.moveTo(X - 4, Y - 8); ctx.lineTo(X, Y); ctx.lineTo(X + 4, Y - 8); ctx.fill(); ctx.stroke(); }
     const qt = questTarget();
     if (qt) { ctx.strokeStyle = '#e070e0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(qt.x), sy(qt.y), 8, 0, Math.PI * 2); ctx.stroke(); }
@@ -2826,12 +3116,22 @@ const Voice = {
 
   function hud() {
     H.hpf.style.width = (P.hp / P.maxHp * 100) + '%'; H.hpt.textContent = `${Math.ceil(P.hp)}/${P.maxHp}`;
+    $('stfill').style.width = P.stamina + '%'; $('sttxt').textContent = Math.floor(P.stamina);
     H.mpf.style.width = (P.mana / P.maxMana * 100) + '%'; H.mpt.textContent = `${Math.floor(P.mana)}/${P.maxMana}`;
     H.lv.textContent = 'Lv ' + P.level + (P.points ? ` +${P.points}` : ''); H.xpf.style.width = (P.xp / xpNeed(P.level) * 100) + '%';
     const ql = [P.quest ? questLine() : '', P.buff ? `${P.buff.kind[0].toUpperCase() + P.buff.kind.slice(1)} ${Math.ceil(P.buff.t)}s` : '', P.shield > 0 ? `Ward ${P.shield}` : ''].filter(Boolean).join('  ·  ');
+    if (READER.open) { // the book says whether the mic can hear you, so you need not look behind it
+      const st = !Voice.supported ? ['off', 'No microphone in this browser: type the words below'] : Voice.held ? ['on', 'Listening... say the words, then let go of V']
+        : Voice.active ? ['', 'Mic ready: hold V and read aloud'] : Voice.lastErr ? ['off', `Mic unavailable (${Voice.lastErr}): type the words below`] : ['', 'Hold V to turn on the mic and read aloud'];
+      if ($('rdMic').textContent !== st[1]) { $('rdMic').textContent = st[1]; $('rdMic').className = 'rd-mic ' + st[0]; }
+    }
     drawCompass();
-    const sea = `${season()[0]}, day ${Math.floor(G.time / 360) % SEASON_DAYS + 1}`;
+    const hr = (12 + G.time / 360 * 24) % 24, clk = `${String(Math.floor(hr)).padStart(2, '0')}:${String(Math.floor(hr % 1 * 60 / 10) * 10).padStart(2, '0')}`; // noon at the start of each 6-minute day
+    const ct = clk + (G.weather ? ' · ' + G.weather : '');
+    if ($('clock').textContent !== ct) $('clock').textContent = ct;
+    const dg = G.danger || 1, sea = `${season()[0]}, day ${Math.floor(G.time / 360) % SEASON_DAYS + 1}`, rg = `${G.realmName || ''} · danger ${dg}`;
     if ($('season').textContent !== sea) $('season').textContent = sea;
+    if ($('region').textContent !== rg) { $('region').textContent = rg; $('region').style.color = dg >= 7 ? '#ff6a5a' : dg >= 4 ? '#f0a050' : dg >= 2 ? '#e8d58a' : '#bdb4a2'; }
     if ((ITEM_KEYS.includes(P.weapon) && !(P.items[P.weapon] > 0)) || (P.weapon === 'book' && !P.books.length)) P.weapon = 'wand'; // nothing left to hold
     const bossE = G.enemies.find((e) => e.boss && !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 26 * TS);
     $('bossbar').classList.toggle('show', !!bossE);
@@ -2862,6 +3162,7 @@ const Voice = {
     const qt = questTarget(); // quest marker, pinned to the map edge when off-screen
     if (qt) dot(Math.max(ox0 + 1, Math.min(ox0 + 126, Math.floor(qt.x))), Math.max(oy0 + 1, Math.min(oy0 + 126, Math.floor(qt.y))), [255, 90, 255]);
     for (const pk of G.pickups) if (pk.type === 'book') dot(Math.floor(pk.x / TS), Math.floor(pk.y / TS), [1, 3, 5].map((o) => parseInt(pk.col.slice(o, o + 2), 16)));
+    if (!P.dragon) { const L = dragonLair(); dot(Math.max(ox0 + 1, Math.min(ox0 + 126, L.x)), Math.max(oy0 + 1, Math.min(oy0 + 126, L.y)), [255, 58, 32]); }
     if (P.mark) dot(Math.max(ox0 + 1, Math.min(ox0 + 126, P.mark.x)), Math.max(oy0 + 1, Math.min(oy0 + 126, P.mark.y)), [240, 192, 64]);
     if (Math.floor(G.time * 3) % 2 === 0) dot(Math.floor(P.x / TS), Math.floor(P.y / TS), [255, 50, 50]);
     mctx.putImageData(mmImg, 0, 0);
@@ -2886,7 +3187,7 @@ const Voice = {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 4, seed: World.seed, known: [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
         x: P.inside ? (P.inside.x + 2.5) * TS : P.x, y: P.inside ? (P.inside.y + 4.55) * TS : P.y, // never save inside a house
-        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, books: P.books, points: P.points, stats: P.stats,
+        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, books: P.books, points: P.points, stats: P.stats,
       }));
     } catch (err) { /* storage full or blocked */ }
   }
@@ -2896,7 +3197,7 @@ const Voice = {
       if (!d || d.v !== 4) return false;
       World.gen(d.seed); // same seed -> same world and spells, then replay the saved tile changes
       genSpells(d.seed); genSpecies(d.seed);
-      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = d.weapon === 'sword' ? 'sword' : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
+      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = d.weapon === 'sword' ? 'sword' : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
       syncSpellWords();
       applyStats(); P.hp = Math.max(1, Math.min(P.maxHp, d.hp || P.maxHp)); P.mana = P.maxMana;
       World.applyMods(d.mods || {});
@@ -3026,7 +3327,7 @@ const Voice = {
   }
   for (const el of document.querySelectorAll('#settings [data-key]')) {
     const key = el.dataset.key, out = el.parentElement.querySelector('output');
-    const show = () => { if (out) out.textContent = key === 'volume' ? Math.round(SETTINGS.volume * 100) + '%' : SETTINGS[key]; };
+    const show = () => { if (out) out.textContent = key === 'volume' || key === 'music' ? Math.round(SETTINGS[key] * 100) + '%' : SETTINGS[key]; };
     if (el.type === 'checkbox') el.checked = SETTINGS[key]; else el.value = SETTINGS[key];
     show();
     el.addEventListener('input', () => {
@@ -3071,7 +3372,7 @@ const Voice = {
     $('mic').className = st;
     $('mictxt').textContent = {
       asking: 'Allow the microphone in Chrome (game paused)', held: 'Listening... (release V when done)', listening: SETTINGS.ptt ? 'Hold V and speak a spell' : 'Listening (V to mute)', off: 'Mic off (V)', unsupported: 'No voice in this browser. Enter to type', paused: 'Voice paused: press V to listen (Play Incant.bat keeps it on)',
-      error: info === 'file' ? 'Voice needs Play Incant.bat. Enter to type' : `Mic ${String(info || 'error')}. Enter to type`,
+      error: info === 'file' ? 'Voice works best from the server page (Multiplayer). Enter to type' : `Mic ${String(info || 'error')}. Enter to type`,
     }[st];
   };
 
@@ -3099,20 +3400,113 @@ const Voice = {
   $('voicenote').textContent = Voice.supported
     ? 'Hold V and speak a spell. Your browser will ask for microphone access.'
     : 'Voice needs Chrome or Edge. You can still type spells with Enter.';
-  $('title').querySelector('.go').textContent = resumed ? 'Click to continue' : 'Click to begin';
+  $('homePlay').textContent = resumed ? 'Continue' : 'Play';
 
-  $('title').addEventListener('click', () => {
+  // ---------- music and ambience (all synthesized, nothing loaded) ----------
+  let NOISE = null;
+  const noiseBuf = () => { if (!NOISE) { NOISE = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = NOISE.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return NOISE; };
+  function noise(d, vol, freq, q = 1, delay = 0, type = 'bandpass') { // filtered noise bursts: steps, whooshes, drums, thunder
+    vol *= SETTINGS.volume;
+    if (!AC || vol < 0.0002) return;
+    const t0 = AC.currentTime + delay, src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+    src.buffer = noiseBuf(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    src.connect(f).connect(g).connect(AC.destination); src.start(t0, Math.random() * 1.5); src.stop(t0 + d + 0.05);
+  }
+  function pad(f, d, vol) { // a soft swelling chord tone
+    vol *= SETTINGS.volume;
+    if (!AC || vol < 0.0002) return;
+    const t0 = AC.currentTime, o = AC.createOscillator(), o2 = AC.createOscillator(), lp = AC.createBiquadFilter(), g = AC.createGain();
+    o.type = 'sawtooth'; o2.type = 'triangle'; o.frequency.value = f; o2.frequency.value = f * 1.004; lp.type = 'lowpass'; lp.frequency.value = 850;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + d * 0.35); g.gain.linearRampToValueAtTime(0.0001, t0 + d);
+    o.connect(lp); o2.connect(lp); lp.connect(g).connect(AC.destination);
+    o.start(t0); o2.start(t0); o.stop(t0 + d + 0.05); o2.stop(t0 + d + 0.05);
+  }
+  const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+  const MOODS = { // chord roots in semitones from the key, M/m = major/minor
+    day: { bpm: 76, root: 55, prog: [[0, 'M'], [5, 'M'], [-3, 'm'], [7, 'M']], scale: [0, 2, 4, 7, 9], lead: 'triangle', dens: 0.42 },
+    village: { bpm: 100, root: 60, prog: [[0, 'M'], [7, 'M'], [-3, 'm'], [5, 'M']], scale: [0, 2, 4, 5, 7, 9, 11], lead: 'triangle', dens: 0.5, arp: true },
+    night: { bpm: 58, root: 50, prog: [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M']], scale: [0, 3, 5, 7, 10], lead: 'sine', dens: 0.3 },
+    combat: { bpm: 138, root: 52, prog: [[0, 'm'], [8, 'M'], [10, 'M'], [0, 'm']], scale: [0, 2, 3, 5, 7, 8, 10], lead: 'square', dens: 0.5, drums: 1 },
+    boss: { bpm: 148, root: 45, prog: [[0, 'm'], [1, 'M'], [0, 'm'], [7, 'M']], scale: [0, 1, 3, 5, 7, 8, 10], lead: 'sawtooth', dens: 0.6, drums: 2 },
+  };
+  const MUS = { t: 0, step: 0, mood: '', note: 4 };
+  function musicMood() {
+    if (G.enemies.some((e) => e.boss && !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 16 * TS)) return 'boss';
+    if (G.time - (G.combatT || -99) < 6 || G.enemies.some((e) => !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 6 * TS)) return 'combat';
+    if (P.inside || World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) === 2) return 'village';
+    return dayK() < 0.3 ? 'night' : 'day';
+  }
+  function music(dt) {
+    const mood = musicMood();
+    if (mood !== MUS.mood) { MUS.mood = mood; MUS.step = 0; MUS.t = 0.4; } // a breath, then the new piece
+    if ((MUS.t -= dt) > 0) return;
+    const M = MOODS[mood], e8 = 30 / M.bpm, st = MUS.step++, bar = (st >> 4) % 4, [cr, q] = M.prog[bar], root = M.root + cr, third = q === 'M' ? 4 : 3, mv = SETTINGS.music;
+    MUS.t = e8 + Math.max(MUS.t, -e8);
+    if (!(mv > 0)) return;
+    if (st % 16 === 0) for (const iv of [0, third, 7]) pad(hz(root + iv + 12), e8 * 16, 0.014 * mv);
+    if (st % (M.drums ? 2 : 4) === 0) tone(hz(root - 12), e8 * (M.drums ? 1.6 : 3.5), 'triangle', 0.045 * mv);
+    if (M.arp && st % 2 === 1) tone(hz(root + 12 + [0, third, 7, 12][(st >> 1) % 4]), e8 * 1.5, 'triangle', 0.012 * mv);
+    if (st % 2 === 0 && (M.drums || bar !== 3) && Math.random() < M.dens) { // melody: a wandering walk on the scale, resting every fourth bar in calm pieces
+      const L = M.scale.length;
+      MUS.note = Math.max(0, Math.min(L * 2 - 1, MUS.note + [-2, -1, -1, 1, 1, 2][(Math.random() * 6) | 0]));
+      tone(hz(M.root + 12 + M.scale[MUS.note % L] + 12 * Math.floor(MUS.note / L)), e8 * (Math.random() < 0.3 ? 3 : 1.6), M.lead, (M.lead === 'sawtooth' || M.lead === 'square' ? 0.01 : 0.022) * mv);
+    }
+    if (M.drums) {
+      if (st % 4 === 0 || (M.drums === 2 && st % 8 === 6)) tone(120, 0.18, 'sine', 0.09 * mv, 40);
+      if (st % 8 === 4) noise(0.14, 0.05 * mv, 1800, 0.7);
+      noise(0.03, 0.012 * mv, 8000, 1, 0, 'highpass');
+    }
+  }
+  const AMB = { loops: {}, walk: 0, px: null, py: null };
+  function ambLoop(key, type, freq, q) {
+    if (!AMB.loops[key]) {
+      const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+      src.buffer = noiseBuf(); src.loop = true; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = 0;
+      src.connect(f).connect(g).connect(AC.destination); src.start();
+      AMB.loops[key] = g;
+    }
+    return AMB.loops[key];
+  }
+  function updateAudio(dt) {
+    if (!AC) return;
+    music(dt);
+    const out = !P.inside, rain = G.rain || 0, v = SETTINGS.volume, now = AC.currentTime;
+    ambLoop('rain', 'lowpass', 1600, 0.5).gain.setTargetAtTime(out && !G.cold && !G.dry ? rain * 0.06 * v : 0, now, 0.5);
+    ambLoop('wind', 'bandpass', 380, 0.6).gain.setTargetAtTime(out ? (0.006 + 0.05 * rain * (G.cold || G.dry ? 1.5 : 0.6)) * v * (0.7 + 0.3 * Math.sin(G.time * 0.7)) : 0, now, 0.4);
+    const dk = dayK(), calm = rain < 0.2 && out && !(G.fogW > 0.5);
+    if (calm && dk > 0.6 && !G.cold && Math.random() < dt * 0.35) { const f = 2400 + Math.random() * 1600, n = 2 + ((Math.random() * 3) | 0); for (let i = 0; i < n; i++) tone(f, 0.07, 'sine', 0.012, f * (1.2 + Math.random() * 0.3), i * 0.09); } // birdsong
+    if (calm && dk < 0.3 && Math.random() < dt * 0.8) for (let i = 0; i < 3; i++) tone(4300, 0.02, 'square', 0.004, null, i * 0.05); // crickets
+    if (calm && dk < 0.2 && Math.random() < dt * 0.03) { tone(380, 0.3, 'sine', 0.025, 350); tone(370, 0.45, 'sine', 0.025, 330, 0.4); } // an owl
+    const md = AMB.px == null ? 0 : Math.hypot(P.x - AMB.px, P.y - AMB.py);
+    AMB.px = P.x; AMB.py = P.y;
+    if (P.z === 0 && md < 20 && G.deadT <= 0) { // footsteps (hooves when riding)
+      AMB.walk += md;
+      if (AMB.walk > (P.mount ? 20 : 14)) {
+        AMB.walk = 0;
+        if (P.mount) { tone(260, 0.05, 'square', 0.012, 140); noise(0.05, 0.03, 900, 2); } else noise(0.06, 0.035, P.inside ? 700 : G.cold ? 1500 : 380 + Math.random() * 140, 1.2);
+      }
+    }
+  }
+
+  function startGame(msg) {
+    if (G.started) { if (msg) toast(msg, 4000); return; }
     $('title').classList.add('hide');
     G.started = true;
+    G.realmId = null; G.realmT = 0; // announce the region you start in, now that the screen is visible
     if (SETTINGS.fullscreen) setFullscreen(true);
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) { AC = null; }
     if (Voice.supported) Voice.start(); else Voice.onStatus('unsupported');
-    if (resumed) toast('Welcome back. ' + nextHint(), 5000);
+    if (msg) toast(msg, 5000);
+    else if (resumed) toast('Welcome back. ' + nextHint(), 5000);
     else {
       toast('Every world has its own spells. You start with only a sword: click to swing it, and defeat a slime to learn your first spell.', 7000);
       setTimeout(() => toast(nextHint(), 6000), 5200);
+      setTimeout(() => toast('Your final quest: find and slay the dragon. Its lair is the red mark on your compass and map (M).', 7000), 11500);
     }
-  });
+  }
+  $('homePlay').addEventListener('click', () => startGame());
+  $('homeNew').addEventListener('click', () => $('newWorldBtn').click());
 
   let last = performance.now();
   function frame(now) {
@@ -3176,6 +3570,38 @@ const Voice = {
   $('helpLook').addEventListener('click', () => openLook('help'));
   $('look').addEventListener('click', (e) => e.stopPropagation());
 
+  // ---------- touch controls (phones and tablets): stick to move, drag to look, buttons press the same keys ----------
+  if (matchMedia('(pointer: coarse)').matches) { // phones and tablets only (touch laptops keep mouse controls)
+    document.body.classList.add('touch');
+    const key = (k, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key: k }));
+    const stick = $('tStick'), knob = $('tKnob');
+    let sid = null;
+    const moveStick = (t) => {
+      const r = stick.getBoundingClientRect(), R = r.width / 2;
+      let dx = (t.clientX - r.left - R) / R, dy = (t.clientY - r.top - R) / R;
+      const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+      knob.style.transform = `translate(${dx * R * 0.6}px, ${dy * R * 0.6}px)`;
+      keys.w = dy < -0.35; keys.s = dy > 0.35; keys.a = dx < -0.35; keys.d = dx > 0.35;
+    };
+    stick.addEventListener('touchstart', (e) => { e.preventDefault(); const t = e.changedTouches[0]; sid = t.identifier; moveStick(t); }, { passive: false });
+    stick.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === sid) moveStick(t); }, { passive: false });
+    const stopStick = (e) => { for (const t of e.changedTouches) if (t.identifier === sid) { sid = null; knob.style.transform = ''; keys.w = keys.s = keys.a = keys.d = false; } };
+    stick.addEventListener('touchend', stopStick); stick.addEventListener('touchcancel', stopStick);
+    let lid = null, lx = 0, ly = 0, l0 = 0, moved = 0;
+    cv.addEventListener('touchstart', (e) => { e.preventDefault(); if (lid !== null) return; const t = e.changedTouches[0]; lid = t.identifier; lx = t.clientX; ly = t.clientY; l0 = performance.now(); moved = 0; }, { passive: false });
+    cv.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) if (t.identifier === lid) { moved += Math.abs(t.clientX - lx) + Math.abs(t.clientY - ly); if (window.View && View.lookBy) View.lookBy(t.clientX - lx, t.clientY - ly); lx = t.clientX; ly = t.clientY; }
+    }, { passive: false });
+    cv.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === lid) { lid = null; if (moved < 12 && performance.now() - l0 < 250 && G.started && !G.paused) useHand(); } }); // a quick tap uses what you hold
+    for (const b of document.querySelectorAll('#touch [data-k]')) {
+      b.addEventListener('touchstart', (e) => { e.preventDefault(); b.classList.add('on'); key(b.dataset.k, true); }, { passive: false });
+      b.addEventListener('touchend', (e) => { e.preventDefault(); b.classList.remove('on'); key(b.dataset.k, false); }, { passive: false });
+    }
+    document.querySelector('#touch [data-act="use"]').addEventListener('touchstart', (e) => { e.preventDefault(); if (G.started && !G.paused) useHand(); }, { passive: false });
+    $('items').addEventListener('click', (e) => { const s = e.target.closest('.slot'); if (s) { const k = s.querySelector('kbd').textContent; key(k, true); key(k, false); } }); // tap a hotbar slot
+  }
+  window.INCANT_GEAR = () => P.gear; // the renderer tints the blade and wand tip by tier
   window.INCANT = { G, P, World, cast, mouse, settings: SETTINGS, look: LOOK, species: SPECIES, sunK, get spells() { return SPELLS; }, get order() { return ORDER; }, scr: { get w() { return VW; } } }; // shared with view3d.js
 })();
 </script>
@@ -8125,19 +8551,35 @@ function syncInterior() {
   interior.door.scale.y = tall ? 1.7 : 0.85;
   interior.lintel.visible = interior.ceiling.visible = tall;
 }
-function buildHouse(hx, hy) {
+const HOUSE_STYLE = { // region -> [wall colour, roof colour]; Heartlands keeps the textured red roofs
+  Frostmarch: ['#6a5442', '#e8eef4'], Sunscorch: ['#d8b27a', '#b5562e'], Mirelands: ['#8a9a7a', '#4a5a3a'], Emberwaste: ['#6a6460', '#2e2a28'],
+  'Fungal Hollows': ['#e0d4f0', '#7a4aa8'], Bloomvale: ['#fff4f6', '#d86a8a'], Wildwood: ['#a07a52', '#3f6a32'], Stormcrags: ['#9a9aa4', '#3a4458'], Gloomwood: ['#5a5662', '#2a2440'],
+};
+const styleMats = new Map();
+function houseMats(style) { // tinted copies of the house materials, with the same fade-through-walls shader
+  const st = HOUSE_STYLE[style];
+  if (!st) return { wall: M.plaster, roof: M.roof };
+  if (!styleMats.has(style)) {
+    const wall = std({ color: st[0], map: plasterTex.map, normalMap: plasterTex.normalMap, roughness: 0.95 }), roof = std({ color: st[1], normalMap: roofTex.normalMap, roughness: 0.7 });
+    inject(wall, 'plaster-' + style, '', true); inject(roof, 'roof-' + style, '', true);
+    styleMats.set(style, { wall, roof });
+  }
+  return styleMats.get(style);
+}
+function buildHouse(hx, hy, style) {
+  const HM = houseMats(style);
   const g = new THREE.Group(), cx = hx + 2.5, cz = hy + 2;
   g.position.set(cx, groundY(cx, cz) - 0.05, cz);
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   add(new THREE.BoxGeometry(5.1, 0.4, 4.1), M.stone, 0, 0, 0);
-  add(new THREE.BoxGeometry(4.8, 1.9, 3.8), M.plaster, 0, 1.15, 0);
+  add(new THREE.BoxGeometry(4.8, 1.9, 3.8), HM.wall, 0, 1.15, 0);
   const beamV = new THREE.BoxGeometry(0.14, 1.9, 0.14), beamH = new THREE.BoxGeometry(4.9, 0.12, 0.12), beamS = new THREE.BoxGeometry(0.12, 0.12, 3.9);
   for (const sx of [-2.4, 2.4]) for (const sz of [-1.9, 1.9]) add(beamV, M.wood, sx, 1.15, sz);
   for (const sz of [-1.92, 1.92]) for (const y of [0.26, 1.2, 2.06]) add(beamH, M.wood, 0, y, sz);
   for (const sx of [-2.42, 2.42]) for (const y of [0.26, 2.06]) add(beamS, M.wood, sx, y, 0);
   const gable = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.9, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(0, 1.35)]), { depth: 4.8, bevelEnabled: false });
-  add(gable.translate(0, 0, -2.4).rotateY(Math.PI / 2), M.plaster, 0, 2.1, 0);
-  for (const s of [-1, 1]) add(new THREE.BoxGeometry(5.5, 0.12, 2.85), M.roof, 0, 2.72, s * 1.125).rotation.x = s * 0.633;
+  add(gable.translate(0, 0, -2.4).rotateY(Math.PI / 2), HM.wall, 0, 2.1, 0);
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(5.5, 0.12, 2.85), HM.roof, 0, 2.72, s * 1.125).rotation.x = s * 0.633;
   add(new THREE.BoxGeometry(5.6, 0.14, 0.2), M.wood, 0, 3.52, 0);
   add(new THREE.BoxGeometry(0.85, 1.4, 0.1), M.wood, 0, 0.9, 1.93);
   add(new THREE.SphereGeometry(0.035, 8, 6), M.gold, 0.28, 0.9, 1.99);
@@ -8293,7 +8735,7 @@ function buildChunk(cx, cz) {
   }
   const rc = { cx, cz, g, geo, col, small, dyn: new Set(), trees, chimneys: [] };
   rchunks.set(cx + ',' + cz, rc);
-  for (const hs of W.housesIn(cx, cz)) { const b = buildHouse(hs.x, hs.y); g.add(b.g); rc.chimneys.push(b.chimney); houseGroups.set(hs.x + ',' + hs.y, b.g); }
+  for (const hs of W.housesIn(cx, cz)) { const b = buildHouse(hs.x, hs.y, hs.style); g.add(b.g); rc.chimneys.push(b.chimney); houseGroups.set(hs.x + ',' + hs.y, b.g); }
   for (let y = z0; y < z0 + CS; y++) for (let x = x0; x < x0 + CS; x++) {
     const t = W.get(x, y);
     if (t === T.BRAMBLE || t === T.BOULDER || t === T.VEIL || t === T.SEAL || t === T.ICE || t === T.CHEST || t === T.TOME || t === T.ALTAR || t === T.WAYSTONE) syncTile(x, y);
@@ -8363,6 +8805,9 @@ streamChunks(true); // the chunks right around the player before the first frame
 
 // ---------- characters ----------
 function part(parent, geo, mat, x, y, z) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
+var bladeMats = []; // every sword blade material, recoloured by sword tier
+const BLADE = [['#d8dde6', 0], ['#eef3fa', 0], ['#9fd4ff', 0.6], ['#f0d8a8', 0.25]];
+let bladeSeen = -1;
 function makeWizard() {
   const robe = std({ color: '#46308a', roughness: 0.78 }), hat = std({ color: '#46308a', roughness: 0.78 }), trim = std({ color: '#d9b45a', metalness: 0.9, roughness: 0.3 });
   const robeDark = std({ color: '#2c1d5a', roughness: 0.8 });
@@ -8413,7 +8858,7 @@ function makeWizard() {
   sword.position.set(0, -0.34, 0.02);
   sword.rotation.x = 2.0;
   armL.add(sword);
-  const steel = std({ color: '#d8dde6', roughness: 0.25, metalness: 1 });
+  const steel = std({ color: '#d8dde6', roughness: 0.25, metalness: 1 }); bladeMats.push(steel);
   part(sword, new THREE.CylinderGeometry(0.016, 0.016, 0.14, 8), std({ color: '#3a2416', roughness: 0.8 }), 0, 0, 0);
   part(sword, new THREE.BoxGeometry(0.16, 0.025, 0.04), M.gold, 0, 0.08, 0);
   part(sword, new THREE.BoxGeometry(0.045, 0.56, 0.012), steel, 0, 0.37, 0);
@@ -8435,7 +8880,7 @@ const wiz = makeWizard();
 // first-person sword + slash, carried by the camera (the wizard model is hidden in first person)
 const fpv = new THREE.Group(), fpvSword = new THREE.Group();
 {
-  const steel = std({ color: '#d9dde6', metalness: 0.9, roughness: 0.25 });
+  const steel = std({ color: '#d9dde6', metalness: 0.9, roughness: 0.25 }); bladeMats.push(steel);
   part(fpvSword, new THREE.CylinderGeometry(0.018, 0.018, 0.16, 8), std({ color: '#3a2416', roughness: 0.8 }), 0, 0, 0);
   part(fpvSword, new THREE.BoxGeometry(0.18, 0.03, 0.045), std({ color: '#d9b45a', metalness: 0.9, roughness: 0.3 }), 0, 0.09, 0);
   part(fpvSword, new THREE.BoxGeometry(0.05, 0.62, 0.014), steel, 0, 0.41, 0);
@@ -8458,7 +8903,7 @@ fpvPotion.g.scale.setScalar(1.6); fpvBook.scale.setScalar(1.5);
 fpv.add(fpvPotion.g, fpvBook);
 fpv.traverse((o) => { // drawn over the world so walls never cut through the weapon (fpv owns all these materials)
   o.castShadow = false;
-  if (o.material) o.material.depthTest = false;
+  if (o.material) { o.material.depthTest = false; o.material.transparent = true; } // transparent pass, so it draws after the (transparent) clouds instead of under them
   if (o !== fpvSlash) o.renderOrder = 990;
 });
 camera.add(fpv);
@@ -8629,6 +9074,48 @@ function makeBat(tier) {
   const wing = (sd) => { const w = new THREE.Group(); w.position.set(sd * 0.07, 0.02, 0); body.add(w); part(w, new THREE.BoxGeometry(0.32, 0.01, 0.16).translate(sd * 0.16, 0, 0), mat, 0, 0, 0); return w; };
   return { g, body, wings: [wing(-1), wing(1)], skin: [core], mat };
 }
+const DRG = { skin: std({ color: '#7a1e16', roughness: 0.55, metalness: 0.15 }), belly: std({ color: '#d8a05a', roughness: 0.7 }), horn: std({ color: '#e8dcc0', roughness: 0.5 }),
+  wing: std({ color: '#4a1410', roughness: 0.85, side: THREE.DoubleSide }), eye: new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2, 0.3) }) };
+const _dv = new THREE.Vector3();
+function makeDragon() { // the end boss: a winged red dragon about four tiles long
+  const g = new THREE.Group(), body = new THREE.Group(), S = DRG.skin, skin = [];
+  g.add(body);
+  const sk = (geo, x, y, z, par = body) => { const m = part(par, geo, S, x, y, z); skin.push(m); return m; };
+  sk(new THREE.SphereGeometry(0.5, 16, 12), 0, 0, 0).scale.set(0.85, 0.75, 1.5);
+  part(body, new THREE.SphereGeometry(0.45, 14, 10), DRG.belly, 0, -0.14, 0.08).scale.set(0.75, 0.55, 1.35);
+  const neck = new THREE.Group(); neck.position.set(0, 0.18, 0.62); neck.rotation.x = -0.5; body.add(neck);
+  for (let i = 0; i < 4; i++) sk(new THREE.SphereGeometry(0.21 - i * 0.02, 10, 8), 0, 0, i * 0.17, neck);
+  const head = new THREE.Group(); head.position.set(0, 0, 0.72); head.rotation.x = 0.5; neck.add(head);
+  sk(new THREE.BoxGeometry(0.32, 0.24, 0.4), 0, 0, 0, head);
+  sk(new THREE.BoxGeometry(0.24, 0.15, 0.32), 0, 0.01, 0.32, head);
+  const jaw = new THREE.Group(); jaw.position.set(0, -0.09, 0.12); head.add(jaw);
+  part(jaw, new THREE.BoxGeometry(0.22, 0.06, 0.38).translate(0, 0, 0.18), DRG.belly, 0, 0, 0);
+  for (const sd of [-1, 1]) {
+    part(head, new THREE.ConeGeometry(0.045, 0.34, 6), DRG.horn, sd * 0.1, 0.12, -0.2).rotation.x = -2.2;
+    part(head, new THREE.SphereGeometry(0.038, 8, 6), DRG.eye, sd * 0.13, 0.06, 0.12).castShadow = false;
+  }
+  for (let i = 0; i < 7; i++) part(body, new THREE.ConeGeometry(0.06, 0.2 - i * 0.015, 4), DRG.horn, 0, 0.36 - i * 0.01, 0.55 - i * 0.2).rotation.x = -0.4;
+  const tail = [];
+  let par = body;
+  for (let i = 0; i < 7; i++) { const t = new THREE.Group(); t.position.set(0, i ? 0 : -0.05, i ? -0.28 : -0.7); par.add(t); sk(new THREE.SphereGeometry(0.2 * (1 - i * 0.12), 10, 8), 0, 0, -0.14, t); tail.push(t); par = t; }
+  part(par, new THREE.ConeGeometry(0.12, 0.3, 4), DRG.horn, 0, 0, -0.35).rotation.x = -Math.PI / 2;
+  const legs = [];
+  for (const [lx, lz] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) {
+    const L = new THREE.Group(); L.position.set(lx * 0.32, -0.25, lz * 0.42); body.add(L);
+    sk(new THREE.CylinderGeometry(0.09, 0.07, 0.45, 8).translate(0, -0.22, 0), 0, 0, 0, L);
+    part(L, new THREE.BoxGeometry(0.16, 0.06, 0.22), DRG.horn, 0, -0.46, 0.05);
+    legs.push(L);
+  }
+  const wings = [];
+  for (const sd of [-1, 1]) { // bone arm + membrane; the left one is the right one mirrored
+    const w = new THREE.Group(); w.position.set(sd * 0.3, 0.3, 0.2); w.scale.x = sd; body.add(w);
+    part(w, new THREE.BoxGeometry(1.5, 0.07, 0.07).translate(0.75, 0, 0), S, 0, 0, 0);
+    const sh = new THREE.Shape(); sh.moveTo(0, 0.1); sh.lineTo(1.5, 0); sh.lineTo(1.25, -0.9); sh.lineTo(0.8, -0.65); sh.lineTo(0.45, -1.0); sh.lineTo(0, -0.7); sh.closePath();
+    part(w, new THREE.ShapeGeometry(sh).rotateX(Math.PI / 2), DRG.wing, 0, 0, 0);
+    wings.push(w);
+  }
+  return { g, body, head, jaw, neck, tail, legs, wings, skin, mat: S };
+}
 let tintSeed = null, lookSeen = null;
 function hueShift(c, base, off) { const hsl = {}; base.getHSL(hsl); return c.setHSL((hsl.h + off + 1) % 1, hsl.s, hsl.l); }
 function retintMonsters() { // each world's creatures get their own colours
@@ -8644,11 +9131,11 @@ function retintMonsters() { // each world's creatures get their own colours
   }
   for (const b of BRUTE) { b.userData.base = b.userData.base || b.color.clone(); hueShift(b.color, b.userData.base, o3); }
 }
-function applyLook(L) { // wizard customization (colours + hat shape)
-  lookSeen = L.v;
-  const w = wiz.look;
+function applyLook(L) { lookSeen = L.v; applyLookTo(wiz, L); fpvTipMat.color.set(L.orb).multiplyScalar(3); }
+function applyLookTo(z, L) { // wizard customization (colours + hat shape) on any wizard model
+  const w = z.look;
   w.robe.color.set(L.robe); w.robeDark.color.set(L.robe).multiplyScalar(0.6); w.hat.color.set(L.hat); w.skin.color.set(L.skin);
-  w.hair.color.set(L.hair); w.trim.color.set(L.trim); w.orbMat.color.set(L.orb).multiplyScalar(3); fpvTipMat.color.set(L.orb).multiplyScalar(3); wiz.orbHalo.material.color.set(L.orb).multiplyScalar(1.2);
+  w.hair.color.set(L.hair); w.trim.color.set(L.trim); w.orbMat.color.set(L.orb).multiplyScalar(3); z.orbHalo.material.color.set(L.orb).multiplyScalar(1.2);
   const short = L.hatStyle === 'short';
   w.cone.scale.y = short ? 0.6 : 1; w.cone.position.y = short ? 0.998 : 1.09;
   w.tip.position.y = short ? 1.126 : 1.31; w.tip.position.z = short ? -0.07 : -0.1;
@@ -8717,6 +9204,11 @@ function makeShot(s) {
 }
 const discGeo = new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), ringFlatGeo = new THREE.RingGeometry(0.85, 1, 56).rotateX(-Math.PI / 2);
 const glowMat = (col, k) => new THREE.MeshBasicMaterial({ map: haloTex, color: new THREE.Color(col).multiplyScalar(k), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+function groundTop(x, z, r) { // highest ground within r tiles (centre + 8 around), so flat effects sit on slopes
+  let m = groundY(x, z);
+  if (r > 0.05) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; m = Math.max(m, groundY(x + Math.cos(a) * r, z + Math.sin(a) * r)); }
+  return m;
+}
 function makeZone(z) { // burning ground or a frost patch with ice crystals
   const g = new THREE.Group(), fire = z.el === 'fire', disc = new THREE.Mesh(discGeo, glowMat(fire ? '#ff6a20' : '#9fe4ff', fire ? 2.2 : 1.8));
   disc.scale.setScalar(z.r * 1.15);
@@ -8815,6 +9307,7 @@ function flush(S) {
 }
 const colCache = new Map();
 const colorOf = (s) => { let c = colCache.get(s); if (!c) { c = new THREE.Color(s); colCache.set(s, c); } return c; };
+const C_SAND = new THREE.Color(0.85, 0.7, 0.48), C_SANDFOG = new THREE.Color(0.78, 0.64, 0.45), C_MIST = new THREE.Color(0.8, 0.82, 0.85), C_BREATH = new THREE.Color(3, 1.2, 0.25);
 const C_RAIN = new THREE.Color(0.55, 0.65, 0.8), C_SNOW = new THREE.Color(1, 1, 1.05), C_SMOKE = new THREE.Color(0.32, 0.32, 0.35), C_FLY = new THREE.Color(2.4, 2.6, 0.6);
 const LEAF = [new THREE.Color(0.6, 0.32, 0.05), new THREE.Color(0.25, 0.4, 0.06), new THREE.Color(0.7, 0.5, 0.08)];
 const spawnN = (rate, dt) => Math.floor(rate * dt + Math.random());
@@ -8829,6 +9322,55 @@ function makeSky(scale) {
 }
 const sky = makeSky(350);
 scene.add(sky);
+// clouds: lumpy flat-bottomed puffs drifting with the wind; lit by the sun so they turn gold at dusk and grey at night
+const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, fog: false, depthWrite: false });
+const cloudGeos = [0, 1, 2].map((k) => {
+  const parts = [];
+  for (let i = 0; i < 7; i++) {
+    const r = 4 + hash2(i, k, 41) * 5, b = new THREE.IcosahedronGeometry(r, 2);
+    b.translate((hash2(i, k, 42) - 0.5) * 26, hash2(i, k, 43) * 3, (hash2(i, k, 44) - 0.5) * 12);
+    parts.push(b);
+  }
+  const g = mergeGeometries(parts);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) if (pos.getY(i) < 0) pos.setY(i, pos.getY(i) * 0.25); // flat underside
+  g.scale(1, 0.55, 1); g.computeVertexNormals();
+  return g;
+});
+const clouds = Array.from({ length: 64 }, (_, i) => {
+  const m = new THREE.Mesh(cloudGeos[i % 3], cloudMat.clone()); // own material: each cloud has its own shade
+  m.userData = { bx: hash2(i, 1, 45) * 700, bz: hash2(i, 2, 45) * 700, y: 48 + hash2(i, 3, 45) * 26, s: 0.8 + hash2(i, 4, 45) * 0.9, dark: hash2(i, 6, 45) };
+  m.scale.setScalar(m.userData.s); m.rotation.y = hash2(i, 5, 45) * 6.28;
+  m.renderOrder = -1; scene.add(m);
+  return m;
+});
+let lairObj = null;
+function updateLair() { // built once you come within sight of it
+  const L = W.lair(), x = L.x + 0.5, z = L.y - 10.5;
+  if (lairObj || Math.hypot(x - camera.position.x, z - camera.position.z) > 160) return;
+  lairObj = new THREE.Group();
+  const mound = new THREE.Mesh(new THREE.SphereGeometry(5.2, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M.rock);
+  mound.scale.set(1.05, 0.75, 0.8); mound.castShadow = mound.receiveShadow = true; lairObj.add(mound);
+  const mouth = new THREE.Mesh(new THREE.CircleGeometry(1.8, 20, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#050302' }));
+  mouth.position.set(0, 0.02, 4.02); lairObj.add(mouth); // the cave opening, facing the gap in the crags
+  for (let i = 0; i < 9; i++) { // bones scattered on the ash
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 6), M.bone || new THREE.MeshStandardMaterial({ color: '#e8dcc0', roughness: 0.6 }));
+    const a = hash2(i, 11, 77) * Math.PI * 2, d = 6 + hash2(i, 12, 77) * 6;
+    b.position.set(Math.cos(a) * d, 0, 10.5 + Math.sin(a) * d); b.rotation.set(Math.PI / 2, 0, a); lairObj.add(b);
+  }
+  lairObj.position.set(x, groundY(x, z) - 0.2, z);
+  scene.add(lairObj);
+}
+function updateClouds() {
+  const t = performance.now() / 1000, wrap = (v, c) => c + ((((v - c) % 700) + 1050) % 700) - 350; // keep them in a 700-unit square around you
+  const rain = G.rain || 0, cover = 0.4 + 0.6 * Math.max(G.cloud || 0, rain); // fair days keep white puffs; clouded and rainy skies fill up
+  clouds.forEach((m, i) => {
+    const u = m.userData;
+    m.visible = i / clouds.length < cover;
+    m.position.set(wrap(u.bx + t * 1.6, camera.position.x), u.y, wrap(u.bz + t * 0.7, camera.position.z));
+    m.material.color.setScalar(1 - rain * (0.15 + 0.5 * u.dark) - 0.12 * (G.cloud || 0) * u.dark); // white in fair weather; rain greys some, darkens others
+  });
+}
 const envScene = new THREE.Scene(), envSky = makeSky(50);
 envScene.add(envSky);
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -8993,11 +9535,11 @@ function updateCamera(dt) {
     camera.lookAt(tmpV.copy(camera.position).add(fwd));
   } else if (mode === 'top') {
     const p = P.inside ? 1.08 : 0.98, D = P.inside ? Math.min(topDist, 8) : topDist; // ~56 degrees down, classic RPG angle (steeper indoors)
-    camera.position.set(px + Math.sin(yaw) * Math.cos(p) * D + rnd(sh), gy + Math.sin(p) * D, pz + Math.cos(yaw) * Math.cos(p) * D + rnd(sh));
-    camera.lookAt(px, gy + 0.5, pz);
+    camera.position.set(px + Math.sin(yaw) * Math.cos(p) * D + rnd(sh), gy + Math.sin(p) * D + P.z * 0.6, pz + Math.cos(yaw) * Math.cos(p) * D + rnd(sh));
+    camera.lookAt(px, gy + 0.5 + P.z * 0.6, pz); // top-down follows the jump a little
   } else {
     pitch = clamp(pitch, -0.25, 1.25);
-    head.set(px + Math.cos(yaw) * 0.55, gy + 1.15 + (P.mount ? 0.55 : 0), pz - Math.sin(yaw) * 0.55); // over the right shoulder
+    head.set(px + Math.cos(yaw) * 0.55, gy + 1.15 + P.z * 0.35 + (P.mount ? 0.55 : 0), pz - Math.sin(yaw) * 0.55); // over the right shoulder; follows a third of the jump so it still reads
     fwd.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     let d = 0.3;
     while (d < dist && !blocksCamera(head.x + fwd.x * (d + 0.25), head.y + fwd.y * (d + 0.25), head.z + fwd.z * (d + 0.25))) d += 0.25;
@@ -9066,16 +9608,16 @@ function updateLighting(dt) {
     sun.color.copy(C.moon);
     sun.intensity = 0.45 * night;
   }
-  sun.intensity *= (1 - darkness) * (1 - 0.6 * (G.rain || 0)); // clouds and rain dim the sun
+  sun.intensity *= (1 - darkness) * Math.max(0.15, 1 - 0.6 * (G.rain || 0) - 0.2 * (G.cloud || 0) - 0.35 * (G.fogW || 0)); // clouds, rain and fog dim the sun
   sun.position.x += px; sun.position.z += pz;
   sun.target.position.set(px, 0, pz);
   hemi.intensity = lerp(0.55, 0.12, night) * (1 - 0.95 * darkness);
   hemi.color.copy(C.hemiDay).lerp(C.hemiNight, night);
-  scene.fog.color.copy(C.fogDay).lerp(C.fogDusk, (1 - up) * (1 - night)).lerp(C.fogNight, night).lerp(C.rainFog, (G.rain || 0) * 0.55).lerp(C.black, darkness);
+  scene.fog.color.copy(C.fogDay).lerp(C.fogDusk, (1 - up) * (1 - night)).lerp(C.fogNight, night).lerp(C.rainFog, (G.rain || 0) * 0.55).lerp(C_SANDFOG, G.dry ? (G.rain || 0) * 0.8 : 0).lerp(C_MIST, (G.fogW || 0) * 0.6).lerp(C.black, darkness);
   // render distance sets where the world ends (fog.far, just inside the streamed chunks); the fog setting only sets how soon the haze starts
   const far0 = (LOAD_R + 0.5) * CS * 0.8, haze = { none: 0.97, light: 0.7, normal: 0.4, thick: 0.08 }[CFG.fog] ?? 0.4;
-  scene.fog.far = lerp(lerp(far0, far0 * 0.75, night), 20, darkness) * (1 - 0.35 * (G.rain || 0));
-  scene.fog.near = Math.min(scene.fog.far - 4, lerp(far0 * haze, 3, darkness));
+  scene.fog.far = lerp(lerp(far0, far0 * 0.75, night), 20, darkness) * (1 - 0.35 * (G.rain || 0)) * (1 - 0.6 * (G.fogW || 0)) * (G.dry ? 1 - 0.55 * (G.rain || 0) : 1); // fog and sandstorms close in
+  scene.fog.near = Math.min(scene.fog.far - 4, lerp(far0 * haze, 3, darkness) * (1 - 0.85 * (G.fogW || 0)));
   horizonMat.uniforms.uCol.value.copy(scene.fog.color);
   horizon.scale.set(scene.fog.far, 90, scene.fog.far);
   horizon.position.set(camera.position.x, camera.position.y - 32, camera.position.z);
@@ -9106,6 +9648,8 @@ let walkPh = 0, faceAng = 0;
 function syncPlayer(dt) {
   const px = P.x / TS, pz = P.y / TS, gy = groundY(px, pz), ride = P.mount ? 0.55 : 0;
   if (tintSeed !== W.seed) retintMonsters();
+  const gear = window.INCANT_GEAR ? window.INCANT_GEAR() : null;
+  if (gear && gear.sword !== bladeSeen) { bladeSeen = gear.sword; const [c, e] = BLADE[gear.sword] || BLADE[0]; for (const m of bladeMats) { m.color.set(c); m.emissive.set(c); m.emissiveIntensity = e; } }
   if (window.INCANT.look.v !== lookSeen) applyLook(window.INCANT.look);
   wiz.g.visible = G.deadT <= 0 && !fps && !(P.inv > 0 && Math.floor(G.time * 16) % 2);
   wiz.g.position.set(px, gy + P.z + ride, pz); // in the saddle when riding
@@ -9199,8 +9743,18 @@ function makeHorse(h) {
   g.add(body);
   part(body, new THREE.CapsuleGeometry(0.22, 0.62, 6, 12).rotateX(Math.PI / 2), coat, 0, 0.78, 0);
   part(body, new THREE.CylinderGeometry(0.09, 0.14, 0.5, 10), coat, 0, 1.02, 0.4).rotation.x = 0.6;
-  part(body, new THREE.BoxGeometry(0.16, 0.16, 0.36), coat, 0, 1.22, 0.62).rotation.x = 0.5;
-  for (const s of [-1, 1]) part(body, new THREE.ConeGeometry(0.03, 0.09, 6), coat, s * 0.05, 1.33, 0.52);
+  const head = part(body, new THREE.BoxGeometry(0.16, 0.16, 0.36), coat, 0, 1.22, 0.62);
+  head.rotation.x = 0.5;
+  for (const sd of [-1, 1]) { // eyes on the sides of the head, as horses have them, with a small glint
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 8), M.pupil);
+    eye.position.set(sd * 0.078, 0.035, -0.05); eye.scale.set(0.6, 1, 1.2);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
+    glint.position.set(sd * 0.012, 0.01, 0.012);
+    eye.add(glint); head.add(eye);
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.11, 6), coat); // pricked ears on top of the head, angled back a little
+    ear.position.set(sd * 0.05, 0.12, -0.14); ear.rotation.set(-0.35, 0, sd * -0.15); ear.castShadow = true;
+    head.add(ear);
+  }
   part(body, new THREE.BoxGeometry(0.04, 0.42, 0.12), dark, 0, 1.1, 0.33).rotation.x = 0.6;
   part(body, new THREE.CylinderGeometry(0.03, 0.06, 0.45, 8), dark, 0, 0.72, -0.5).rotation.x = -0.5;
   part(body, new THREE.BoxGeometry(0.34, 0.06, 0.36), leather, 0, 0.99, -0.02);
@@ -9238,9 +9792,9 @@ function syncWorldObjects(dt) {
     if (h.speed > 0.6 && Math.random() < dt * 20) emit(fxSoft, x + rnd(0.3), gy + 0.05, z + rnd(0.3), rnd(0.3), 0.3, rnd(0.3), 0.9, C_SMOKE, 0.16, 0.3, 0.3);
   });
   track(enemyObjs, G.enemies, (e) => {
-    const o = ({ slime: makeSlime, wisp: makeWisp, brute: makeBrute, wolf: makeWolf, archer: makeArcher, bat: makeBat }[e.type] || makeWisp)(e.tier);
+    const o = ({ slime: makeSlime, wisp: makeWisp, brute: makeBrute, wolf: makeWolf, archer: makeArcher, bat: makeBat, dragon: makeDragon }[e.type] || makeWisp)(e.tier);
     if (e.elite) { const h = halo('#ff3040', 1.8, 1.3); h.position.y = 0.15; o.g.add(h); } // elites glow red underfoot
-    if (e.boss) { const c = makeCrown(); c.position.y = e.type === 'brute' ? 1.78 : e.type === 'wisp' ? 0.3 : 0.62; o.g.add(c); } // bosses wear a crown
+    if (e.boss && e.type !== 'dragon') { const c = makeCrown(); c.position.y = e.type === 'brute' ? 1.78 : e.type === 'wisp' ? 0.3 : 0.62; o.g.add(c); } // bosses wear a crown
     return o;
   }, (e, o) => {
     const x = e.x / TS, z = e.y / TS, gy = groundY(x, z), k = e.scale || 1;
@@ -9275,6 +9829,19 @@ function syncWorldObjects(dt) {
       o.g.position.set(x, gy + 0.62 + Math.sin(e.t * 4) * 0.08, z);
       o.wings[0].rotation.z = f * 0.8; o.wings[1].rotation.z = -f * 0.8;
       for (const m of o.skin) m.material = e.flash > 0 ? M.flash : o.mat;
+    } else if (e.type === 'dragon') { // hovering wingbeats, swaying tail, flame from the jaws while it breathes
+      const f = e.frozen > 0 ? 0 : Math.sin(e.t * 4.5);
+      o.g.position.set(x, gy + 1.1 + Math.sin(e.t * 2.2) * 0.18, z);
+      o.wings[0].rotation.z = -(0.25 + f * 0.65); o.wings[1].rotation.z = 0.25 + f * 0.65;
+      o.tail.forEach((sg, i) => { sg.rotation.y = Math.sin(e.t * 2 - i * 0.7) * 0.16; sg.rotation.x = 0.05; });
+      o.legs.forEach((L, i) => { L.rotation.x = 0.5 + Math.sin(e.t * 2 + i) * 0.1; });
+      o.jaw.rotation.x = e.breath > 0 ? 0.55 : 0.05;
+      if (e.breath > 0) {
+        o.head.getWorldPosition(_dv);
+        const ry = o.g.rotation.y, fx = Math.sin(ry), fz = Math.cos(ry);
+        for (let i = spawnN(90, dt); i > 0; i--) emit(fxGlow, _dv.x + fx * 0.4, _dv.y - 0.1, _dv.z + fz * 0.4, fx * 7 + rnd(1.2), -1.2 + rnd(0.6), fz * 7 + rnd(1.2), 0.55, C_BREATH, 0.22, 1, 0.8);
+      }
+      for (const m of o.skin) m.material = e.flash > 0 ? M.flash : o.mat;
     } else {
       o.g.position.set(x, gy + 0.55 + Math.sin(e.t * 3) * 0.08, z);
       o.core.material = e.flash > 0 ? M.flash : o.coreMat;
@@ -9286,7 +9853,7 @@ function syncWorldObjects(dt) {
       o.ice.scale.set(e.type === 'brute' ? 1.6 : 1, e.type === 'brute' ? 3.4 : e.type === 'archer' ? 2.4 : e.type === 'wisp' || e.type === 'bat' ? 1.2 : 1.1, e.type === 'brute' ? 1.4 : 1);
       o.ice.position.y = e.type === 'wisp' || e.type === 'bat' ? -0.3 : 0;
     } else if (o.ice) o.ice.visible = false;
-    const top = e.type === 'brute' ? 1.6 * k : e.type === 'archer' ? 1.2 * k : 0.6 * k;
+    const top = e.type === 'dragon' ? 2.6 * k : e.type === 'brute' ? 1.6 * k : e.type === 'archer' ? 1.2 * k : 0.6 * k;
     if (e.burn > 0 && Math.random() < dt * 40) emit(fxGlow, x + rnd(0.3 * k), gy + Math.random() * top, z + rnd(0.3 * k), rnd(0.2), 1.3, rnd(0.2), 0.55, FIRE_TRAIL, 0.16);
     if (e.poison > 0 && Math.random() < dt * 15) emit(fxGlow, x + rnd(0.3 * k), gy + Math.random() * top, z + rnd(0.3 * k), 0, 0.5, 0, 0.7, POISON_TRAIL, 0.11);
   });
@@ -9295,7 +9862,7 @@ function syncWorldObjects(dt) {
     if (o.userData.rune) o.userData.rune.rotation.y = G.time * 0.6;
   }
   track(zoneObjs, G.zones, makeZone, (zn, o) => {
-    const x = zn.x / TS, z = zn.y / TS, gy = groundY(x, z), fade = Math.min(1, zn.t / 0.6);
+    const x = zn.x / TS, z = zn.y / TS, gy = groundTop(x, z, zn.r * 1.1) + 0.04, fade = Math.min(1, zn.t / 0.6); // sits on the highest ground it covers
     o.g.position.set(x, gy, z);
     o.disc.material.opacity = fade * (o.fire ? 0.6 + Math.random() * 0.25 : 0.75);
     for (const sh of o.shards) sh.scale.y = Math.max(0.05, sh.scale.y * (fade < 1 ? 0.92 : 1));
@@ -9304,7 +9871,7 @@ function syncWorldObjects(dt) {
   });
   track(ringObjs, G.rings, makeRing, (r, o) => {
     const x = r.x / TS, z = r.y / TS, k = 1 - r.life / r.max;
-    o.g.position.set(x, groundY(x, z) + 0.15, z);
+    o.g.position.set(x, groundTop(x, z, r.r * (0.25 + 0.75 * k)) + 0.15, z);
     o.g.scale.setScalar(r.r * (0.25 + 0.75 * k));
     o.m.material.opacity = 1 - k;
   });
@@ -9341,13 +9908,14 @@ function syncWorldObjects(dt) {
     o.g.visible = !(p.life < 4 && Math.floor(G.time * 8) % 2);
   });
   track(shotObjs, G.shots, makeShot, (s, o) => {
-    const x = s.x / TS, z = (s.y + 7) / TS, y = groundY(x, z) + s.h;
     o.age += dt;
-    o.g.position.set(x, y, z);
-    o.g.lookAt(x + s.vx / TS, y + (s.vh || 0), z + s.vy / TS);
-    if (s.el === 'wind' || s.shape === 'wave') { o.spin.rotation.z += dt * 9; o.spin.scale.setScalar(o.base * (1 + o.age * 2.5)); }
+    if (s.el === 'wind' || s.shape === 'wave') { o.spin.rotation.z += dt * 9; o.spin.scale.setScalar(o.base * Math.min(3, 1 + o.age * 2.5)); }
     else if (s.el === 'fire') o.spin.scale.setScalar(0.85 + Math.random() * 0.45);
     else o.spin.rotation.z += dt * 10;
+    const x = s.x / TS, z = (s.y + 7) / TS, rad = 0.3 * o.spin.scale.x; // the picture never dips below the ground under it
+    const y = Math.max(groundY(x, z) + s.h, groundTop(x, z, rad) + rad);
+    o.g.position.set(x, y, z);
+    o.g.lookAt(x + s.vx / TS, y + (s.vh || 0), z + s.vy / TS);
     const n = spawnN(s.el === 'wind' ? 40 : 110, dt);
     for (let i = 0; i < n; i++) emit(fxGlow, x + rnd(0.12), y + rnd(0.12), z + rnd(0.12), rnd(0.4), s.el === 'fire' ? 0.9 : rnd(0.4), rnd(0.4), 0.45, o.trail, s.el === 'wind' ? 0.2 : 0.15);
   });
@@ -9375,8 +9943,9 @@ function syncParticles(dt) {
   }
   const px = P.x / TS, pz = P.y / TS, gy = groundY(px, pz);
   const rain = G.rain || 0;
-  if (rain > 0.05 && !P.inside && !W.snowy(px, pz)) for (let i = spawnN(650 * rain, dt); i > 0; i--) emit(fxSoft, px + rnd(14) - 0.6, gy + 5 + Math.random() * 3, pz + rnd(14), 1.0, -15, 0.25, 0.45, C_RAIN, 0.035, 0.6);
-  if (W.snowy(px, pz)) for (let i = spawnN(90 * (1 + 2 * rain), dt); i > 0; i--) emit(fxSoft, px + rnd(15), gy + 5 + Math.random() * 3, pz + rnd(15), rnd(0.3), -1, rnd(0.3), 7, C_SNOW, 0.06, 0.9);
+  if (rain > 0.05 && !P.inside && !W.snowy(px, pz) && !G.dry) for (let i = spawnN(650 * rain, dt); i > 0; i--) emit(fxSoft, px + rnd(14) - 0.6, gy + 5 + Math.random() * 3, pz + rnd(14), 1.0, -15, 0.25, 0.45, C_RAIN, 0.035, 0.6);
+  if (G.dry && rain > 0.15 && !P.inside) for (let i = spawnN(260 * rain, dt); i > 0; i--) emit(fxSoft, px + rnd(16) - 6, gy + Math.random() * 3, pz + rnd(16), 7 + rnd(2), rnd(0.3), 2 + rnd(1), 1.4, C_SAND, 0.07, 0.6); // blowing sand
+  if (W.snowy(px, pz)) for (let i = spawnN(90 * (0.25 + 0.75 * (G.cloud || 0) + 2 * rain), dt); i > 0; i--) emit(fxSoft, px + rnd(15) - 4 * rain, gy + 5 + Math.random() * 3, pz + rnd(15), rnd(0.3) + 5 * rain, -1 - rain, rnd(0.3) + 2 * rain, 7, C_SNOW, 0.06, 0.9);
   else if (night > 0.5 && darkness < 0.5) {
     for (let i = spawnN(5, dt); i > 0; i--) emit(fxGlow, px + rnd(10), gy + 0.3 + Math.random() * 1.1, pz + rnd(10), rnd(0.3), rnd(0.15), rnd(0.3), 4, C_FLY, 0.07);
   } else if (treeSpots.length && darkness < 0.5) {
@@ -9395,6 +9964,7 @@ function syncParticles(dt) {
 let last = performance.now();
 const _p = new THREE.Vector3();
 window.View = {
+  lookBy(dx, dy) { yaw -= dx * 0.006 * CFG.sens; pitch += dy * 0.006 * CFG.sens * (CFG.invertY ? -1 : 1); }, // touch drag
   get yaw() { return yaw; },
   get fps() { return true; }, // spells always follow the crosshair
   get look() { return look; },
@@ -9421,6 +9991,8 @@ window.View = {
     updateLighting(dt);
     sky.position.copy(camera.position);
     stars.position.copy(camera.position);
+    updateClouds();
+    updateLair();
     moon.position.copy(camera.position).add(tmpV.set(-60, 90, -110));
     const px = P.x / TS, pz = P.y / TS;
     for (const rc of rchunks.values()) { const dx = rc.cx * CS + CS / 2 - px, dz = rc.cz * CS + CS / 2 - pz, near = propRange > 0 && dx * dx + dz * dz < (propRange + CS / 2) ** 2; for (const m of rc.small) m.visible = near; }
