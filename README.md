@@ -53,10 +53,6 @@ The whole game is one file, `index.html`. There is nothing to install and it run
 - Progress saves automatically in your browser.
 - Settings > Save code gives you one code with your world, progress and wizard, to keep or move to another browser.
 
-## Github Pages
-
-Running at at https://adra19.github.io/icant
-
 ## Running locally
 
 Open `index.html` in Chrome or Edge. For the best voice experience, serve the folder over `localhost`, for example `python -m http.server`, then open `http://localhost:8000`.
