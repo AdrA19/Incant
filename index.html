@@ -118,14 +118,29 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
 #touch { display: none; }
 body.touch #wrap { touch-action: none; -webkit-user-select: none; user-select: none; }
 body.touch #touch { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
-#touch button { pointer-events: auto; font: inherit; color: #ece4d4; background: rgba(16, 14, 12, .55); border: 1px solid rgba(236, 228, 212, .3); border-radius: 50%; }
-#tStick { position: absolute; left: 4%; bottom: 14%; width: 9em; height: 9em; border-radius: 50%; background: rgba(16, 14, 12, .35); border: 1px solid rgba(236, 228, 212, .25); pointer-events: auto; }
-#tKnob { position: absolute; left: 50%; top: 50%; width: 3.6em; height: 3.6em; margin: -1.8em 0 0 -1.8em; border-radius: 50%; background: rgba(236, 228, 212, .35); }
-#tBtns { position: absolute; right: 3%; bottom: 14%; display: grid; grid-template-columns: repeat(3, 4.2em); gap: .5em; }
-#tBtns button { width: 4.2em; height: 4.2em; font-size: .8em; } #tBtns .big { background: rgba(201, 166, 107, .45); }
-#tBtns .speak { grid-column: span 2; width: auto; border-radius: 2.1em; } #tBtns .speak.on { background: #c94a3c; }
-#tTop { position: absolute; right: 13em; top: 1em; display: flex; gap: .4em; }
-#tTop button { border-radius: .4em; padding: .4em .7em; font-size: .7em; }
+#touch { --b: clamp(50px, 13vmin, 86px); --u: clamp(84px, 23vmin, 156px); --g: clamp(6px, 2vmin, 14px); --e: 4vmin; }
+#touch button { pointer-events: auto; touch-action: none; font: 600 clamp(12px, 3.1vmin, 17px) system-ui, sans-serif; color: #f4ecda; background: rgba(16, 14, 12, .5); border: 2px solid rgba(236, 228, 212, .38); border-radius: 50%; text-shadow: 0 1px 2px #000; }
+#touch button.on { background: rgba(201, 166, 107, .65); transform: scale(.93); }
+#tBtns button { position: absolute; width: var(--b); height: var(--b); padding: 0; }
+#tUse { right: var(--e); bottom: var(--e); width: var(--u) !important; height: var(--u) !important; background: rgba(201, 166, 107, .42) !important; font-size: clamp(15px, 4.4vmin, 26px) !important; }
+#tJump { right: calc(var(--e) + var(--u) + var(--g)); bottom: var(--e); }
+#tDodge { right: calc(var(--e) + var(--u) + var(--g)); bottom: calc(var(--e) + var(--b) + var(--g)); }
+#tType { right: calc(var(--e) + var(--u) + var(--g)); bottom: calc(var(--e) + 2 * (var(--b) + var(--g))); }
+#tTalk { right: calc(var(--e) + var(--u) + 2 * var(--g) + var(--b)); bottom: var(--e); }
+#tRide { right: calc(var(--e) + var(--u) + 2 * var(--g) + var(--b)); bottom: calc(var(--e) + var(--b) + var(--g)); }
+#tBroom { right: calc(var(--e) + var(--u) + 2 * var(--g) + var(--b)); bottom: calc(var(--e) + 2 * (var(--b) + var(--g))); }
+#tSpeak { right: var(--e); bottom: calc(var(--e) + var(--u) + var(--g)); width: var(--u) !important; border-radius: calc(var(--b) / 2) !important; }
+#tSpeak.on { background: #c94a3c !important; }
+#tDown { right: var(--e); bottom: calc(var(--e) + var(--u) + var(--b) + 2 * var(--g)); display: none; }
+body.flying #tDown { display: block; }
+#tJump .fl, body.flying #tJump .gd { display: none; } body.flying #tJump .fl { display: inline; }
+#tStick { position: absolute; left: var(--e); bottom: var(--e); width: clamp(120px, 34vmin, 240px); height: clamp(120px, 34vmin, 240px); border-radius: 50%; background: rgba(16, 14, 12, .28); border: 2px solid rgba(236, 228, 212, .3); pointer-events: none; }
+#tStick.live { background: rgba(16, 14, 12, .4); }
+#tKnob { position: absolute; left: 29%; top: 29%; width: 42%; height: 42%; border-radius: 50%; background: rgba(236, 228, 212, .5); }
+#tTop { position: absolute; right: 13em; top: 1em; display: flex; gap: clamp(4px, 1.4vmin, 10px); }
+#tTop button { border-radius: .5em !important; padding: clamp(6px, 1.8vmin, 12px) clamp(9px, 2.6vmin, 16px); }
+body.touch #items { font-size: 1.15em; }
+@media (orientation: portrait) { body.touch #items { bottom: auto; top: 16%; } } /* upright phones: the hotbar moves clear of the buttons */
 body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mic { display: none; }
 .reader { width: min(26em, 80%); text-align: center; background: linear-gradient(90deg, #ece4d2, #f8f4ea 8%, #f8f4ea 92%, #ece4d2) !important;
   border: .7em solid #5a2a9a !important; border-radius: .35em; box-shadow: inset 0 0 0 1px #c8b8e0, 0 10px 30px rgba(0, 0, 0, .6); color: #2a2230; padding: 1em 1.6em 1.2em !important; }
@@ -237,8 +252,10 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
   <div id="touch">
     <div id="tStick"><div id="tKnob"></div></div>
     <div id="tBtns">
-      <button data-k=" ">Jump</button><button data-k="shift">Dodge</button><button data-act="use" class="big">Use</button>
-      <button data-k="v" class="speak">Hold to speak</button><button data-k="enter">Type</button><button data-k="t">Talk</button><button data-k="r">Ride</button>
+      <button data-act="use" id="tUse">Use</button>
+      <button data-k=" " id="tJump"><span class="gd">Jump</span><span class="fl">Up</span></button><button data-k="shift" id="tDodge">Dodge</button><button data-k="enter" id="tType">Type</button>
+      <button data-k="t" id="tTalk">Talk</button><button data-k="r" id="tRide">Ride</button><button data-k="b" id="tBroom">Broom</button>
+      <button data-k="v" class="speak" id="tSpeak">Hold to speak</button><button data-k="c" id="tDown">Down</button>
     </div>
     <div id="tTop"><button data-k="m">Map</button><button data-k="i">Bag</button><button data-k="tab">Spells</button><button data-k="f">View</button><button data-k="h">Menu</button></div>
   </div>
@@ -1629,6 +1646,7 @@ const Voice = {
   const FLY_H = 16, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
   const cam = { x: 0, y: 0 };
   const keys = {};
+  const TOUCH = { mx: 0, my: 0 }; // the touch stick's direction (any angle), read like the WASD keys
   const mouse = { x: 0, y: 0, on: false };
 
   const masteryLvl = (id) => { const c = P.casts[id] || 0; let l = 0; for (let i = 1; i < MASTERY.length; i++) if (c >= MASTERY[i]) l = i; return l; };
@@ -2820,6 +2838,7 @@ const Voice = {
       if (keys.d || keys.arrowright) mx++;
       if (keys.w || keys.arrowup) my--;
       if (keys.s || keys.arrowdown) my++;
+      if (!mx && !my && (TOUCH.mx || TOUCH.my)) { mx = TOUCH.mx; my = TOUCH.my; }
     }
     if (mx || my) {
       const l = Math.hypot(mx, my); mx /= l; my /= l;
@@ -3406,6 +3425,7 @@ const Voice = {
   $('mapClose').addEventListener('click', () => { if (MAP.open) toggleMap(); });
 
   function hud() {
+    document.body.classList.toggle('flying', !!P.fly); // touch: Jump turns into Up, and a Down button shows
     H.hpf.style.width = (P.hp / P.maxHp * 100) + '%'; H.hpt.textContent = `${Math.ceil(P.hp)}/${P.maxHp}`;
     $('stfill').style.width = P.stamina + '%'; $('sttxt').textContent = Math.floor(P.stamina);
     $('brrow').style.display = P.breath < 100 ? '' : 'none'; $('brfill').style.width = P.breath + '%'; $('brtxt').textContent = Math.ceil(P.breath);
@@ -3902,29 +3922,41 @@ const Voice = {
     const key = (k, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key: k }));
     const stick = $('tStick'), knob = $('tKnob');
     let sid = null;
-    const moveStick = (t) => {
+    const moveStick = (t) => { // direction from the stick's centre, any angle, with a small dead zone
       const r = stick.getBoundingClientRect(), R = r.width / 2;
       let dx = (t.clientX - r.left - R) / R, dy = (t.clientY - r.top - R) / R;
       const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
       knob.style.transform = `translate(${dx * R * 0.6}px, ${dy * R * 0.6}px)`;
-      keys.w = dy < -0.35; keys.s = dy > 0.35; keys.a = dx < -0.35; keys.d = dx > 0.35;
+      if (Math.hypot(dx, dy) < 0.18) TOUCH.mx = TOUCH.my = 0; else { TOUCH.mx = dx; TOUCH.my = dy; }
     };
-    stick.addEventListener('touchstart', (e) => { e.preventDefault(); const t = e.changedTouches[0]; sid = t.identifier; moveStick(t); }, { passive: false });
-    stick.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === sid) moveStick(t); }, { passive: false });
-    const stopStick = (e) => { for (const t of e.changedTouches) if (t.identifier === sid) { sid = null; knob.style.transform = ''; keys.w = keys.s = keys.a = keys.d = false; } };
-    stick.addEventListener('touchend', stopStick); stick.addEventListener('touchcancel', stopStick);
+    const stopStick = () => { sid = null; knob.style.transform = ''; TOUCH.mx = TOUCH.my = 0; stick.style.left = stick.style.top = stick.style.bottom = ''; stick.classList.remove('live'); };
     let lid = null, lx = 0, ly = 0, l0 = 0, moved = 0;
-    cv.addEventListener('touchstart', (e) => { e.preventDefault(); if (lid !== null) return; const t = e.changedTouches[0]; lid = t.identifier; lx = t.clientX; ly = t.clientY; l0 = performance.now(); moved = 0; }, { passive: false });
+    cv.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (sid === null && t.clientX < innerWidth * 0.42) { // left side: the stick jumps under your thumb
+          sid = t.identifier; const R = stick.offsetWidth / 2;
+          stick.style.left = (t.clientX - R) + 'px'; stick.style.top = (t.clientY - R) + 'px'; stick.style.bottom = 'auto'; stick.classList.add('live');
+          moveStick(t);
+        } else if (lid === null) { lid = t.identifier; lx = t.clientX; ly = t.clientY; l0 = performance.now(); moved = 0; } // elsewhere: drag to look, tap to use
+      }
+    }, { passive: false });
     cv.addEventListener('touchmove', (e) => {
       e.preventDefault();
-      for (const t of e.changedTouches) if (t.identifier === lid) { moved += Math.abs(t.clientX - lx) + Math.abs(t.clientY - ly); if (window.View && View.lookBy) View.lookBy(t.clientX - lx, t.clientY - ly); lx = t.clientX; ly = t.clientY; }
+      for (const t of e.changedTouches) {
+        if (t.identifier === sid) moveStick(t);
+        else if (t.identifier === lid) { moved += Math.abs(t.clientX - lx) + Math.abs(t.clientY - ly); if (window.View && View.lookBy) View.lookBy(t.clientX - lx, t.clientY - ly); lx = t.clientX; ly = t.clientY; }
+      }
     }, { passive: false });
-    cv.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === lid) { lid = null; if (moved < 12 && performance.now() - l0 < 250 && G.started && !G.paused) useHand(); } }); // a quick tap uses what you hold
+    cv.addEventListener('touchcancel', (e) => { for (const t of e.changedTouches) { if (t.identifier === sid) stopStick(); if (t.identifier === lid) lid = null; } });
+    cv.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === sid) stopStick(); else if (t.identifier === lid) { lid = null; if (moved < 12 && performance.now() - l0 < 250 && G.started && !G.paused) useHand(); } }); // a quick tap uses what you hold
     for (const b of document.querySelectorAll('#touch [data-k]')) {
       b.addEventListener('touchstart', (e) => { e.preventDefault(); b.classList.add('on'); key(b.dataset.k, true); }, { passive: false });
       b.addEventListener('touchend', (e) => { e.preventDefault(); b.classList.remove('on'); key(b.dataset.k, false); }, { passive: false });
     }
-    document.querySelector('#touch [data-act="use"]').addEventListener('touchstart', (e) => { e.preventDefault(); if (G.started && !G.paused) useHand(); }, { passive: false });
+    const useB = document.querySelector('#touch [data-act="use"]');
+    useB.addEventListener('touchstart', (e) => { e.preventDefault(); useB.classList.add('on'); if (G.started && !G.paused) useHand(); }, { passive: false });
+    useB.addEventListener('touchend', () => useB.classList.remove('on'));
     $('items').addEventListener('click', (e) => { const s = e.target.closest('.slot'); if (s) { const k = s.querySelector('kbd').textContent; key(k, true); key(k, false); } }); // tap a hotbar slot
   }
   window.INCANT_GEAR = () => P.gear; // the renderer tints the blade and wand tip by tier
