@@ -590,7 +590,7 @@ const World = {
   height(x, y) {
     const v = this.variantAt(x, y);
     switch (this.get(x, y)) {
-      case T.WALL: { const st = this.siteAt(x, y); if (st && st.kind === 'castle') { const ax = Math.abs(x - st.x), ay = Math.abs(y - st.y); return ax >= 7 && ay >= 7 ? 4.6 : y < st.y && ay >= 4 && ay <= 7 && ax <= 3 ? 5.4 : 2.4; } return 1.6; } // castle walls, towers and keep stand taller
+      case T.WALL: { const st = this.cellAt(x, y).sites.find((o) => o.kind === 'castle' && Math.abs(x - o.x) <= (o.H || 8) + 1 && Math.abs(y - o.y) <= (o.H || 8) + 1); if (st) { const H = st.H || 8, ax = Math.abs(x - st.x), ay = Math.abs(y - st.y); return ax >= H - 1 && ay >= H - 1 ? 4.6 : y < st.y && ay >= H - 4 && ay <= H - 1 && ax <= 3 ? 5.4 : 2.4; } return 1.6; } // castle walls, towers and keep stand taller
       case T.SEAL: case T.VEIL: return 1.6;
       case T.ROCK: return 0.5 + v * 0.15; // a low, smooth rock you can walk over
       case T.HWALL: case T.DOOR: return 2.85; // the wall, under the roof's eaves
@@ -604,13 +604,14 @@ const World = {
     }
   },
   // 0 wild, 1 dark ruins interior, 2 village (safe)
+  freed() { return false; }, // set by the game: is this castle's lord defeated?
   regionAt(x, y) {
     const R = this.ruins;
     if (R && x > R.x0 && x < R.x1 && y > R.y0 && y < R.y1) return 1;
     if ((x - 64) ** 2 + (y - 64) ** 2 < 121) return 2;
     const st = this.siteAt(x, y);
     if (!st) return 0;
-    if (st.kind === 'village') return 2;
+    if (st.kind === 'village' || (st.kind === 'castle' && st.town && this.freed(st.id))) return 2; // a castle town is a village once its lord falls
     if (!st.rect) return 0;
     return x > st.rect.x0 && x < st.rect.x1 && y > st.rect.y0 && y < st.rect.y1 ? 1 : 0;
   },
@@ -887,15 +888,18 @@ const World = {
       }
       for (const h of c.houses.slice(first)) h.style = kindR; // houses are built in their region's style
       c.sites.push({ kind, id: k, x, y, r: R });
-    } else if (kind === 'castle') { // a walled castle: curtain wall with a south gate, corner towers, the keep to the north, its hoard in the yard
-      circle(x, y, 14);
-      rect(x - 8, y - 8, x + 8, y + 8, T.WALL); rect(x - 7, y - 7, x + 7, y + 7, T.STONE);
-      for (const [ox, oy] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) rect(x + ox - 1, y + oy - 1, x + ox + 1, y + oy + 1, T.WALL);
-      rect(x - 3, y - 7, x + 3, y - 4, T.WALL); // the keep
-      rect(x - 1, y + 8, x + 1, y + 8, T.STONE); // the gate
-      road(x, y + 9, x, y + 17);
-      S(x, y - 1, T.CHEST);
-      c.sites.push({ kind, id: k, x, y, r: 13 });
+    } else if (kind === 'castle') { // a walled castle town: curtain wall, corner towers, the keep to the north, houses along two streets; its lord holds the town until you defeat them
+      const Hh = 14;
+      circle(x, y, Hh + 5);
+      rect(x - Hh, y - Hh, x + Hh, y + Hh, T.WALL); rect(x - Hh + 1, y - Hh + 1, x + Hh - 1, y + Hh - 1); // the curtain wall, open ground inside
+      for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) rect(x + ox * Hh - 1, y + oy * Hh - 1, x + ox * Hh + 1, y + oy * Hh + 1, T.WALL); // corner towers
+      rect(x - 3, y - Hh + 1, x + 3, y - Hh + 4, T.WALL); // the keep
+      road(x, y + Hh + 5, x, y - Hh + 5); road(x - Hh + 1, y, x + Hh - 1, y); // the high street through the south gate, and the cross street
+      circle(x, y, 2.5, T.DIRT); S(x + 2, y + 2, T.WAYSTONE);
+      S(x, y - Hh + 5, T.CHEST); // the lord's hoard, before the keep
+      for (const [dx, dy, dir] of [[-12, -6, 's'], [-6, -6, 's'], [3, -6, 's'], [9, -6, 's'], [-12, 4, 'n'], [-6, 4, 'n'], [3, 4, 'n'], [9, 4, 'n']]) if (r() < 0.85) house(x + dx, y + dy, c.houses, dir);
+      for (const h of c.houses) h.style = this.realmAt(x, y).type.kind;
+      c.sites.push({ kind, id: k, x, y, r: Hh + 4, town: true, H: Hh });
     } else if (kind === 'dungeon') {
       // dark walled dungeon: pillars off the centre cross (so the way to the chest stays open), a random spell gate on one side
       const w = 11 + Math.floor(r() * 5), h = 9 + Math.floor(r() * 4); // big halls (up to 31x25), still inside the cell's 20-tile margin
@@ -941,7 +945,7 @@ const World = {
     return out.filter((st) => Math.hypot(st.x - x, st.y - y) < r);
   },
   villagesNear(x, y, r) { // the spawn village plus generated ones
-    const out = this.sitesNear(x, y, r).filter((st) => st.kind === 'village').map((st) => ({ id: st.id, x: st.x, y: st.y, r: st.r }));
+    const out = this.sitesNear(x, y, r).filter((st) => st.kind === 'village' || (st.kind === 'castle' && st.town && this.freed(st.id))).map((st) => ({ id: st.id, x: st.x, y: st.y, r: st.kind === 'castle' ? 12 : st.r }));
     if (Math.hypot(64 - x, 64 - y) < r) out.unshift({ id: 'home', x: 64, y: 64, r: 14 });
     return out;
   },
@@ -1669,6 +1673,7 @@ const Voice = {
   const FLY_H = 16, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
   const cam = { x: 0, y: 0 };
   const keys = {};
+  World.freed = (id) => P.bosses.includes(id); // castle towns turn into villages once their lord falls
   const TOUCH = { mx: 0, my: 0 }; // the touch stick's direction (any angle), read like the WASD keys
   const mouse = { x: 0, y: 0, on: false };
 
@@ -2054,9 +2059,9 @@ const Voice = {
   const SEASONS = [['Spring', 0.1], ['Summer', 0.3], ['Autumn', -0.15], ['Winter', -0.3]], SEASON_DAYS = 4; // a 6-minute day; 4 days a season
   const season = () => SEASONS[Math.floor(G.time / 360 / SEASON_DAYS) % 4];
   const sunK = () => Math.cos(G.time / 360 * Math.PI * 2) + season()[1]; // sun height: the season shifts it, so nights grow in autumn and winter
-  const hordeK = () => { // 0 until 20:30, 1 from 21:00 to 05:00, fades out by 06:00: the night horde
+  const hordeK = () => { // 0 until 22:30, 1 from 23:00 to 05:00, fades out by 06:00: the night horde
     const h = (12 + G.time / 360 * 24) % 24;
-    return h >= 21 || h < 5 ? 1 : h >= 20.5 ? (h - 20.5) * 2 : h < 6 ? 6 - h : 0;
+    return h >= 23 || h < 5 ? 1 : h >= 22.5 ? (h - 22.5) * 2 : h < 6 ? 6 - h : 0;
   };
   const dayK = () => Math.min(1, Math.max(0, (sunK() + 0.2) / 0.8)); // 1 in full daylight
   // most foes allowed around you: level 1 ~4 by day, 5 at dusk, 11 at night; level 10 ~9 / 14 / 27; at most 40
@@ -2205,6 +2210,8 @@ const Voice = {
     const gold = Math.round((1 + e.lvl * 1.5) * (e.boss ? 10 : e.elite ? 3 : 1) * (0.6 + Math.random() * 0.8));
     if (e.boss) {
       if (e.boss.key) P.bosses.push(e.boss.key);
+      const town = e.boss.key && World.sitesNear(e.x / TS, e.y / TS, 30).find((st) => st.id === e.boss.key && st.town);
+      if (town) setTimeout(() => { banner(`${villageName(town)} is free`, 'Its people come out of hiding. Shops open, and its waystone wakes when you walk in.'); SFX.level(); }, 2200);
       if (e.type === 'dragon') setTimeout(() => victory(e), 1800);
       banner(`${e.boss.name} falls`, `+${e.xp} XP`);
       G.shake = 4;
@@ -2280,12 +2287,13 @@ const Voice = {
   function muster(st, sky) { // a castle's garrison gathers in the yard when you come near: guards and their lord; the sky ones are far stronger
     const d = World.realmAt(st.x, st.y).lvl, lvl = sky ? Math.max(25, lvlRange(9)[1] + 7) : lvlRange(d)[1] + 2, n = sky ? 7 : 5;
     const tag = (e) => { e.gar = st.id; if (sky) { e.sky = st.id; e.skyIsl = sky; e.hp = e.maxHp = e.maxHp * 2; e.dmg += 2; e.xp *= 3; } };
+    const spots = st.town ? [[0.5, -6.5], [1.5, -3.5], [0.5, 3.5], [1.5, 8.5], [-5.5, 0.5], [6.5, 1.5], [-10.5, 0.5], [11.5, 1.5]] : null; // town guards stand in the streets
     for (let i = 0; i < n; i++) {
-      const a = i / n * Math.PI * 2;
-      spawnEnemy(['archer', 'brute', 'wolf', 'archer', 'brute'][i % 5], (st.x + 0.5 + Math.cos(a) * 4) * TS, (st.y + 1.5 + Math.sin(a) * 3) * TS, 0, lvl);
+      const a = i / n * Math.PI * 2, [ox, oy] = spots ? spots[i % spots.length] : [0.5 + Math.cos(a) * 4, 1.5 + Math.sin(a) * 3];
+      spawnEnemy(['archer', 'brute', 'wolf', 'archer', 'brute'][i % 5], (st.x + ox) * TS, (st.y + oy) * TS, 0, lvl);
       tag(G.enemies[G.enemies.length - 1]);
     }
-    spawnBoss('brute', (st.x + 0.5) * TS, (st.y - 1.5) * TS, lvl + 3, st.id);
+    spawnBoss('brute', (st.x + (st.town ? 1.5 : 0.5)) * TS, (st.y + (st.town ? -st.H + 6.5 : -1.5)) * TS, lvl + 3, st.id);
     const b = G.enemies[G.enemies.length - 1]; tag(b);
     b.boss.name = b.boss.name.split(' ')[0] + (sky ? ', Lord of the Clouds' : ', the Castellan');
     SFX.roar();
@@ -9767,8 +9775,9 @@ function keepRoof(g, x, y, z, hx, hz) { const m = new THREE.Mesh(new THREE.ConeG
 function towerRoof(g, x, y, z, r, h) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), skyRoof); m.position.set(x, y + h / 2, z); m.castShadow = true; g.add(m); }
 function buildGroundCastle(st) {
   const g = new THREE.Group();
-  for (const [ox, oy] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) { const x = st.x + ox + 0.5, z = st.y + oy + 0.5; towerRoof(g, x, groundY(x, z) + 4.6, z, 2.2, 2.6); }
-  const kx = st.x + 0.5, kz = st.y - 5; keepRoof(g, kx, groundY(kx, kz) + 5.4, kz, 3.6, 2.1);
+  const H = st.H || 8;
+  for (const [ox, oy] of [[-H, -H], [H, -H], [-H, H], [H, H]]) { const x = st.x + ox + 0.5, z = st.y + oy + 0.5; towerRoof(g, x, groundY(x, z) + 4.6, z, 2.2, 2.6); }
+  const kx = st.x + 0.5, kz = st.y - H + 3; keepRoof(g, kx, groundY(kx, kz) + 5.4, kz, 3.6, 2.1);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), M.wood), flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), std({ color: '#b0201a', side: THREE.DoubleSide }));
   pole.position.set(kx, groundY(kx, kz) + 9.4, kz); flag.position.set(kx + 0.45, groundY(kx, kz) + 9.9, kz); g.add(pole, flag);
   return g;
@@ -10056,7 +10065,7 @@ function updateLighting(dt) {
   night = clamp((2 - elev) / 10, 0, 1);
   const px = P.x / TS, pz = P.y / TS, tj = Math.floor((P.y - 4) / TS), ti = Math.floor(px);
   const inDark = W.regionAt(ti, tj) === 1;
-  darkness += ((inDark ? 1 : 0) - darkness) * Math.min(1, dt * 3);
+  darkness += ((inDark ? 0.5 : 0) - darkness) * Math.min(1, dt * 3); // dungeons are dim, not pitch dark
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), 2.3);
   sky.material.uniforms.sunPosition.value.copy(sunDir);
   const up = clamp(elev / 25, 0, 1);
