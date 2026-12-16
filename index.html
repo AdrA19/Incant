@@ -507,6 +507,26 @@ const World = {
     return 'meadow';
   },
   snowy(x, y) { return this.temp(x, y) < 0.34; },
+  sm(a, b, v) { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); },
+  rawBig(x, y) { // rolling hills and mountain ranges, in tiles; they only rise inland (elevation), so shores and swamp pools stay at the water line
+    const A = this.sm(0.46, 0.68, this.elev(x, y));
+    if (A <= 0) return 0;
+    const s = this.seed, m = this.sm(0.33, 0.62, fbm(x / 110, y / 110, s + 914)), ridge = 1 - Math.abs(fbm(x / 28, y / 28, s + 915) * 2 - 1);
+    return A * (2.4 * fbm(x / 36, y / 36, s + 913) + m * A * (12 + 8 * ridge)); // hills up to ~2, mountains up to ~20
+  },
+  groundH(x, y) { // the land's height (less the view's small bumps): rawBig, levelled around sites and home
+    let w = 0, bh = 0;
+    const C = this.CELL, gx = Math.floor(x / C), gy = Math.floor(y / C);
+    for (let j = gy - 1; j <= gy + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) for (const st of this.cell(i, j).sites) {
+      const r0 = (st.r || 6) + 5, k = 1 - this.sm(r0, r0 + 12, Math.hypot(x - st.x - 0.5, y - st.y - 0.5));
+      if (k > w) { w = k; bh = st.bh ?? (st.bh = this.rawBig(st.x + 0.5, st.y + 0.5)); }
+    }
+    const kh = 1 - this.sm(18, 32, Math.hypot(x - 64.5, y - 64.5));
+    if (kh > w) { w = kh; bh = this.rawBig(64.5, 64.5); }
+    if (w >= 1) return bh;
+    const raw = this.rawBig(x, y);
+    return raw + (bh - raw) * w;
+  },
   elev(x, y) { const s = this.seed, tr = this.tr(); return fbm(x / tr.hills, y / tr.hills, s) * 0.6 + fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - 0.12 - tr.sea; }, // continents and local rises; water below 0.44, rock high up
   baseTile(x, y) {
     const s = this.seed, tr = this.tr();
@@ -2487,14 +2507,15 @@ const Voice = {
       const isl = World.skyAt(P.x / TS, P.y / TS);
       if (isl && P.z > World.SKY_ALT - 2) { // land on the cloud
         if (World.skyBlocked(isl, (P.x - PHW) / TS, (P.y - PHW) / TS, (P.x + PHW) / TS, (P.y + PHW) / TS)) { toast('No room to land here.', 2000); return; }
-        P.fly = false; P.sky = isl; P.z = Math.max(P.z, World.SKY_ALT); P.vz = 0; return;
+        P.fly = false; P.alt = undefined; P.sky = isl; P.z = Math.max(P.z, World.SKY_ALT); P.vz = 0; return;
       }
       if (blocked(P.x, P.y, PHW, false)) { toast('No room to land here.', 2000); return; }
       P.fly = false; P.flyDown = true; return;
     }
     if (dungeonLock()) { toast('The dungeon holds you until its guardian falls.', 2500); return; }
     if (P.mount) toggleRide();
-    P.fly = true; P.flyH = Math.max(FLY_H, P.z); P.sky = null; P.vz = 0; tone(330, 0.3, 'sine', 0.04, 660);
+    const g0 = World.groundH(P.x / TS, P.y / TS); P.alt = g0 + P.z; P.flyH = Math.max(g0 + FLY_H, P.alt); // altitude above sea level, not above the ground
+    P.fly = true; P.sky = null; P.vz = 0; tone(330, 0.3, 'sine', 0.04, 660);
     toast('Flying! Hold Space to climb, C to sink, B (or 8) to land.', 4000);
   }
   function toggleRide() {
@@ -2558,7 +2579,7 @@ const Voice = {
   }
   function movePlayer(dx, dy) {
     if (P.sky && !P.fly) { skyMove(P, dx, dy, P.sky); return; } // on a sky island: its walls and its edge hold you
-    if (!P.inside && (P.fly || P.flyDown)) { if (P.fly) { const free = (x, y) => !World.flyBlocked((x - PHW) / TS, (y - PHW) / TS, (x + PHW) / TS, (y + PHW) / TS, P.z + 0.3), stuck = !free(P.x, P.y), n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4)); for (let i = 0; i < n; i++) { if (stuck || free(P.x + dx / n, P.y)) P.x += dx / n; if (stuck || free(P.x, P.y + dy / n)) P.y += dy / n; } } return; } // on the broom you have your walking-size body, and only what reaches your height blocks; landing holds still
+    if (!P.inside && (P.fly || P.flyDown)) { if (P.fly) { const free = (x, y) => { const g = World.groundH(x / TS, y / TS); return g < P.alt - 0.3 && !World.flyBlocked((x - PHW) / TS, (y - PHW) / TS, (x + PHW) / TS, (y + PHW) / TS, P.alt - g + 0.3); }, stuck = !free(P.x, P.y), n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4)); for (let i = 0; i < n; i++) { if (stuck || free(P.x + dx / n, P.y)) P.x += dx / n; if (stuck || free(P.x, P.y + dy / n)) P.y += dy / n; } } return; } // on the broom you have your walking-size body, and only what reaches your height blocks; landing holds still
     if (!P.inside) {
       const lock = dungeonLock(), ox = P.x, oy = P.y;
       moveEnt(P, dx, dy, P.mount ? PHW + 0.5 : PHW, false, 2); // into any water, on foot or on horseback
@@ -2880,14 +2901,17 @@ const Voice = {
     const decay = Math.pow(0.001, dt);
     P.kbx *= decay; P.kby *= decay;
     P.inv = Math.max(0, P.inv - dt);
-    if (P.fly) P.flyH = Math.max(1, Math.min(200, P.flyH + ((keys[' '] ? 1 : 0) - (keys.c ? 1 : 0)) * 12 * dt)); // Space climbs, C sinks
-    if (P.fly || P.flyDown) { // follow the broom's height, or sink gently to land; treetops, roofs and rocks stop you rising or sinking into them
+    const gH = World.groundH(P.x / TS, P.y / TS);
+    if (P.fly) P.flyH = Math.max(gH + 1, Math.min(220, P.flyH + ((keys[' '] ? 1 : 0) - (keys.c ? 1 : 0)) * 12 * dt)); // Space climbs, C sinks (altitude above sea level)
+    if (P.fly || P.flyDown) { // the broom holds its altitude over hills and valleys; treetops, roofs and rocks stop you rising or sinking into them
       P.vz = 0;
-      const nz = P.fly ? P.z + (P.flyH - P.z) * Math.min(1, dt * 3) : Math.max(0, P.z - Math.max(9, P.z * 1.5) * dt), bx = [(P.x - PHW) / TS, (P.y - PHW) / TS, (P.x + PHW) / TS, (P.y + PHW) / TS];
-      if (World.flyBlocked(...bx, P.z + 0.3) || !World.flyBlocked(...bx, nz + 0.3)) P.z = nz; // (already inside something: move freely so you can't get stuck)
-      else if (P.flyDown) { P.flyDown = false; P.fly = true; P.flyH = P.z; toast('Something is in the way below.', 2000); }
-      else P.flyH = P.z;
-      if (P.flyDown && !P.z) P.flyDown = false;
+      if (P.alt === undefined) P.alt = gH + P.z;
+      const na = P.fly ? P.alt + (P.flyH - P.alt) * Math.min(1, dt * 3) : Math.max(gH, P.alt - Math.max(9, (P.alt - gH) * 1.5) * dt), bx = [(P.x - PHW) / TS, (P.y - PHW) / TS, (P.x + PHW) / TS, (P.y + PHW) / TS];
+      if (World.flyBlocked(...bx, P.alt - gH + 0.3) || !World.flyBlocked(...bx, na - gH + 0.3)) P.alt = na; // (already inside something: move freely so you can't get stuck)
+      else if (P.flyDown) { P.flyDown = false; P.fly = true; P.flyH = P.alt; toast('Something is in the way below.', 2000); }
+      else P.flyH = P.alt;
+      P.z = Math.max(0, P.alt - gH); // your height above the ground below, for everything else
+      if (P.flyDown && P.z <= 0) { P.flyDown = false; P.z = 0; P.alt = undefined; }
     }
     else { const fz = P.sky ? World.SKY_ALT : 0; if (P.z > fz || P.vz > 0) { P.vz -= 22 * dt; P.z = Math.max(fz, P.z + P.vz * dt); if (P.z === fz) P.vz = 0; } } // the ground, or the cloud you stand on
     P.mana = Math.min(P.maxMana, P.mana + (2 + 0.25 * P.level) * (buffOn('arcana') ? 2.5 : 1) * dt);
@@ -3522,7 +3546,7 @@ const Voice = {
       P.hasBroom = !!d.broom;
       const isl = d.sky && Number.isFinite(P.x) ? World.skyAt(P.x / TS, P.y / TS) : null;
       if (isl) { P.sky = isl; P.z = World.SKY_ALT; } // standing on a cloud
-      else if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.flyH = P.z = d.flyH || FLY_H; } // saved in the air: still flying
+      else if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.flyH = P.alt = d.flyH || FLY_H; P.z = Math.max(0, P.alt - World.groundH(P.x / TS, P.y / TS)); } // saved in the air: still flying (altitude above sea level)
       else if (!Number.isFinite(P.x) || blocked(P.x, P.y, PHW, false, true)) { P.x = World.spawn.x; P.y = World.spawn.y; }
       if (d.mount && !P.fly) { // still in the saddle
         const h = { vid: -1, x: P.x, y: P.y, tx: P.x, ty: P.y, home: { x: P.x / TS, y: P.y / TS }, wait: 2, t: 0, moving: false, dir: { x: 0, y: 1 }, speed: 0, coat: d.mount.coat | 0, hp: d.mount.hp || HORSE_HP };
@@ -8576,23 +8600,8 @@ function vertexH(x, z) {
   return wet ? lerp(land, depth / (wet * 4), wet * wet) : land;
 }
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-function rawBig(x, z) { // rolling hills and mountain ranges; they only rise well inland (World elevation), so shores and swamp pools stay at the water line
-  const A = smooth(0.46, 0.68, W.elev(x, z)); // rises soon after the shore
-  if (A <= 0) return 0;
-  const m = smooth(0.33, 0.62, fbm(x / 110, z / 110, W.seed + 914)), /* mountain ranges are common */ ridge = 1 - Math.abs(fbm(x / 28, z / 28, W.seed + 915) * 2 - 1);
-  return A * (2.4 * fbm(x / 36, z / 36, W.seed + 913) + m * A * (12 + 8 * ridge)); // hills up to ~2, mountains up to ~20
-}
-function bigH(x, z) { // villages, dungeons, shrines, the lair and home sit on level ground carved into the slope
-  let w = 0, bh = 0;
-  const C = W.CELL, gx = Math.floor(x / C), gz = Math.floor(z / C);
-  for (let j = gz - 1; j <= gz + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) for (const st of W.cell(i, j).sites) {
-    const r0 = (st.r || 6) + 5, k = 1 - smooth(r0, r0 + 12, Math.hypot(x - st.x - 0.5, z - st.y - 0.5));
-    if (k > w) { w = k; bh = st.bh ?? (st.bh = rawBig(st.x + 0.5, st.y + 0.5)); }
-  }
-  const kh = 1 - smooth(18, 32, Math.hypot(x - 64.5, z - 64.5));
-  if (kh > w) { w = kh; bh = rawBig(64.5, 64.5); }
-  return w >= 1 ? bh : lerp(rawBig(x, z), bh, w);
-}
+function rawBig(x, z) { return W.rawBig(x, z); } // hills and mountains live in World (the broom needs them too)
+function bigH(x, z) { return W.groundH(x, z); } // levelled around villages, dungeons, shrines, castles, the lair and home
 const hcache = new Map(); // heights never change in play (gates swap between tiles of the same height class)
 function chunkHeights(cx, cz) {
   const k = cx + ',' + cz;
@@ -9943,7 +9952,7 @@ addEventListener('blur', () => { for (const k in held) held[k] = false; });
 
 const tmpV = new THREE.Vector3(), fwd = new THREE.Vector3(), head = new THREE.Vector3();
 let sinkS = 0, prevFace = 0, bank = 0, fpBroom = null; // fpBroom: the broom under you in first person (your body isn't drawn there)
-const pGround = (px, pz) => P.sky ? 0 : groundY(px, pz); // on a sky island your height is measured from sea level
+const pGround = (px, pz) => P.sky ? 0 : P.fly || P.flyDown ? W.groundH(px, pz) : groundY(px, pz); // on a sky island, from sea level; flying, from the land's broad shape (so small bumps don't jolt you) // on a sky island your height is measured from sea level
 const sinkY = () => sinkS; // eased in syncPlayer: waist-deep wading, chin-deep swimming, no sudden drops
 function blocksCamera(x, y, z) {
   if (P.inside) { // indoors the camera (and the aim ray) stay within the room
