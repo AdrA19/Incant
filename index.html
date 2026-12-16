@@ -2935,12 +2935,16 @@ const Voice = {
   // ---------- HUD ----------
   const H = { hpf: $('hpfill'), hpt: $('hptxt'), mpf: $('mpfill'), mpt: $('mptxt'), lv: $('lv'), xpf: $('xpfill') };
   function buildBook() {
-    const SO = { curse: 0, charm: 1, trans: 2, ward: 3 };
-    const known = ORDER.filter((id) => P.known.has(id)).sort((a, b) => SO[CAT_OF[SPELLS[a].shape]] - SO[CAT_OF[SPELLS[b].shape]] || SPELLS[a].rank - SPELLS[b].rank); // by school, then rank
-    $('bookList').innerHTML = known.map((id) => {
+    const CATS = [['Jinx', 'Jinxes'], ['Hex', 'Hexes'], ['Curse', 'Curses'], ['Forbidden curse', 'Forbidden curses'], ['Charm', 'Charms'], ['Transfiguration', 'Transfigurations'], ['Protection', 'Protection'], ['Healing', 'Healing']];
+    const known = ORDER.filter((id) => P.known.has(id)), byRank = (a, b) => SPELLS[a].rank - SPELLS[b].rank || SPELLS[a].name.localeCompare(SPELLS[b].name);
+    const card = (id) => {
       const sp = SPELLS[id], lv = masteryLvl(id);
       return `<div class="spell" style="--c:${sp.col}"><div class="sn">${sp.name}</div><div class="ss">“${sp.say}” · or simply “${sp.plain}”</div>
         <div class="sd">${sp.desc}</div><div class="sm"><span>${catLabel(sp)}</span><span>Rank ${sp.rank}</span><span>${spellCost(id)} MP</span><span>${'★'.repeat(lv)}${'☆'.repeat(4 - lv)}</span><span>${P.casts[id] || 0} casts</span></div></div>`;
+    };
+    $('bookList').innerHTML = CATS.map(([c, title]) => { // one section per category, weakest first inside it
+      const ids = known.filter((id) => catLabel(SPELLS[id]) === c).sort(byRank);
+      return ids.length ? `<h3>${title} <small>${ids.length}</small></h3>` + ids.map(card).join('') : '';
     }).join('') + `<p class="sh">${known.length} of ${ORDER.length} spells learned. ${nextHint()}</p>`;
   }
   function toggleBook() {
@@ -3010,6 +3014,7 @@ const Voice = {
   WANDS.forEach((w, i) => Object.defineProperty(w, 'name', { get: () => gearName('wand', i) }));
   const broomRow = () => `<div class="invrow${P.hasBroom ? ' on' : P.coins < BROOM_PRICE ? ' dim' : ''}" data-broom="1"><span><b>Broomstick</b><br><i>Fly over forests, water and walls. B to take off or land, Space to climb, C to sink.</i></span><span>${P.hasBroom ? 'Owned' : BROOM_PRICE + ' coins'}</span></div>`;
   function buildShop() {
+    const keep = $('shopList').scrollTop; requestAnimationFrame(() => { $('shopList').scrollTop = keep; });
     if (SHOP.kind !== 'potion') { // weapons: better pieces only in more dangerous regions
       const list = SHOP.kind === 'smith' ? SWORDS : WANDS, have = P.gear[SHOP.kind === 'smith' ? 'sword' : 'wand'];
       $('shopList').innerHTML = `<h3>${SHOP.kind === 'smith' ? 'Swords' : 'Wands'} <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>`
@@ -3056,6 +3061,7 @@ const Voice = {
   // ---------- inventory (I): weapons, potions, what you carry ----------
   const INV = { open: false };
   function buildInv() {
+    const keep = $('invList').scrollTop; requestAnimationFrame(() => { $('invList').scrollTop = keep; }); // clicking a row must not jump back to the top
     const row = (act, left, right, cls = '') => `<div class="invrow ${cls}" data-act="${act}"><span>${left}</span><span>${right}</span></div>`;
     const known = ORDER.filter((id) => P.known.has(id)).length;
     $('invList').innerHTML = `<h3>Training <span style="float:right">${P.points || 0} point${P.points === 1 ? '' : 's'} to spend</span></h3>` + Object.entries(TRAIN).map(([k, [name, eff]]) => row('t:' + k, `<b>${name}</b> <small>${P.stats[k]}</small><br><i>${eff} per point</i>`, P.points > 0 ? '+1' : '', P.points > 0 ? '' : 'dim')).join('')
@@ -3335,7 +3341,7 @@ const Voice = {
     if (k === 'tab' || (bookOpen && k === 'escape')) { if ($('help').classList.contains('hide')) toggleBook(); return; }
     if (bookOpen) return;
     if (MAP.open) { if (k === 'm' || k === 'escape') toggleMap(); return; }
-    if (INV.open) { if (k === 'i' || k === 'escape') toggleInv(); return; }
+    if (INV.open) { if (k === 'i' || k === 'escape') toggleInv(); else if (k === 'arrowdown' || k === 'arrowup' || k === 's' || k === 'w') $('invList').scrollTop += (k === 'arrowdown' || k === 's' ? 60 : -60); return; }
     if (k === 'h' || k === 'escape') { toggleHelp(); return; }
     if (G.paused) return;
     if (k === 'm' && !e.repeat) { toggleMap(); return; }
@@ -3372,6 +3378,13 @@ const Voice = {
     mouse.x = (e.clientX - r.left) / r.width * VW; mouse.y = (e.clientY - r.top) / r.height * VH; mouse.on = true;
   });
   cv.addEventListener('mouseleave', () => { mouse.on = false; });
+  addEventListener('wheel', (e) => { // first person: the wheel steps through wand, sword, potions you have and books (other views keep it for zoom)
+    if (!G.started || G.paused || !(window.View && View.firstPerson) || performance.now() < (G.wheelT || 0)) return;
+    G.wheelT = performance.now() + 120;
+    const list = ['wand', 'sword', ...ITEM_KEYS.filter((k) => P.items[k] > 0), ...(P.books.length ? ['book'] : [])];
+    const w = list[(Math.max(0, list.indexOf(P.weapon)) + (e.deltaY > 0 ? 1 : -1) + list.length) % list.length];
+    if (w === 'book') holdBook(); else if (ITEM_KEYS.includes(w)) holdItem(w); else setWeapon(w);
+  }, { passive: true });
   // ---------- save code: the stored save + wizard look, deflated and base64'd ----------
   async function packSave() {
     save(); // flush the live game first (does nothing on the title screen)
@@ -10102,6 +10115,7 @@ window.View = {
   lookBy(dx, dy) { yaw -= dx * 0.006 * CFG.sens; pitch += dy * 0.006 * CFG.sens * (CFG.invertY ? -1 : 1); }, // touch drag
   get yaw() { return yaw; },
   get fps() { return true; }, // spells always follow the crosshair
+  get firstPerson() { return fps; },
   get look() { return look; },
   get aimPoint() { return aimPointV; },
   get cursor() { return mode === 'top' ? { x: mouse.x, y: mouse.y } : { x: SCR.w / 2, y: VH / 2 }; }, // where the overlay draws the reticle
