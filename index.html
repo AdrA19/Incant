@@ -749,9 +749,9 @@ const World = {
   // Random places: at most one per 96x96 cell, decided by the seed, kept clear of the spawn village.
   CELL: 96,
   cells: new Map(),
-  lair() { // the dragon's lair: centre of the cell ~1500 tiles out at a seeded angle (so its stamp never leaves the cell)
+  lair() { // the dragon's lair: centre of the cell ~5000 tiles out at a seeded angle (so its stamp never leaves the cell)
     const a = hash2(7, 7, this.seed) * Math.PI * 2, C = this.CELL;
-    return { x: Math.floor((64 + Math.cos(a) * 1500) / C) * C + C / 2, y: Math.floor((64 + Math.sin(a) * 1500) / C) * C + C / 2 };
+    return { x: Math.floor((64 + Math.cos(a) * 5000) / C) * C + C / 2, y: Math.floor((64 + Math.sin(a) * 5000) / C) * C + C / 2 };
   },
   cell(gx, gy) {
     const k = gx + ',' + gy;
@@ -1556,7 +1556,7 @@ const Voice = {
     x: World.spawn.x, y: World.spawn.y, dir: { x: 0, y: 1 }, face: 'down', moving: false, anim: 0,
     hp: 10, maxHp: 10, mana: 20, maxMana: 20, level: 1, xp: 0, inv: 0, kbx: 0, kby: 0,
     known: new Set(), casts: {}, cd: {}, glow: 0, castT: -9, castCol: '#fff', z: 0, vz: 0, // z = jump height in tiles
-    mount: null, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
+    mount: null, lairKnown: false, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
     swingT: 0, swingCd: 0, zapT: 0, stamina: 100, staminaT: 0, breath: 100, wade: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], gear: { sword: 0, wand: 0 }, points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
   };
   const FLY_H = 16, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
@@ -1580,7 +1580,7 @@ const Voice = {
   function nextHint() {
     if (!P.known.size) return 'Defeat a slime with your sword (click) to learn your first spell.';
     if (ORDER.length && ORDER.every((id) => P.known.has(id))) return 'You know every spell of this world.';
-    return 'Monsters sometimes drop spell scrolls (stronger foes, stronger spells). Rare shrine tomes and old bookshelves hold a few more.' + (P.dragon ? '' : ` Final quest: slay the level ${DRAGON_LVL} dragon (red mark).`);
+    return 'Monsters sometimes drop spell scrolls (stronger foes, stronger spells). Rare shrine tomes and old bookshelves hold a few more.' + (P.dragon ? '' : ` Final quest: slay the level ${DRAGON_LVL} dragon (${P.lairKnown ? 'red mark' : 'its lair is unknown: monsters of level 12 or more sometimes carry a scorched map'}).`);
   }
 
   // ---------- audio ----------
@@ -2019,7 +2019,8 @@ const Voice = {
   const BOSS_TITLES = { slime: ['the Bloated', 'the Devourer', 'Mire-King', 'the Ooze Mother'], wisp: ['the Pale Flame', 'Lantern of Woe', 'the Whisperer', 'Gloamheart'],
     brute: ['the Mountain', 'Stonefist', 'the Unbroken', 'Graveborn'], dragon: ['the World-Eater', 'Ashen Sky', 'the Last Flame', 'Doom of Kings'] };
   const DRAGON_LVL = 20;
-  const dragonLair = () => World.lair(); // ~1500 tiles out, a new direction each world
+  const dragonLair = () => World.lair(); // ~5000 tiles out, a new direction each world
+  const lairShown = () => !P.dragon && (P.lairKnown || G.god); // marked only once a scorched map has been found
   function victory(e) {
     P.dragon = true; G.paused = true; giveCoins(500, e.x, e.y);
     $('vText').textContent = `${e.boss.name} has fallen to a level ${P.level} wizard. The realm breathes again, and ${P.known.size} spells now answer your voice. The world is still yours to wander.`;
@@ -2103,6 +2104,9 @@ const Voice = {
       giveItem(ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0], 1, e.x, e.y); giveItem('heal', 1, e.x, e.y);
       const tx = Math.floor(e.x / TS), ty = Math.floor(e.y / TS);
       save();
+    }
+    if (!P.lairKnown && !P.dragon && e.lvl >= 12 && !G.pickups.some((q) => q.type === 'lairmap') && Math.random() < (e.boss ? 0.6 : e.elite ? 0.2 : 0.08)) { // the way to the dragon
+      G.pickups.push({ type: 'lairmap', x: e.x, y: e.y, life: 900 }); floatText(e.x, e.y - 24, 'A scorched map!', '#ff9a7a');
     }
     const rolls = 1 + Math.floor((e.lvl - 1) / 4) + (e.elite || e.boss ? 1 : 0); // stronger foes carry more: one more 50% potion roll every 4 levels, and for elites and bosses
     for (let i = 0; i < rolls; i++) if (Math.random() < 0.5) G.pickups.push({ type: 'potion', kind: i ? ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0] : Math.random() < 0.6 ? 'heal' : 'mana', x: e.x + (i % 3 - 1) * 6, y: e.y + ((i / 3) | 0) * 6, life: 40 });
@@ -2628,6 +2632,7 @@ const Voice = {
         p.life = 0; SFX.pick();
         if (p.type === 'book') gainBook(p.spell);
         else if (p.type === 'potion') giveItem(p.kind, 1, p.x, p.y);
+        else if (p.type === 'lairmap') { P.lairKnown = true; banner('A scorched map', "It shows the way to the dragon's lair: the red mark on your compass and map (M)."); SFX.level(); save(); }
         else if (p.type === 'heart') { P.hp = Math.min(P.maxHp, P.hp + 3); floatText(p.x, p.y - 12, '+3', '#ff8a8a'); }
         else { P.mana = Math.min(P.maxMana, P.mana + 8); floatText(p.x, p.y - 12, '+8', '#8ac0ff'); }
       }
@@ -3022,7 +3027,7 @@ const Voice = {
     for (let b = 0; b < 360; b += 15) { const q = pos(b); if (q === null) continue; h += b % 45 ? `<span class="tk" style="left:${q}%"></span>` : `<span class="${b % 90 ? 'mn' : b ? 'mj' : 'mj north'}" style="left:${q}%">${DIRS[b / 45]}</span>`; }
     const px = P.x / TS, py = P.y / TS, qt = questTarget();
     if (qt) { const q = pos(bearing(qt.x - px, qt.y - py)); if (q !== null) h += `<span class="qm" style="left:${q}%"></span>`; }
-    if (!P.dragon) { const L = dragonLair(), q = pos(bearing(L.x + 0.5 - px, L.y + 0.5 - py)); if (q !== null) h += `<span class="mk dr" style="left:${q}%"></span>`; }
+    if (lairShown()) { const L = dragonLair(), q = pos(bearing(L.x + 0.5 - px, L.y + 0.5 - py)); if (q !== null) h += `<span class="mk dr" style="left:${q}%"></span>`; }
     if (P.mark) { const q = pos(bearing(P.mark.x + 0.5 - px, P.mark.y + 0.5 - py)); if (q !== null) h += `<span class="mk" style="left:${q}%"></span>`; }
     if (h !== lastCompass) { $('compass').innerHTML = h; lastCompass = h; }
   }
@@ -3226,7 +3231,7 @@ const Voice = {
       ctx.beginPath(); ctx.moveTo(X, Y - 8); ctx.lineTo(X + 6, Y); ctx.lineTo(X, Y + 8); ctx.lineTo(X - 6, Y); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(villageName(wp), X + 1, Y + 19); ctx.fillStyle = '#cfe2ff'; ctx.fillText(villageName(wp), X, Y + 18);
     }
-    if (!P.dragon) { // the dragon's lair: a red diamond
+    if (lairShown()) { // the dragon's lair: a red diamond
       const L = dragonLair(), X = sx(L.x + 0.5), Y = sy(L.y + 0.5);
       ctx.fillStyle = '#ff3a20'; ctx.strokeStyle = '#100e0c'; ctx.beginPath(); ctx.moveTo(X, Y - 9); ctx.lineTo(X + 7, Y); ctx.lineTo(X, Y + 9); ctx.lineTo(X - 7, Y); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.font = `italic 12px ${uiFont()}`; ctx.fillStyle = '#ffb0a0'; ctx.fillText('Dragon lair', X + 10, Y + 4);
@@ -3311,8 +3316,8 @@ const Voice = {
     };
     const qt = questTarget(); // quest marker, pinned to the map edge when off-screen
     if (qt) dot(Math.max(ox0 + 1, Math.min(ox0 + 126, Math.floor(qt.x))), Math.max(oy0 + 1, Math.min(oy0 + 126, Math.floor(qt.y))), [255, 90, 255]);
-    for (const pk of G.pickups) if (pk.type === 'book') dot(Math.floor(pk.x / TS), Math.floor(pk.y / TS), [1, 3, 5].map((o) => parseInt(pk.col.slice(o, o + 2), 16)));
-    if (!P.dragon) { const L = dragonLair(); dot(Math.max(ox0 + 1, Math.min(ox0 + 126, L.x)), Math.max(oy0 + 1, Math.min(oy0 + 126, L.y)), [255, 58, 32]); }
+    for (const pk of G.pickups) if (pk.type === 'lairmap') dot(Math.floor(pk.x / TS), Math.floor(pk.y / TS), [255, 90, 58]); else if (pk.type === 'book') dot(Math.floor(pk.x / TS), Math.floor(pk.y / TS), [1, 3, 5].map((o) => parseInt(pk.col.slice(o, o + 2), 16)));
+    if (lairShown()) { const L = dragonLair(); dot(Math.max(ox0 + 1, Math.min(ox0 + 126, L.x)), Math.max(oy0 + 1, Math.min(oy0 + 126, L.y)), [255, 58, 32]); }
     if (P.mark) dot(Math.max(ox0 + 1, Math.min(ox0 + 126, P.mark.x)), Math.max(oy0 + 1, Math.min(oy0 + 126, P.mark.y)), [240, 192, 64]);
     if (Math.floor(G.time * 3) % 2 === 0) dot(Math.floor(P.x / TS), Math.floor(P.y / TS), [255, 50, 50]);
     mctx.putImageData(mmImg, 0, 0);
@@ -3338,7 +3343,7 @@ const Voice = {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 4, seed: World.seed, known: gs ? gs.known : [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
         x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // never save inside a house
-        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: gs ? gs.items : P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: gs ? gs.coins : P.coins, gear: gs ? gs.gear : P.gear, dragon: P.dragon, books: P.books, time: G.time, broom: gs ? gs.broom : P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
+        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: gs ? gs.items : P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: gs ? gs.coins : P.coins, gear: gs ? gs.gear : P.gear, dragon: P.dragon, lairMap: P.lairKnown, books: P.books, time: G.time, broom: gs ? gs.broom : P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
         foes: G.enemies.filter((e) => !e.dead && !e.boss && !e.extra && !e.sunBurn && Math.hypot(e.x - P.x, e.y - P.y) < 40 * TS)
           .map((e) => ({ type: e.type, x: e.x, y: e.y, lvl: e.lvl, hp: e.hp, maxHp: e.maxHp, elite: e.elite || null, scale: e.scale, dmg: e.dmg, spd: e.spd, xp: e.xp, tier: e.tier })), points: P.points, stats: P.stats,
       }));
@@ -3350,7 +3355,7 @@ const Voice = {
       if (!d || d.v !== 4) return false;
       World.gen(d.seed); // same seed -> same world and spells, then replay the saved tile changes
       genSpells(d.seed); genSpecies(d.seed);
-      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = d.weapon === 'sword' ? 'sword' : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
+      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = d.weapon === 'sword' ? 'sword' : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
       syncSpellWords();
       applyStats(); P.hp = Math.max(1, Math.min(P.maxHp, d.hp || P.maxHp)); P.mana = P.maxMana;
       World.applyMods(d.mods || {});
@@ -3686,7 +3691,7 @@ const Voice = {
     else {
       toast('Every world has its own spells. You start with only a sword: click to swing it, and defeat a slime to learn your first spell.', 7000);
       setTimeout(() => toast(nextHint(), 6000), 5200);
-      setTimeout(() => toast('Your final quest: find and slay the dragon. Its lair is the red mark on your compass and map (M).', 7000), 11500);
+      setTimeout(() => toast('Your final quest: slay the dragon. Its lair lies far away and no one knows where; strong monsters (level 12+) sometimes carry a scorched map to it.', 8000), 11500);
     }
   }
   $('homePlay').addEventListener('click', () => startGame());
@@ -9148,6 +9153,15 @@ function heldPotion() { // round bottle, glowing liquid, cork
   part(g, new THREE.CylinderGeometry(0.026, 0.024, 0.035, 10), std({ color: '#8a6a42', roughness: 0.9 }), 0, 0.2, 0);
   return { g, liquid };
 }
+function makeMapPickup() { // the scorched map: a rolled parchment with a red seal, under a red column of light
+  const g = new THREE.Group(), roll = new THREE.Group();
+  part(roll, new THREE.CylinderGeometry(0.06, 0.06, 0.42, 12).rotateZ(Math.PI / 2), std({ color: '#d8c49a', roughness: 0.9 }), 0, 0, 0);
+  part(roll, new THREE.CylinderGeometry(0.064, 0.064, 0.05, 12).rotateZ(Math.PI / 2), std({ color: '#3a2618', roughness: 0.9 }), -0.1, 0, 0);
+  part(roll, new THREE.SphereGeometry(0.035, 10, 6).scale(1, 1, 0.5), std({ color: '#b0201a', emissive: '#601008', roughness: 0.5 }), 0.06, 0, 0.06);
+  roll.position.y = 0.12; g.add(roll);
+  g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.12, 3, 10, 1, true).translate(0, 1.6, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.8, 0.6, 0.4), transparent: true, opacity: 0.25, depthWrite: false, side: THREE.DoubleSide })));
+  return g;
+}
 function makeBookPickup() { // a purple spell book with white pages, glowing, under a column of light
   const g = new THREE.Group(), b = heldBook();
   b.scale.setScalar(1.4); b.position.y = 0.12; b.rotation.z = 0.15;
@@ -10128,8 +10142,8 @@ function syncWorldObjects(dt) {
   if (shieldBubble.visible) { const px = P.x / TS, pz = P.y / TS; shieldBubble.position.set(px, groundY(px, pz) + 0.65 + P.z, pz); shieldBubble.rotation.y += dt; }
   track(pickupObjs, G.pickups, (p) => {
     const g = new THREE.Group();
-    const col = p.type === 'book' ? '#c8a8ff' : p.type === 'potion' ? POTION_COL[p.kind] : p.type === 'heart' ? '#ff4060' : '#60a0ff';
-    g.add(p.type === 'book' ? makeBookPickup() : p.type === 'potion' ? makePotion(col) : p.type === 'heart' ? new THREE.Mesh(heartGeo, heartMat) : new THREE.Mesh(manaOrbGeo, manaOrbMat), halo(col, p.type === 'book' ? 2 : 0.8, p.type === 'book' ? 3 : 1.2));
+    const col = p.type === 'lairmap' ? '#ff5a3a' : p.type === 'book' ? '#c8a8ff' : p.type === 'potion' ? POTION_COL[p.kind] : p.type === 'heart' ? '#ff4060' : '#60a0ff';
+    g.add(p.type === 'lairmap' ? makeMapPickup() : p.type === 'book' ? makeBookPickup() : p.type === 'potion' ? makePotion(col) : p.type === 'heart' ? new THREE.Mesh(heartGeo, heartMat) : new THREE.Mesh(manaOrbGeo, manaOrbMat), halo(col, p.type === 'book' ? 2 : 0.8, p.type === 'book' ? 3 : 1.2));
     return { g };
   }, (p, o) => {
     const x = p.x / TS, z = p.y / TS;
