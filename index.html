@@ -41,13 +41,13 @@ body { font-family: var(--font); color: #f3ecff; }
 #minimap { position: absolute; right: 2em; top: 1.8em; width: 10em; height: 10em; border-radius: 50%; image-rendering: pixelated;
   border: 2px solid rgba(20, 17, 14, .85); outline: 1px solid rgba(236, 228, 212, .25); }
 
-#mic { position: absolute; left: 2em; bottom: 6.8em; display: flex; align-items: center; gap: .5em; font-size: .7em; max-width: 50%; color: #bdb4a2; }
+#mic { position: absolute; left: 2em; bottom: 6.8em; display: flex; align-items: center; gap: .5em; font-size: .7em; max-width: max(8em, calc(50% - 28em)); color: #bdb4a2; } /* ends before the hotbar */
 #micdot { width: .55em; height: .55em; border-radius: 50%; background: #5a5650; flex: none; }
 #mic.listening #micdot { background: #6a5a50; }
 #mic.held #micdot { background: #c94a3c; animation: pulse 1s infinite; }
 #mic.held #mictxt { color: #f1e7cf; }
 #mic.error #mictxt, #mic.unsupported #mictxt { color: #d99a86; }
-#heard { color: #e8e0cf; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#heard { min-width: 0; color: #e8e0cf; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @keyframes pulse { 50% { opacity: .45; } }
 
 #toast { position: absolute; left: 50%; top: 14%; transform: translateX(-50%); max-width: 56%; text-align: center; padding: .55em 1.2em; font-size: .82em;
@@ -1536,7 +1536,7 @@ const Voice = {
     x: World.spawn.x, y: World.spawn.y, dir: { x: 0, y: 1 }, face: 'down', moving: false, anim: 0,
     hp: 10, maxHp: 10, mana: 20, maxMana: 20, level: 1, xp: 0, inv: 0, kbx: 0, kby: 0,
     known: new Set(), casts: {}, cd: {}, glow: 0, castT: -9, castCol: '#fff', z: 0, vz: 0, // z = jump height in tiles
-    mount: null, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buff: null, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
+    mount: null, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
     swingT: 0, swingCd: 0, zapT: 0, stamina: 100, staminaT: 0, breath: 100, wade: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], gear: { sword: 0, wand: 0 }, points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
   };
   const FLY_H = 12.5, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
@@ -1670,7 +1670,7 @@ const Voice = {
   const inPeace = () => P.inside || World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) === 2; // villages: no blades, no spells but healing
   const peaceFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Peaceful ground', '#bdb4a2'); };
   const airFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Land first (B)', '#bdb4a2'); }; // no spells or blades from the broom
-  const buffOn = (k) => P.buff && P.buff.kind === k && P.buff.t > 0;
+  const buffOn = (k) => (P.buffs[k] || 0) > 0; // effects stack: each kind keeps its own timer
   const ITEMS = {
     heal: { name: 'Healing draught', short: 'Healing', col: '#e0505a', desc: 'Restores half your health.' },
     mana: { name: 'Mana draught', short: 'Mana', col: '#4f8ce0', desc: 'Restores most of your mana.' },
@@ -1697,7 +1697,7 @@ const Voice = {
     P.items[k]--; SFX.pick();
     if (k === 'heal') P.hp = Math.min(P.maxHp, P.hp + Math.ceil(P.maxHp * 0.5));
     else if (k === 'mana') P.mana = Math.min(P.maxMana, P.mana + Math.ceil(P.maxMana * 0.6));
-    else P.buff = { kind: k, t: 45 };
+    else P.buffs[k] = Math.max(P.buffs[k] || 0, 45);
     toast(ITEMS[k].name + (k === 'heal' ? ': your wounds close.' : k === 'mana' ? ': mana flows back.' : ' (45 s).'));
     burst(P.x, P.y - 8, [ITEMS[k].col, '#ffffff'], 20, 40, 0.6, -20);
     P.zapT = 0.3;
@@ -1777,7 +1777,7 @@ const Voice = {
         floatText(bx, by - 10, k ? `${k} drawn in` : 'nothing nearby', sp.col);
         break;
       }
-      case 'haste': P.buff = { kind: 'swift', t: 15 + 5 * lv + 10 * (MD.size - 1) }; floatText(bx, by - 10, 'Hasted', sp.col); break;
+      case 'haste': P.buffs.swift = Math.max(P.buffs.swift || 0, 15 + 5 * lv + 10 * (MD.size - 1)); floatText(bx, by - 10, 'Hasted', sp.col); break;
       case 'leap': P.vz = 11 * Math.sqrt(MD.size); burst(bx, by + 6, [sp.col, '#ffffff'], 24, 60, 0.5); break;
       case 'glow': P.glow = Math.max(P.glow, 60 + 20 * lv); burst(bx, by, [sp.col, '#ffffff'], 20, 40, 0.8, -20); break;
       case 'regen': P.regen = { t: 8, rate: (0.5 + 0.25 * lv) * sp.power * MD.dmg }; burst(bx, by, ['#7dff8a', '#ffffff'], 20, 30, 0.9, -30); break;
@@ -2231,7 +2231,7 @@ const Voice = {
   function bless(x, y) {
     World.set(x, y, T.STONE);
     const kinds = Object.keys(BLESS), kind = kinds[(hash2(x, y, World.seed + 9) * kinds.length) | 0];
-    P.buff = { kind, t: 90 };
+    P.buffs[kind] = Math.max(P.buffs[kind] || 0, 90);
     banner('Blessed', BLESS[kind] + ' (90 s)');
     SFX.level();
     burst(x * TS + 8, y * TS + 8, ['#7affd0', '#ffffff', '#f5d74a'], 50, 90, 1.1, -30);
@@ -2690,8 +2690,21 @@ const Voice = {
     const speed = (P.wade === 2 ? 0.45 : P.wade ? 0.6 : 1) * (P.fly ? 260 : P.mount ? 170 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     // momentum: speed ramps up steadily (walking ~0.4 s to full, the horse ~1.3 s, the broom ~2.2 s) and bleeds off a little quicker; turning takes time too
     const tUp = P.fly ? 2.2 : P.mount ? 1.3 : 0.4, tDown = P.fly ? 1.6 : P.mount ? 0.8 : 0.22;
-    const dvx = mx * speed - (P.mvx || 0), dvy = my * speed - (P.mvy || 0), dl = Math.hypot(dvx, dvy), step = Math.min(dl, speed / (mx || my ? tUp : tDown) * dt);
-    if (dl > 0) { P.mvx = (P.mvx || 0) + dvx / dl * step; P.mvy = (P.mvy || 0) + dvy / dl * step; }
+    if (G.god && (P.fly || P.mount)) { // god mode: the whole velocity swings slowly, so you slide through turns
+      const dvx = mx * speed - (P.mvx || 0), dvy = my * speed - (P.mvy || 0), dl = Math.hypot(dvx, dvy), step = Math.min(dl, speed / (mx || my ? tUp : tDown) * dt);
+      if (dl > 0) { P.mvx = (P.mvx || 0) + dvx / dl * step; P.mvy = (P.mvy || 0) + dvy / dl * step; }
+    } else { // speed ramps up and down; the heading turns to your input quickly with just a little slide
+      let sp = Math.hypot(P.mvx || 0, P.mvy || 0), hx = sp > 5 ? P.mvx / sp : mx, hy = sp > 5 ? P.mvy / sp : my;
+      const want = mx || my ? speed : 0;
+      sp += Math.sign(want - sp) * Math.min(Math.abs(want - sp), speed / (want > sp ? tUp : tDown) * dt);
+      if (mx || my) {
+        const k = 1 - Math.exp(-(P.fly ? 6 : P.mount ? 9 : 30) * dt);
+        hx += (mx - hx) * k; hy += (my - hy) * k;
+        const hl = Math.hypot(hx, hy);
+        if (hl < 0.05) { hx = mx; hy = my; } else { hx /= hl; hy /= hl; }
+      }
+      P.mvx = hx * sp; P.mvy = hy * sp;
+    }
     if (!P.moving && Math.hypot(P.mvx, P.mvy) > 12) P.moving = true; // still coasting
     let vx = P.mvx, vy = P.mvy;
     P.staminaT = Math.max(0, (P.staminaT || 0) - dt); if (!P.staminaT) P.stamina = Math.min(100, P.stamina + 22 * dt); // refills after a short breather
@@ -2711,7 +2724,7 @@ const Voice = {
     P.breath = P.wade === 2 && !P.mount ? Math.max(0, P.breath - 12 * dt) : Math.min(100, P.breath + 40 * dt); // about 8 s of air in deep water
     if (P.mount && (P.mount.hp ?? HORSE_HP) < HORSE_HP) P.mount.hp = Math.min(HORSE_HP, P.mount.hp + 0.4 * dt); // the horse recovers slowly
     if (P.wade === 2 && !P.mount && !P.breath) hurtPlayer(Math.max(1, Math.ceil(P.maxHp * 0.15)), P.x, P.y); // drowning: a hit every second (the hurt timer) until you reach the shallows
-    if (P.buff) { P.buff.t -= dt; if (P.buff.t <= 0) { toast('The blessing fades.'); P.buff = null; } }
+    for (const k in P.buffs) { P.buffs[k] -= dt; if (P.buffs[k] <= 0) { delete P.buffs[k]; toast(`${k[0].toUpperCase() + k.slice(1)} fades.`); } }
     if (P.shieldT > 0) { P.shieldT -= dt; if (P.shieldT <= 0) P.shield = 0; }
     P.glow = Math.max(0, P.glow - dt);
 
@@ -3088,7 +3101,7 @@ const Voice = {
       + (P.books.length ? '<h3>Spell books (unread)</h3>' + P.books.map((id) => row('r:' + id, `<i class="ic book"></i> <b>${SPELLS[id].name}</b> <small>rank ${SPELLS[id].rank} &middot; 7</small><br><i>Hold it, click to open, then read both words aloud.</i>`, P.weapon === 'book' && P.bookSel === id ? 'In hand' : 'Hold', P.weapon === 'book' && P.bookSel === id ? 'on' : '')).join('') : '')
       + '<h3>Magic</h3>'
       + row('book', `<b>Spellbook</b> <small>Tab</small><br><i>${known} of ${ORDER.length} spells learned in this world.</i>`, 'Open')
-      + (P.buff ? row('', `<b>${P.buff.kind[0].toUpperCase() + P.buff.kind.slice(1)}</b><br><i>Active blessing or tonic.</i>`, Math.ceil(P.buff.t) + ' s') : '');
+      + Object.entries(P.buffs).map(([k, t]) => row('', `<b>${k[0].toUpperCase() + k.slice(1)}</b><br><i>Active blessing or tonic.</i>`, Math.ceil(t) + ' s')).join('');
   }
   function toggleInv() {
     INV.open = !INV.open;
@@ -3227,7 +3240,7 @@ const Voice = {
     $('brrow').style.display = P.breath < 100 ? '' : 'none'; $('brfill').style.width = P.breath + '%'; $('brtxt').textContent = Math.ceil(P.breath);
     H.mpf.style.width = (P.mana / P.maxMana * 100) + '%'; H.mpt.textContent = `${Math.floor(P.mana)}/${P.maxMana}`;
     H.lv.textContent = 'Lv ' + P.level + (P.points ? ` +${P.points}` : ''); H.xpf.style.width = (P.xp / xpNeed(P.level) * 100) + '%';
-    const cl = combatLeft(), ql = [P.fly ? `Flying, height ${Math.round(P.z)}: Space up, C down, B land` : '', P.mount && P.mount.hp < HORSE_HP ? `Horse ${Math.ceil(P.mount.hp)}/${HORSE_HP}` : '', cl ? (cl < 0 ? 'In combat (foe near)' : `In combat ${Math.ceil(cl)}s`) : '', P.quest ? questLine() : '', P.buff ? `${P.buff.kind[0].toUpperCase() + P.buff.kind.slice(1)} ${Math.ceil(P.buff.t)}s` : '', P.shield > 0 ? `Ward ${P.shield}` : ''].filter(Boolean).join('  ·  ');
+    const cl = combatLeft(), ql = [P.fly ? `Flying, height ${Math.round(P.z)}: Space up, C down, B land` : '', P.mount && P.mount.hp < HORSE_HP ? `Horse ${Math.ceil(P.mount.hp)}/${HORSE_HP}` : '', cl ? (cl < 0 ? 'In combat (foe near)' : `In combat ${Math.ceil(cl)}s`) : '', P.quest ? questLine() : '', ...Object.entries(P.buffs).map(([k, t]) => `${k[0].toUpperCase() + k.slice(1)} ${Math.ceil(t)}s`), P.shield > 0 ? `Ward ${P.shield}` : ''].filter(Boolean).join('  ·  ');
     if (READER.open) { // the book says whether the mic can hear you, so you need not look behind it
       const st = !Voice.supported ? ['off', 'No microphone in this browser: type the words below'] : Voice.held ? ['on', 'Listening... say the words, then let go of V']
         : Voice.active ? ['', 'Mic ready: hold V and read aloud'] : Voice.lastErr ? ['off', `Mic unavailable (${Voice.lastErr}): type the words below`] : ['', 'Hold V to turn on the mic and read aloud'];
@@ -3297,7 +3310,7 @@ const Voice = {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 4, seed: World.seed, known: gs ? gs.known : [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
         x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // never save inside a house
-        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: gs ? gs.items : P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: gs ? gs.coins : P.coins, gear: gs ? gs.gear : P.gear, dragon: P.dragon, books: P.books, time: G.time, broom: gs ? gs.broom : P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
+        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: gs ? gs.items : P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: gs ? gs.coins : P.coins, gear: gs ? gs.gear : P.gear, dragon: P.dragon, books: P.books, time: G.time, broom: gs ? gs.broom : P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
         foes: G.enemies.filter((e) => !e.dead && !e.boss && !e.extra && !e.sunBurn && Math.hypot(e.x - P.x, e.y - P.y) < 40 * TS)
           .map((e) => ({ type: e.type, x: e.x, y: e.y, lvl: e.lvl, hp: e.hp, maxHp: e.maxHp, elite: e.elite || null, scale: e.scale, dmg: e.dmg, spd: e.spd, xp: e.xp, tier: e.tier })), points: P.points, stats: P.stats,
       }));
@@ -3313,7 +3326,7 @@ const Voice = {
       syncSpellWords();
       applyStats(); P.hp = Math.max(1, Math.min(P.maxHp, d.hp || P.maxHp)); P.mana = P.maxMana;
       World.applyMods(d.mods || {});
-      P.buff = d.buff || null;
+      P.buffs = d.buffs || (d.buff ? { [d.buff.kind]: d.buff.t } : {}); // older saves held one effect
       if (d.ex) World.importExplored(d.ex);
       P.quest = d.quest || null; P.questsDone = d.qd || 0; P.loot = new Set(d.loot || []);
       P.x = d.x; P.y = d.y;
