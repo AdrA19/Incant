@@ -782,16 +782,30 @@ const World = {
       const kindR = this.realmAt(x, y).type.kind, lean = { Heartlands: 0.35, Bloomvale: 0.3, Wildwood: 0.1, Sunscorch: 0.05 }[kindR] ?? -0.15;
       const sz = r() + lean, R = sz < 0.35 ? 10 : sz < 0.85 ? 14 : 19; // hamlet, village or town; gentle regions grow bigger ones
       circle(x, y, R);
-      road(x - R - 2, y, x + R + 2, y); road(x, y - R + 2, x, y + R - 2);
+      // a random street plan per village: a crossroads, one long street (east-west or north-south), or a T
+      const plan = ['cross', 'ew', 'ns', 'teeN', 'teeS', 'teeW', 'teeE'][(r() * 7) | 0];
+      const arms = { cross: 'ENWS', ew: 'EW', ns: 'NS', teeN: 'EWN', teeS: 'EWS', teeW: 'NSW', teeE: 'NSE' }[plan].split('').map((d) => ({ E: [1, 0], W: [-1, 0], N: [0, -1], S: [0, 1] })[d]);
+      for (const [ax, ay] of arms) road(x, y, x + ax * (R + 2), y + ay * (R + 2));
       for (let yy = y - R; yy <= y + R; yy++) for (let xx = x - R; xx <= x + R; xx++)
         if ((xx - x) ** 2 + (yy - y) ** 2 < (R - 2) ** 2 && hash2(xx, yy, s + 408) < 0.08 && get(xx, yy) === T.GRASS) S(xx, yy, T.FLOWER);
       circle(x, y, 3.2, T.DIRT);
       S(x + 2, y + 2, T.WAYSTONE); // fast-travel stone on the square
-      // every door opens onto a main road: both sides of the east-west road, then (bigger villages) both sides of the north-south one
-      const keep = R === 10 ? 0.65 : R === 14 ? 0.75 : 0.85, first = c.houses.length, slots = [[-8, -6, 's'], [4, -6, 's'], [-8, 4, 'n'], [4, 4, 'n']];
-      if (R >= 14) slots.push([-6, -12, 'e'], [4, -12, 'w'], [-6, 9, 'e'], [4, 9, 'w']);
-      if (R >= 19) slots.push([-15, -6, 's'], [11, -6, 's'], [-15, 4, 'n'], [11, 4, 'n']);
-      for (const [dx, dy, dir] of slots) if (r() < keep) house(x + dx, y + dy, c.houses, dir);
+      // houses line both sides of every street at random spacing and setback, each door facing the street down its own path
+      const maxH = R === 10 ? 4 : R === 14 ? 7 : 14, keep = 0.9, first = c.houses.length, rects = [];
+      const fits = (x0, y0, x1, y1) => { // inside the green, off the square, off every street and path, a tile clear of other houses
+        for (const [qx, qy] of [[x0, y0], [x1, y0], [x0, y1], [x1, y1]]) if (Math.hypot(qx + 0.5 - x, qy + 0.5 - y) > R + 1) return false;
+        if (x1 >= x - 3 && x0 <= x + 3 && y1 >= y - 3 && y0 <= y + 3) return false; // the square and its waystone
+        for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) { const t = get(xx, yy); if (t === T.DIRT || t === T.BRIDGE || t === T.WAYSTONE) return false; }
+        return !rects.some(([a0, b0, a1, b1]) => x0 <= a1 + 1 && a0 <= x1 + 1 && y0 <= b1 + 1 && b0 <= y1 + 1);
+      };
+      for (let pass = 0; pass < 2 && (pass === 0 || c.houses.length === first); pass++) for (const [ax, ay] of arms) for (const side of [-1, 1]) { // a second pass, keeping every spot, if nothing got built
+        for (let t = 3 + ((r() * 3) | 0); t < R && c.houses.length - first < maxH; t += 6 + ((r() * 2) | 0)) {
+          const path = 1 + ((r() * 3) | 0); let hx, hy, w, d, dir;
+          if (ax) { hx = x + (ax > 0 ? t : -t - 4); hy = side < 0 ? y - 4 - path : y + 2 + path; w = 4; d = 3; dir = side < 0 ? 's' : 'n'; } // along an east-west street
+          else { hy = y + (ay > 0 ? t : -t - 4); hx = side < 0 ? x - 4 - path : x + 2 + path; w = 3; d = 4; dir = side < 0 ? 'e' : 'w'; } // along a north-south street
+          if ((pass || r() < keep) && fits(hx, hy, hx + w, hy + d)) { house(hx, hy, c.houses, dir, path); rects.push([hx, hy, hx + w, hy + d]); }
+        }
+      }
       for (const h of c.houses.slice(first)) h.style = kindR; // houses are built in their region's style
       c.sites.push({ kind, id: k, x, y, r: R });
     } else if (kind === 'dungeon') {
@@ -2976,11 +2990,11 @@ const Voice = {
     ctx.globalAlpha = 1;
     if (G.started && !G.paused) {
       const sp = nearestSpot(), door = P.inside ? null : nearestDoor();
-      if (sp) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 1.1); if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
-      if (door && !nearestNpc()) { const s = pr((door.x + 2.5) * TS, (door.y + 4.1) * TS, 1.7); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
+      if (sp) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 0.5); if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
+      if (door && !nearestNpc()) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
       const n = P.inside ? null : nearestNpc(), h = P.mount || P.inside ? null : nearestHorse();
-      if (n) { const s = pr(n.x, n.y, 1.5); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (potions)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
-      if (h) { const s = pr(h.x, h.y, 1.8); if (s.vis) drawText('[R] Ride', s.x, s.y, '#ffe9a8'); }
+      if (n) { const s = pr(n.x, n.y, 1.15); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (potions)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
+      if (h) { const s = pr(h.x, h.y, 1.2); if (s.vis) drawText('[R] Ride', s.x, s.y, '#ffe9a8'); }
     }
     if (G.started) {
       ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.45;
@@ -9689,7 +9703,7 @@ addEventListener('mousemove', (e) => {
   pitch += e.movementY * 0.0028 * CFG.sens * (CFG.invertY ? -1 : 1);
 });
 addEventListener('wheel', (e) => {
-  if (!G.started) return;
+  if (!G.started || G.paused) return; // menus open (inventory, book, shop, map): the wheel scrolls them, not the camera
   const f = e.deltaY > 0 ? 1.12 : 0.89;
   if (mode === 'top') topDist = clamp(topDist * f, 7, 24);
   else if (!fps) dist = clamp(dist * f, 2.5, 14);
