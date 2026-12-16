@@ -1343,7 +1343,7 @@ const Voice = {
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (ptt && i < this.pressFinal) continue; // finished before V went down
           const res = e.results[i];
-          if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /purple\s+elephant\s+thunder/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onSecret) this.onSecret(); continue; } // testing code: toggles god mode
+          if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /silver\W+ravens\W+guard\W+the\W+hollow\W+moon\W+at\W+midnight/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onSecret) this.onSecret(); continue; } // testing code: toggles god mode
           // the top guess often mangles an invented word that a lower-ranked guess got right
           let text = res[0].transcript, found = matchPhrase(text, ptt);
           for (let a = 1; a < res.length && !found.length; a++) { const m = matchPhrase(res[a].transcript, ptt); if (m.length) { text = res[a].transcript; found = m; } }
@@ -2396,7 +2396,7 @@ const Voice = {
     if (!P.inside && (P.fly || P.flyDown)) { if (P.fly) { const free = (x, y) => World.height(Math.floor(x / TS), Math.floor(y / TS)) < P.z; if (free(P.x + dx, P.y)) P.x += dx; if (free(P.x, P.y + dy)) P.y += dy; } return; } // on the broom only things taller than you block; landing holds still
     if (!P.inside) {
       const lock = dungeonLock(), ox = P.x, oy = P.y;
-      moveEnt(P, dx, dy, P.mount ? PHW + 0.5 : PHW, false, P.mount ? 1 : 2); // on foot you can go into any water; a horse wades the shallows but won't swim
+      moveEnt(P, dx, dy, P.mount ? PHW + 0.5 : PHW, false, 2); // into any water, on foot or on horseback
       if (lock && World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) !== 1) { // sealed in until the guardian falls
         P.x = ox; P.y = oy;
         if (G.time > (G.lockToastT || 0)) { G.lockToastT = G.time + 4; toast(`The way out is sealed until ${lock.boss.name} falls.`, 3000); }
@@ -2675,7 +2675,7 @@ const Voice = {
     // walking 74 px/s, galloping 170; a dodge (Shift) is a short burst that ignores steering
     const wt = P.inside || P.fly || P.flyDown || P.z > 0.2 ? 0 : World.get(Math.floor(P.x / TS), Math.floor(P.y / TS));
     P.wade = wt === T.WATER ? 1 : wt === T.DEEP ? 2 : 0; // 1 wading, 2 swimming in deep water
-    if (P.wade === 2 && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
+    if (P.wade === 2 && !P.mount && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
     const speed = (P.wade === 2 ? 0.45 : P.wade ? 0.6 : 1) * (P.fly ? 260 : P.mount ? 170 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     const acc = P.fly ? 1.6 : P.mount ? 3 : 9, ak = 1 - Math.exp(-acc * dt); // momentum: walking starts and stops quickly, the horse builds up speed, the broom drifts
     P.mvx = (P.mvx || 0) + (mx * speed - (P.mvx || 0)) * ak; P.mvy = (P.mvy || 0) + (my * speed - (P.mvy || 0)) * ak;
@@ -2695,9 +2695,9 @@ const Voice = {
     P.mana = Math.min(P.maxMana, P.mana + (2 + 0.25 * P.level) * (buffOn('arcana') ? 2.5 : 1) * dt);
     if (buffOn('vigor')) P.hp = Math.min(P.maxHp, P.hp + 0.8 * dt);
     if (G.god) { P.hp = P.maxHp; P.mana = P.maxMana; P.stamina = 100; }
-    P.breath = P.wade === 2 ? Math.max(0, P.breath - 12 * dt) : Math.min(100, P.breath + 40 * dt); // about 8 s of air in deep water
+    P.breath = P.wade === 2 && !P.mount ? Math.max(0, P.breath - 12 * dt) : Math.min(100, P.breath + 40 * dt); // about 8 s of air in deep water
     if (P.mount && (P.mount.hp ?? HORSE_HP) < HORSE_HP) P.mount.hp = Math.min(HORSE_HP, P.mount.hp + 0.4 * dt); // the horse recovers slowly
-    if (P.wade === 2 && !P.breath) hurtPlayer(Math.max(1, Math.ceil(P.maxHp * 0.15)), P.x, P.y); // drowning: a hit every second (the hurt timer) until you reach the shallows
+    if (P.wade === 2 && !P.mount && !P.breath) hurtPlayer(Math.max(1, Math.ceil(P.maxHp * 0.15)), P.x, P.y); // drowning: a hit every second (the hurt timer) until you reach the shallows
     if (P.buff) { P.buff.t -= dt; if (P.buff.t <= 0) { toast('The blessing fades.'); P.buff = null; } }
     if (P.shieldT > 0) { P.shieldT -= dt; if (P.shieldT <= 0) P.shield = 0; }
     P.glow = Math.max(0, P.glow - dt);
@@ -3362,7 +3362,7 @@ const Voice = {
       e.preventDefault();
       const text = typeIn.value, found = matchPhrase(text);
       closeType();
-      if (/purple\s+elephant\s+thunder/i.test(text)) { Voice.onSecret(); return; } // testing code: god mode
+      if (/silver\W+ravens\W+guard\W+the\W+hollow\W+moon\W+at\W+midnight/i.test(text)) { Voice.onSecret(); return; } // testing code: god mode
       if (!found.length && text.trim()) { toast('Nothing happens...'); SFX.fizzle(); }
       found.forEach((m) => cast(m.id));
     } else if (e.key === 'Escape') closeType();
