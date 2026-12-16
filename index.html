@@ -3460,10 +3460,7 @@ const Voice = {
     mctx.putImageData(mmImg, 0, 0);
   }
   function buildHelp() {
-    $('helpspells').innerHTML = ORDER.filter((id) => P.known.has(id)).map((id) => {
-      const sp = SPELLS[id];
-      return `<p class="spell-line" style="--c:${sp.col}">${sp.name.toUpperCase()} <i>(${sp.say})</i> ${spellCost(id)} MP: <span style="color:#e0d4ff">${sp.desc}</span></p>`;
-    }).join('') + `<p style="color:#8ac0ff">${nextHint()}</p>`;
+    $('helpspells').innerHTML = `<p style="color:#8ac0ff">${nextHint()}</p>`; // the pause menu shows only the next hint; spells live in the spellbook (Tab)
   }
   function toggleHelp() {
     const el = $('help'), show = el.classList.contains('hide');
