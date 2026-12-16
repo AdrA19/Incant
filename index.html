@@ -497,7 +497,7 @@ const World = {
     if (e < 0.32) return T.DEEP;
     if (e < 0.44) return T.WATER;
     if (e < 0.48) return b === 'ashland' ? T.ASH : T.SAND;
-    if (e > (realm.type.rocky ? 0.74 : 0.86)) return T.ROCK;
+    if (e > (realm.type.rocky ? 0.74 : 0.86) && r < (realm.type.rocky ? 0.35 : 0.2)) return T.ROCK; // high ground: scattered crags with room to climb between them
     switch (b) { // TREE tiles are drawn per biome: cactus in deserts, giant mushrooms, dead trees in ashlands
       case 'tundra': return m > 0.42 && r < 0.68 * d ? T.PINE : r < 0.06 ? T.PINE : T.SNOW;
       case 'taiga': return m > 0.4 && r < 0.8 * d ? T.PINE : r < 0.08 ? T.PINE : T.GRASS;
@@ -715,7 +715,7 @@ const World = {
   stamper(map) {
     const get = (x, y) => { const k = tkey(x, y); return map.has(k) ? map.get(k) : this.baseTile(x, y); };
     const S = (x, y, v) => map.set(tkey(x, y), v);
-    const ground = (x, y) => (this.snowy(x, y) ? T.SNOW : T.GRASS);
+    const ground = (x, y) => { const b = this.biome(x, y); return b === 'desert' || b === 'mesa' ? T.SAND : b === 'ashland' ? T.ASH : this.snowy(x, y) ? T.SNOW : T.GRASS; }; // clearings match the land: sand in deserts, ash in ashlands
     const circle = (cx, cy, rad, v) => {
       for (let y = Math.floor(cy - rad); y <= cy + rad; y++) for (let x = Math.floor(cx - rad); x <= cx + rad; x++)
         if ((x - cx) ** 2 + (y - cy) ** 2 <= rad * rad) S(x, y, v === undefined ? ground(x, y) : v);
@@ -3040,6 +3040,7 @@ const Voice = {
       e.restT = (e.restT == null ? Math.random() * 3 : e.restT) - dt; // run 2-4 s, then slow right down for ~1 s
       if (!e.boss && e.restT < 0) { vx *= 0.15; vy *= 0.15; if (e.restT < -0.6 - Math.random() * 0.6) e.restT = 2 + Math.random() * 2; }
       if (e.charge > 0) { e.charge -= dt; vx = e.cvx; vy = e.cvy; }
+      if (vx || vy) e.hd = Math.atan2(vx, vy); // heading, for the view
       const ox = e.x, oy = e.y, outside = !e.sky && World.regionAt(Math.floor(ox / TS), Math.floor(oy / TS)) !== 2;
       if (e.skyIsl) skyMove(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, e.skyIsl); else moveEnt(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, PHW * Math.min(e.scale, 1.5), /* player-sized body against the world: foes slip between trees like you do */ e.type === 'wisp' || e.type === 'bat' || e.type === 'dragon'); // big bosses still fit between pillars
       if (outside && World.regionAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) === 2) { e.x = ox; e.y = oy; e.kbx = e.kby = 0; e.charge = 0; } // villages are safe ground: monsters stop at the edge
@@ -9707,7 +9708,7 @@ const clouds = Array.from({ length: 64 }, (_, i) => {
 });
 let lairObj = null;
 // ---------- castles: roofs over the ground castles' towers and keep; whole cloud islands with castles in the sky ----------
-const castleObjs = new Map(), skyRoof = std({ color: '#3a4a8a', roughness: 0.7 }), skyCloud = std({ color: '#f4f6fa', roughness: 1 }), skyGrass = std({ color: '#7a9a6a', roughness: 0.95 });
+const castleObjs = new Map(), skyRoof = std({ color: '#3a4a8a', roughness: 0.7 }), skyCloud = std({ color: '#f4f6fa', emissive: '#7d8696', roughness: 1 }), skyGrass = std({ color: '#7a9a6a', roughness: 0.95 });
 function keepRoof(g, x, y, z, hx, hz) { const m = new THREE.Mesh(new THREE.ConeGeometry(1, 3, 4).rotateY(Math.PI / 4).scale(hx * 1.42, 1, hz * 1.42), skyRoof); m.position.set(x, y + 1.5, z); m.castShadow = true; g.add(m); } // a hipped roof over a long keep
 function towerRoof(g, x, y, z, r, h) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), skyRoof); m.position.set(x, y + h / 2, z); m.castShadow = true; g.add(m); }
 function buildGroundCastle(st) {
@@ -9722,9 +9723,10 @@ function buildSkyIsland(isl) {
   const g = new THREE.Group(), A = W.SKY_ALT, cx = isl.x + 0.5, cz = isl.y + 0.5;
   const top = new THREE.Mesh(new THREE.CylinderGeometry(12.6, 10.5, 1.4, 40), skyGrass); top.position.set(cx, A - 0.7, cz); top.receiveShadow = true; g.add(top);
   const yard = new THREE.Mesh(new THREE.BoxGeometry(13, 0.06, 13), M.stone); yard.position.set(cx, A + 0.03, cz); g.add(yard);
-  for (let i = 0; i < 16; i++) { // the cloud it rides on
-    const a = i * 2.4, r = (i % 4) * 3 + 2, b = new THREE.Mesh(new THREE.SphereGeometry(3 + (i % 3) * 1.4, 12, 8), skyCloud);
-    b.position.set(cx + Math.cos(a) * r, A - 2.2 - (i % 5) * 0.9, cz + Math.sin(a) * r); b.scale.y = 0.55; g.add(b);
+  const root = new THREE.Mesh(new THREE.ConeGeometry(10.5, 15, 14, 3).rotateX(Math.PI), M.rock); root.position.set(cx, A - 1.4 - 7.5, cz); root.castShadow = true; g.add(root); // the island's rocky root
+  for (let i = 0; i < 18; i++) { // the cloud it rides on: puffs round the rim and under the root
+    const a = i * 2.4, r = i < 14 ? 9 + (i % 4) * 1.5 : (i - 14) * 2, b = new THREE.Mesh(new THREE.SphereGeometry(2.6 + (i % 3) * 1.2, 12, 8), skyCloud);
+    b.position.set(cx + Math.cos(a) * r, A - (i < 14 ? 1.6 + (i % 5) * 1.1 : 8 + (i - 14) * 2.5), cz + Math.sin(a) * r); b.scale.y = 0.6; g.add(b);
   }
   const walls = [];
   for (let ly = -9; ly <= 9; ly++) for (let lx = -9; lx <= 9; lx++) if (W.skyTile(lx, ly) === 1) { const h = W.skyTileH(lx, ly); walls.push(new THREE.BoxGeometry(1.001, h, 1.001).translate(cx + lx, A + h / 2, cz + ly)); }
@@ -10242,7 +10244,7 @@ function syncWorldObjects(dt) {
   }, (e, o) => {
     const x = e.x / TS, z = e.y / TS, gy = e.sky ? W.SKY_ALT : groundY(x, z), k = e.scale || 1;
     o.g.scale.setScalar(k);
-    if (!(e.frozen > 0)) o.g.rotation.y = Math.atan2(P.x / TS - x, P.y / TS - z);
+    if (!(e.frozen > 0) && !(e.calm > 0)) o.g.rotation.y = e.thrall > 0 || e.morph > 0 || P.veil > 0 ? lerpAngle(o.g.rotation.y, e.hd ?? o.g.rotation.y, Math.min(1, dt * 8)) : Math.atan2(P.x / TS - x, P.y / TS - z); // hunting: eyes on you; bound, transfigured or you veiled: facing where it goes; asleep or frozen: still
     if (e.type === 'slime') {
       const hk = e.hop > 0 && !(e.frozen > 0) ? Math.sin((1 - e.hop / 0.35) * Math.PI) : 0, sq = e.hop > 0 ? 0.85 + hk * 0.35 : 0.8 + Math.sin(e.t * 5) * 0.03;
       o.g.position.set(x, gy + hk * 0.45, z);
