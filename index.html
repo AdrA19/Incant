@@ -1632,6 +1632,7 @@ const Voice = {
     return el === 'fire' && ['Rain', 'Thunderstorm', 'Snow', 'Blizzard'].includes(w) ? 0.8 : el === 'storm' && w === 'Thunderstorm' ? 1.3 : el === 'ice' && (w === 'Snow' || w === 'Blizzard') ? 1.25
       : el === 'earth' && (w === 'Sandstorm' || w === 'Dust') ? 1.2 : el === 'wind' && (w === 'Blizzard' || w === 'Sandstorm') ? 1.2 : 1;
   };
+  const combatLeft = () => G.enemies.some((e) => !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 8 * TS) ? -1 : Math.max(0, 6 - (G.time - (G.combatT || -99))); // -1: a foe is close; else seconds of combat left (0 = out of combat)
   const inPeace = () => P.inside || World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) === 2; // villages: no blades, no spells but healing
   const peaceFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Peaceful ground', '#bdb4a2'); };
   const buffOn = (k) => P.buff && P.buff.kind === k && P.buff.t > 0;
@@ -2916,7 +2917,7 @@ const Voice = {
   function travelTo(w) {
     const lock = dungeonLock();
     if (lock) { toast(`The way out is sealed until ${lock.boss.name} falls.`, 3000); return; }
-    if (G.time - (G.combatT || -99) < 6 || G.enemies.some((e) => !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 8 * TS)) { toast("You can't travel in the middle of a fight.", 2500); SFX.fizzle(); return; }
+    if (combatLeft()) { toast("You can't travel in the middle of a fight.", 2500); SFX.fizzle(); return; }
     if (P.mount) toggleRide();
     P.inside = null;
     P.x = (w.x + 0.5) * TS; P.y = (w.y + 5.5) * TS; P.z = P.vz = 0; // on the road just south of the square
@@ -3134,7 +3135,7 @@ const Voice = {
     $('stfill').style.width = P.stamina + '%'; $('sttxt').textContent = Math.floor(P.stamina);
     H.mpf.style.width = (P.mana / P.maxMana * 100) + '%'; H.mpt.textContent = `${Math.floor(P.mana)}/${P.maxMana}`;
     H.lv.textContent = 'Lv ' + P.level + (P.points ? ` +${P.points}` : ''); H.xpf.style.width = (P.xp / xpNeed(P.level) * 100) + '%';
-    const ql = [P.quest ? questLine() : '', P.buff ? `${P.buff.kind[0].toUpperCase() + P.buff.kind.slice(1)} ${Math.ceil(P.buff.t)}s` : '', P.shield > 0 ? `Ward ${P.shield}` : ''].filter(Boolean).join('  ·  ');
+    const cl = combatLeft(), ql = [cl ? (cl < 0 ? 'In combat (foe near)' : `In combat ${Math.ceil(cl)}s`) : '', P.quest ? questLine() : '', P.buff ? `${P.buff.kind[0].toUpperCase() + P.buff.kind.slice(1)} ${Math.ceil(P.buff.t)}s` : '', P.shield > 0 ? `Ward ${P.shield}` : ''].filter(Boolean).join('  ·  ');
     if (READER.open) { // the book says whether the mic can hear you, so you need not look behind it
       const st = !Voice.supported ? ['off', 'No microphone in this browser: type the words below'] : Voice.held ? ['on', 'Listening... say the words, then let go of V']
         : Voice.active ? ['', 'Mic ready: hold V and read aloud'] : Voice.lastErr ? ['off', `Mic unavailable (${Voice.lastErr}): type the words below`] : ['', 'Hold V to turn on the mic and read aloud'];
