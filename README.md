@@ -1,4 +1,4 @@
-# Incant
+# Incant - Opus 5.5
 
 A voice-cast fantasy adventure in your browser. Speak invented incantations to cast spells in an endless 3D world that is different every time you start.
 
