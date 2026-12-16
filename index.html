@@ -857,13 +857,18 @@ const World = {
       c.sites.push({ kind, id: k, x, y, r: 13 });
     } else if (kind === 'dungeon') {
       // dark walled dungeon: pillars off the centre cross (so the way to the chest stays open), a random spell gate on one side
-      const w = 7 + Math.floor(r() * 4), h = 6 + Math.floor(r() * 3);
+      const w = 11 + Math.floor(r() * 5), h = 9 + Math.floor(r() * 4); // big halls (up to 31x25), still inside the cell's 20-tile margin
       rect(x - w - 3, y - h - 3, x + w + 3, y + h + 3);
       rect(x - w, y - h, x + w, y + h, T.WALL);
       rect(x - w + 1, y - h + 1, x + w - 1, y + h - 1, T.STONE);
-      for (let i = 0; i < 8; i++) {
+      const off = (px, py) => Math.abs(px - x) > 1 && Math.abs(py - y) > 1; // the centre cross stays open, so every gate leads to the chest
+      for (let i = 0; i < Math.round(w * h / 7); i++) {
         const px = x - w + 2 + Math.floor(r() * (2 * w - 3)), py = y - h + 2 + Math.floor(r() * (2 * h - 3));
-        if (Math.abs(px - x) > 1 && Math.abs(py - y) > 1) S(px, py, T.WALL);
+        if (off(px, py)) S(px, py, T.WALL);
+      }
+      for (let i = 0; i < 4 + Math.floor(r() * 3); i++) { // short inner walls make side chambers
+        const len = 3 + Math.floor(r() * 3), vert = r() < 0.5, px = x - w + 2 + Math.floor(r() * (2 * w - 3)), py = y - h + 2 + Math.floor(r() * (2 * h - 3));
+        for (let k = 0; k < len; k++) { const qx = px + (vert ? 0 : k), qy = py + (vert ? k : 0); if (qx < x + w - 1 && qy < y + h - 1 && off(qx, qy)) S(qx, qy, T.WALL); }
       }
       const [ex, ey] = [[x, y + h], [x, y - h], [x + w, y], [x - w, y]][Math.floor(r() * 4)];
       S(ex, ey, [T.STONE, T.VEIL, T.SEAL, T.BOULDER, T.BRAMBLE][Math.floor(r() * 5)]);
@@ -2047,7 +2052,7 @@ const Voice = {
       }
       if (dayK() > 0.5) return; // by day nothing but slimes and wolves walks, even in dungeons
       const inRuins = G.enemies.filter((e) => World.regionAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) === 1).length;
-      if (inRuins < 4) for (let k = 0; k < 10; k++) {
+      if (inRuins < 6) for (let k = 0; k < 10; k++) {
         const R = World.darkRectAt(ptx, pty), tx = R.x0 + 1 + (Math.random() * (R.x1 - R.x0 - 1) | 0), ty = R.y0 + 1 + (Math.random() * (R.y1 - R.y0 - 1) | 0);
         if (World.get(tx, ty) === T.STONE && Math.hypot(tx - ptx, ty - pty) > 4) { spawnEnemy('wisp', tx * TS + 8, ty * TS + 12, 40); return; }
       }
