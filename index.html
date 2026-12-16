@@ -269,7 +269,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
       <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
-      <p>1: wand (spells) &middot; 2: sword &middot; 3-6: hold a potion &middot; 7: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; B: broomstick &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
+      <p>1: wand (spells) &middot; 2: sword &middot; 3-6: hold a potion &middot; 7: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; B: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
     </details>
     <p id="voicenote" class="hint"></p>
   </div>
@@ -483,7 +483,7 @@ const World = {
   baseTile(x, y) {
     const s = this.seed, tr = this.tr();
     const e = fbm(x / tr.hills, y / tr.hills, s) * 0.6 + fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - 0.12 - tr.sea; // local hills + continents/oceans
-    const m = fbm(x / 13, y / 13, s + 99), r = hash2(x, y, s + 7), d = tr.dense, realm = this.realmAt(x, y), b = this.biome(x, y, realm);
+    const m = fbm(x / 13, y / 13, s + 99), r = hash2(x, y, s + 7), d = tr.dense * 0.8, realm = this.realmAt(x, y), b = this.biome(x, y, realm);
     if (e < 0.32) return T.DEEP;
     if (e < 0.44) return T.WATER;
     if (e < 0.48) return b === 'ashland' ? T.ASH : T.SAND;
@@ -570,25 +570,25 @@ const World = {
   prop(x, y) {
     const t = this.get(x, y), r = hash2(x, y, 501), r2 = hash2(x, y, 502), r3 = hash2(x, y, 503);
     // trees sit anywhere in their tile (no grid look) and run a little taller
-    if (t === T.TREE) return { t, cx: x + 0.5 + (r - 0.5) * 0.76, cy: y + 0.5 + (r2 - 0.5) * 0.76, sc: 0.85 + r3 * 0.4, hs: (1.5 + hash2(x, y, 504) * 0.7) * 1.7 };
-    if (t === T.PINE) return { t, cx: x + 0.5 + (r - 0.5) * 0.7, cy: y + 0.5 + (r2 - 0.5) * 0.7, sc: 0.9 + r3 * 0.35, hs: (1.3 + hash2(x, y, 504) * 0.55) * 1.7 };
+    if (t === T.TREE) return { t, cx: x + 0.5 + (r - 0.5) * 0.76, cy: y + 0.5 + (r2 - 0.5) * 0.76, sc: 0.85 + r3 * 0.4, hs: (1.5 + hash2(x, y, 504) * 0.7) * 1.7, tw: 0.8 + hash2(x, y, 505) * 0.7 };
+    if (t === T.PINE) return { t, cx: x + 0.5 + (r - 0.5) * 0.7, cy: y + 0.5 + (r2 - 0.5) * 0.7, sc: 0.9 + r3 * 0.35, hs: (1.3 + hash2(x, y, 504) * 0.55) * 1.7, tw: 0.8 + hash2(x, y, 505) * 0.6 };
     if (t === T.ROCK) return { t, cx: x + 0.5 + (r - 0.5) * 0.2, cy: y + 0.5 + (r2 - 0.5) * 0.2, sc: 1 };
     if (t === T.BOULDER) return { t, cx: x + 0.5, cy: y + 0.5, sc: 1 };
     return null;
   },
   // horizontal radius of a round prop at height h above the ground (0 = nothing there)
   propRadius(p, h, x, y) {
-    if (p.t === T.TREE) return h < 0.75 * p.sc * p.hs ? 0.13 * p.sc : h < 2.4 * p.sc * p.hs ? 1.0 * p.sc : 0; // trunk, then canopy
+    if (p.t === T.TREE) return h < 0.75 * p.sc * p.hs ? 0.13 * p.sc * p.tw : h < 2.4 * p.sc * p.hs ? 1.0 * p.sc : 0; // trunk, then canopy
     if (p.t === T.PINE) {
       const b = 0.38 * p.sc * p.hs, top = 2.75 * p.sc * p.hs;
-      return h < b ? 0.09 * p.sc : h < top ? 1.0 * p.sc * (1 - (h - b) / (top - b)) : 0;
+      return h < b ? 0.09 * p.sc * p.tw : h < top ? 1.0 * p.sc * (1 - (h - b) / (top - b)) : 0;
     }
     if (p.t === T.ROCK) { const H = this.height(x, y); return h < H ? 0.6 * Math.sqrt(1 - (h / H) ** 2) : 0; }
     const k = (h - 0.35) / 0.6; // boulder
     return Math.abs(k) < 1 ? 0.6 * Math.sqrt(1 - k * k) : 0;
   },
   // what blocks a walker: the widest part of the prop below head height
-  walkR(p, x, y) { const r = Math.max(this.propRadius(p, 0.05, x, y), this.propRadius(p, 0.3, x, y)); return p.t === T.TREE ? Math.max(r, 0.21 * p.sc) : p.t === T.PINE ? Math.max(r, 0.17 * p.sc) : r; }, // trees a little wider than their trunks: woods slow you, but you can still slip through // low pine branches no longer block walking
+  walkR(p, x, y) { const r = Math.max(this.propRadius(p, 0.05, x, y), this.propRadius(p, 0.3, x, y)); return p.t === T.TREE ? Math.max(r, 0.19 * p.sc * p.tw) : p.t === T.PINE ? Math.max(r, 0.15 * p.sc * p.tw) : r; }, // trees a little wider than their trunks: woods slow you, but you can still slip through // low pine branches no longer block walking
   // small round solids that are not tiles: lantern posts
   posts() {
     const list = this.lanterns.map(([x, y]) => ({ cx: x + 0.5, cy: y + 0.5, r: 0.12 }));
@@ -698,7 +698,13 @@ const World = {
         x += dx; y += dy;
       }
     };
-    const house = (x, y, list) => { list.push({ x, y }); rect(x, y, x + 4, y + 2, T.ROOF); rect(x, y + 3, x + 4, y + 3, T.HWALL); S(x + 2, y + 3, T.DOOR); };
+    const house = (x, y, list, dir = 's') => { // dir = the side the door faces; s/n houses are 5x4 tiles, e/w ones 4x5
+      list.push({ x, y, dir });
+      if (dir === 's') { rect(x, y, x + 4, y + 2, T.ROOF); rect(x, y + 3, x + 4, y + 3, T.HWALL); S(x + 2, y + 3, T.DOOR); }
+      else if (dir === 'n') { rect(x, y + 1, x + 4, y + 3, T.ROOF); rect(x, y, x + 4, y, T.HWALL); S(x + 2, y, T.DOOR); }
+      else if (dir === 'e') { rect(x, y, x + 2, y + 4, T.ROOF); rect(x + 3, y, x + 3, y + 4, T.HWALL); S(x + 3, y + 2, T.DOOR); }
+      else { rect(x + 1, y, x + 3, y + 4, T.ROOF); rect(x, y, x, y + 4, T.HWALL); S(x, y + 2, T.DOOR); }
+    };
     return { get, S, ground, circle, ring, rect, road, house };
   },
 
@@ -743,13 +749,11 @@ const World = {
         if ((xx - x) ** 2 + (yy - y) ** 2 < (R - 2) ** 2 && hash2(xx, yy, s + 408) < 0.08 && get(xx, yy) === T.GRASS) S(xx, yy, T.FLOWER);
       circle(x, y, 3.2, T.DIRT);
       S(x + 2, y + 2, T.WAYSTONE); // fast-travel stone on the square
-      // doors face south, so every row of houses stands just north of a street: the main road, plus lanes in bigger villages
-      const keep = R === 10 ? 0.65 : R === 14 ? 0.75 : 0.85, first = c.houses.length;
-      for (const st of R === 10 ? [0, 7] : R === 14 ? [0, 7, -7] : [0, 7, -7, 14]) {
-        const wide = R === 19 && st !== 14;
-        if (st) road(x - (wide ? 13 : 7), y + st, x + (wide ? 13 : 7), y + st);
-        for (const dx of wide ? [-8, 4, -14, 10] : [-8, 4]) if (r() < keep) house(x + dx, y + st - 4, c.houses);
-      }
+      // every door opens onto a main road: both sides of the east-west road, then (bigger villages) both sides of the north-south one
+      const keep = R === 10 ? 0.65 : R === 14 ? 0.75 : 0.85, first = c.houses.length, slots = [[-8, -4, 's'], [4, -4, 's'], [-8, 2, 'n'], [4, 2, 'n']];
+      if (R >= 14) slots.push([-4, -10, 'e'], [2, -10, 'w'], [-4, 7, 'e'], [2, 7, 'w']);
+      if (R >= 19) slots.push([-14, -4, 's'], [10, -4, 's'], [-14, 2, 'n'], [10, 2, 'n'], [-4, -16, 'e'], [2, -16, 'w'], [-4, 13, 'e'], [2, 13, 'w']);
+      for (const [dx, dy, dir] of slots) if (r() < keep) house(x + dx, y + dy, c.houses, dir);
       for (const h of c.houses.slice(first)) h.style = kindR; // houses are built in their region's style
       c.sites.push({ kind, id: k, x, y, r: R });
     } else if (kind === 'dungeon') {
@@ -809,6 +813,10 @@ const World = {
     const st = this.siteAt(x, y);
     return st && st.rect ? st.rect : null;
   },
+  // house-local tiles (5 wide, 4 deep, door at the bottom middle) <-> world tiles, for a house whose door faces h.dir
+  houseToWorld(h, lx, ly) { const d = h.dir; return d === 'n' ? [h.x + 5 - lx, h.y + 4 - ly] : d === 'e' ? [h.x + ly, h.y + 5 - lx] : d === 'w' ? [h.x + 4 - ly, h.y + lx] : [h.x + lx, h.y + ly]; },
+  houseToLocal(h, wx, wy) { const d = h.dir, x = wx - h.x, y = wy - h.y; return d === 'n' ? [5 - x, 4 - y] : d === 'e' ? [5 - y, x] : d === 'w' ? [y, 4 - x] : [x, y]; },
+  houseAngle(h) { return { n: Math.PI, e: Math.PI / 2, w: -Math.PI / 2 }[h.dir] || 0; }, // the 3D house's turn
   housesNear(x, y, r) {
     const C = this.CELL, near = (h) => Math.hypot(h.x + 2.5 - x, h.y + 2 - y) < r, out = this.houses.filter(near);
     for (let gy = Math.floor((y - r) / C); gy <= Math.floor((y + r) / C); gy++) for (let gx = Math.floor((x - r) / C); gx <= Math.floor((x + r) / C); gx++)
@@ -834,8 +842,7 @@ const World = {
       if ((x - 64) ** 2 + (y - 64) ** 2 < 110 && hash2(x, y, seed + 5) < 0.1 && get(x, y) === T.GRASS) S(x, y, T.FLOWER);
     circle(64, 64, 3.2, T.DIRT);
     this.houses = [];
-    road(57, 72, 71, 72); // back lane for the southern houses
-    for (const [x, y] of [[56, 60], [68, 60], [56, 68], [68, 68]]) house(x, y, this.houses); // doors face south, onto the main road or the lane
+    for (const [x, y, dir] of [[56, 60, 's'], [68, 60, 's'], [56, 66, 'n'], [68, 66, 'n']]) house(x, y, this.houses, dir); // all four face the main road
     S(66, 66, T.WAYSTONE); // the first spell now comes from your first slime, not a tome
   },
 
@@ -1329,6 +1336,7 @@ const Voice = {
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (ptt && i < this.pressFinal) continue; // finished before V went down
           const res = e.results[i];
+          if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /purple\s+elephant\s+thunder/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onSecret) this.onSecret(); continue; } // testing code: toggles god mode
           // the top guess often mangles an invented word that a lower-ranked guess got right
           let text = res[0].transcript, found = matchPhrase(text, ptt);
           for (let a = 1; a < res.length && !found.length; a++) { const m = matchPhrase(res[a].transcript, ptt); if (m.length) { text = res[a].transcript; found = m; } }
@@ -1692,7 +1700,7 @@ const Voice = {
     if (inPeace() && sp.shape !== 'mend' && sp.shape !== 'regen') { P.cd[id] = G.time + 0.5; peaceFizzle(); return; }
     const cost = spellCost(id);
     if (P.mana < cost) { toast('Not enough mana...'); SFX.fizzle(); return; }
-    P.mana -= cost; P.cd[id] = G.time + sp.cd * WANDS[P.gear.wand].cd;
+    P.mana -= cost; P.cd[id] = G.time + (G.god ? 0.15 : sp.cd * WANDS[P.gear.wand].cd);
     const before = masteryLvl(id);
     P.casts[id] = (P.casts[id] || 0) + 1;
     const lv = masteryLvl(id);
@@ -1916,7 +1924,7 @@ const Voice = {
     lvl = lvl || monsterLevel(World.realmAt(Math.floor(x / TS), Math.floor(y / TS)).lvl);
     const f = 1 + (lvl - 1) * 0.6, tier = lvl <= 2 ? 0 : lvl <= 4 ? 1 : 2, K = KIND[type];
     const e = {
-      type, x, y, hp: K.hp * f, tier, dmg: Math.round(1 + (f - 1) * 0.8) + K.dmg, spd: K.spd, xp: Math.round(K.xp * f), scale: 1,
+      type, x, y, hp: K.hp * f, tier, dmg: Math.round(1 + (f - 1) * 0.8) + K.dmg, spd: K.spd * 0.75, xp: Math.round(K.xp * f), scale: 1,
       t: Math.random() * 6, seed: Math.random() * 6, slow: 0, flash: 0, kbx: 0, kby: 0, hop: 0, hopT: Math.random(), hvx: 0, hvy: 0, dead: false, burn: 0, poison: 0, dotT: 0,
     };
     if (Math.random() < Math.min(0.45, 0.05 + 0.04 * lvl)) { // elites grow common where the danger is high
@@ -1986,7 +1994,7 @@ const Voice = {
   function spawnBoss(type, x, y, lvl, key) {
     spawnEnemy(type, x, y, 0, lvl);
     const e = G.enemies[G.enemies.length - 1], r = Math.random(), K = KIND[type];
-    Object.assign(e, { elite: null, scale: type === 'dragon' ? 1 : type === 'brute' ? 1.7 : 2.2, lvl, spd: K.spd * 0.85, dmg: 1 + Math.floor(lvl / 3) + K.dmg, xp: Math.round(K.xp * (1 + (lvl - 1) * 0.6) * 5) });
+    Object.assign(e, { elite: null, scale: type === 'dragon' ? 1 : type === 'brute' ? 1.7 : 2.2, lvl, spd: K.spd * 0.85 * 0.75, dmg: 1 + Math.floor(lvl / 3) + K.dmg, xp: Math.round(K.xp * (1 + (lvl - 1) * 0.6) * 5) });
     e.hp = e.maxHp = (25 + 12 * lvl) * (type === 'dragon' ? 2.5 : type === 'brute' ? 1.3 : type === 'wisp' ? 0.8 : 1); // a fight of roughly half a minute
     e.boss = { name: personName(r) + ' ' + BOSS_TITLES[type][((r * 97) % 1 * 4) | 0], key, t: 2.5, phase: 1 };
     banner(e.boss.name, `Level ${lvl} ${SPECIES[type].toLowerCase()} boss`);
@@ -2074,7 +2082,7 @@ const Voice = {
     }
   }
   function hurtPlayer(dmg, fx, fy) {
-    if (inPeace()) return; // nothing harms you on peaceful ground
+    if (inPeace() || G.god) return; // nothing harms you on peaceful ground (or in god mode)
     G.combatT = G.time;
     if (P.inv > 0 || P.iframe > 0 || G.deadT > 0) return;
     if (P.shield > 0) { // the ward soaks damage first
@@ -2309,7 +2317,7 @@ const Voice = {
     }
     if (dungeonLock()) { toast('The dungeon holds you until its guardian falls.', 2500); return; }
     if (P.mount) toggleRide();
-    P.fly = true; P.vz = 0; tone(330, 0.3, 'sine', 0.04, 660);
+    P.fly = true; P.flyH = FLY_H; P.vz = 0; tone(330, 0.3, 'sine', 0.04, 660);
   }
   function toggleRide() {
     if (P.fly || P.flyDown) return;
@@ -2365,13 +2373,13 @@ const Voice = {
     'A child\'s drawing of a horse. Someone has written "BEST HORSE" under it.', '"Storm spells were forbidden in the village after the barn fire."'];
   const houseKey = (h) => h.x + ',' + h.y;
   function insideBlocked(x, y, hw) {
-    const h = P.inside, lx = x / TS - h.x, ly = y / TS - h.y, r = hw / TS;
+    const h = P.inside, [lx, ly] = World.houseToLocal(h, x / TS, y / TS), r = hw / TS;
     if (lx - r < 0.25 || lx + r > 4.75 || ly - r < 0.25 || ly + r > 3.75) return true; // walls
     for (const k in FURN) { const [x0, y0, x1, y1] = FURN[k]; if (lx + r > x0 && lx - r < x1 && ly + r > y0 && ly - r < y1) return true; }
     return false;
   }
   function movePlayer(dx, dy) {
-    if (!P.inside && (P.fly || P.flyDown)) { if (P.fly) { P.x += dx; P.y += dy; } return; } // the broom flies over everything; landing holds still
+    if (!P.inside && (P.fly || P.flyDown)) { if (P.fly) { const free = (x, y) => World.height(Math.floor(x / TS), Math.floor(y / TS)) < P.z; if (free(P.x + dx, P.y)) P.x += dx; if (free(P.x, P.y + dy)) P.y += dy; } return; } // on the broom only things taller than you block; landing holds still
     if (!P.inside) {
       const lock = dungeonLock(), ox = P.x, oy = P.y;
       moveEnt(P, dx, dy, P.mount ? PHW + 0.5 : PHW, false);
@@ -2389,24 +2397,24 @@ const Voice = {
   }
   function nearestDoor() {
     const tx = P.x / TS, ty = P.y / TS;
-    return World.housesNear(tx, ty, 8).find((h) => Math.hypot(h.x + 2.5 - tx, h.y + 4.45 - ty) < 1.1) || null;
+    return World.housesNear(tx, ty, 8).find((h) => { const [dx, dy] = World.houseToWorld(h, 2.5, 4.45); return Math.hypot(dx - tx, dy - ty) < 1.1; }) || null;
   }
   function nearestSpot() {
     if (!P.inside) return null;
-    const lx = P.x / TS - P.inside.x, ly = P.y / TS - P.inside.y;
+    const [lx, ly] = World.houseToLocal(P.inside, P.x / TS, P.y / TS);
     return SPOTS.find(([, x, y]) => Math.hypot(lx - x, ly - y) < 0.9) || null;
   }
   function enterHouse(h) {
     if (P.fly || P.flyDown) return;
     if (P.mount) { toast('Leave your horse outside (R to dismount).'); return; }
-    P.inside = h; P.x = (h.x + 2.5) * TS; P.y = (h.y + 3.3) * TS; P.z = P.vz = 0;
+    P.inside = h; const [ix, iy] = World.houseToWorld(h, 2.5, 3.3); P.x = ix * TS; P.y = iy * TS; P.z = P.vz = 0;
     if (document.pointerLockElement) document.exitPointerLock();
     tone(140, 0.3, 'triangle', 0.05, 110);
     toast('Use T near the bed, the bookshelf or the chest. T at the door to leave.', 4000);
   }
   function exitHouse() {
     const h = P.inside;
-    P.inside = null; P.x = (h.x + 2.5) * TS; P.y = (h.y + 4.55) * TS;
+    P.inside = null; const [ox, oy] = World.houseToWorld(h, 2.5, 4.55); P.x = ox * TS; P.y = oy * TS;
     tone(110, 0.3, 'triangle', 0.05, 140);
   }
   function useSpot([what]) {
@@ -2661,10 +2669,12 @@ const Voice = {
     const decay = Math.pow(0.001, dt);
     P.kbx *= decay; P.kby *= decay;
     P.inv = Math.max(0, P.inv - dt);
-    if (P.fly || P.flyDown) { P.vz = 0; P.z = P.fly ? P.z + (FLY_H - P.z) * Math.min(1, dt * 1.5) : Math.max(0, P.z - 9 * dt); if (P.flyDown && !P.z) P.flyDown = false; } // climb to the broom's height, or sink gently to land
+    if (P.fly) P.flyH = Math.max(1, World.height(Math.floor(P.x / TS), Math.floor(P.y / TS)) + 0.5, Math.min(200, P.flyH + ((keys[' '] ? 1 : 0) - (keys.c ? 1 : 0)) * 12 * dt)); // Space climbs, C sinks, never into what is below you
+    if (P.fly || P.flyDown) { P.vz = 0; P.z = P.fly ? P.z + (P.flyH - P.z) * Math.min(1, dt * 3) : Math.max(0, P.z - Math.max(9, P.z * 1.5) * dt); if (P.flyDown && !P.z) P.flyDown = false; } // follow the broom's height, or sink gently to land
     else if (P.z > 0 || P.vz > 0) { P.vz -= 22 * dt; P.z = Math.max(0, P.z + P.vz * dt); if (P.z === 0) P.vz = 0; }
     P.mana = Math.min(P.maxMana, P.mana + (2 + 0.25 * P.level) * (buffOn('arcana') ? 2.5 : 1) * dt);
     if (buffOn('vigor')) P.hp = Math.min(P.maxHp, P.hp + 0.8 * dt);
+    if (G.god) { P.hp = P.maxHp; P.mana = P.maxMana; P.stamina = 100; }
     if (P.buff) { P.buff.t -= dt; if (P.buff.t <= 0) { toast('The blessing fades.'); P.buff = null; } }
     if (P.shieldT > 0) { P.shieldT -= dt; if (P.shieldT <= 0) P.shield = 0; }
     P.glow = Math.max(0, P.glow - dt);
@@ -2884,7 +2894,7 @@ const Voice = {
     ctx.globalAlpha = 1;
     if (G.started && !G.paused) {
       const sp = nearestSpot(), door = P.inside ? null : nearestDoor();
-      if (sp) { const s = pr((P.inside.x + sp[1]) * TS, (P.inside.y + sp[2]) * TS, 1.1); if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
+      if (sp) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 1.1); if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
       if (door && !nearestNpc()) { const s = pr((door.x + 2.5) * TS, (door.y + 4.1) * TS, 1.7); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
       const n = P.inside ? null : nearestNpc(), h = P.mount || P.inside ? null : nearestHorse();
       if (n) { const s = pr(n.x, n.y, 1.5); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (potions)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
@@ -2975,17 +2985,18 @@ const Voice = {
     { name: 'Crystal wand', pow: 1.3, cost: 0.85, cd: 0.9, price: 200, d: '+30% damage, 15% cheaper, 10% faster.' }, { name: 'Starwood wand', pow: 1.5, cost: 0.75, cd: 0.85, price: 450, d: '+50% damage, 25% cheaper, 15% faster.' }];
   SWORDS.forEach((w, i) => Object.defineProperty(w, 'name', { get: () => gearName('sword', i) }));
   WANDS.forEach((w, i) => Object.defineProperty(w, 'name', { get: () => gearName('wand', i) }));
+  const broomRow = () => `<div class="invrow${P.hasBroom ? ' on' : P.coins < BROOM_PRICE ? ' dim' : ''}" data-broom="1"><span><b>Broomstick</b><br><i>Fly over forests, water and walls. B to take off or land, Space to climb, C to sink.</i></span><span>${P.hasBroom ? 'Owned' : BROOM_PRICE + ' coins'}</span></div>`;
   function buildShop() {
     if (SHOP.kind !== 'potion') { // weapons: better pieces only in more dangerous regions
       const list = SHOP.kind === 'smith' ? SWORDS : WANDS, have = P.gear[SHOP.kind === 'smith' ? 'sword' : 'wand'];
       $('shopList').innerHTML = `<h3>${SHOP.kind === 'smith' ? 'Swords' : 'Wands'} <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>`
         + list.map((w, i) => i === 0 ? '' : `<div class="invrow${i <= have ? ' on' : i > SHOP.tier || P.coins < w.price ? ' dim' : ''}" data-gear="${i}"><span><b>${w.name}</b>${SHOP.kind === 'smith' ? ` <small>${w.dmg} damage</small>` : ''}<br><i>${w.d}</i></span><span>${i <= have ? 'Owned' : i > SHOP.tier ? 'Not sold here' : w.price + ' coins'}</span></div>`).join('')
         + `<p class="hint">You carry: ${list[have].name}. Finer work is sold in more dangerous regions.</p>`
-        + (SHOP.kind === 'wand' ? `<div class="invrow${P.hasBroom ? ' on' : P.coins < BROOM_PRICE ? ' dim' : ''}" data-broom="1"><span><b>Broomstick</b><br><i>Fly over forests, water and walls. B to take off or land.</i></span><span>${P.hasBroom ? 'Owned' : BROOM_PRICE + ' coins'}</span></div>` : '');
+        + (SHOP.kind === 'wand' ? broomRow() : '');
       return;
     }
     $('shopList').innerHTML = `<h3>Potions <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>` + ITEM_KEYS.map((k) =>
-      `<div class="invrow${P.coins < PRICES[k] ? ' dim' : ''}" data-buy="${k}"><span><i class="ic pot" style="--c:${ITEMS[k].col}"></i> <b>${ITEMS[k].name}</b> <small>you have ${P.items[k] || 0}</small><br><i>${ITEMS[k].desc}</i></span><span>${PRICES[k]} coins</span></div>`).join('');
+      `<div class="invrow${P.coins < PRICES[k] ? ' dim' : ''}" data-buy="${k}"><span><i class="ic pot" style="--c:${ITEMS[k].col}"></i> <b>${ITEMS[k].name}</b> <small>you have ${P.items[k] || 0}</small><br><i>${ITEMS[k].desc}</i></span><span>${PRICES[k]} coins</span></div>`).join('') + broomRow();
   }
   function openShop(n, kind = 'potion') {
     SHOP.open = true; SHOP.kind = kind;
@@ -3238,8 +3249,8 @@ const Voice = {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 4, seed: World.seed, known: [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
-        x: P.inside ? (P.inside.x + 2.5) * TS : P.x, y: P.inside ? (P.inside.y + 4.55) * TS : P.y, // never save inside a house
-        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, mount: P.mount ? { coat: P.mount.coat } : null,
+        x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // never save inside a house
+        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, mount: P.mount ? { coat: P.mount.coat } : null,
         foes: G.enemies.filter((e) => !e.dead && !e.boss && !e.extra && !e.sunBurn && Math.hypot(e.x - P.x, e.y - P.y) < 40 * TS)
           .map((e) => ({ type: e.type, x: e.x, y: e.y, lvl: e.lvl, hp: e.hp, maxHp: e.maxHp, elite: e.elite || null, scale: e.scale, dmg: e.dmg, spd: e.spd, xp: e.xp, tier: e.tier })), points: P.points, stats: P.stats,
       }));
@@ -3261,7 +3272,7 @@ const Voice = {
       P.x = d.x; P.y = d.y;
       G.time = Number.isFinite(d.time) ? d.time : 0; // the clock, day and season carry over
       P.hasBroom = !!d.broom;
-      if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.z = FLY_H; } // saved in the air: still flying
+      if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.flyH = P.z = d.flyH || FLY_H; } // saved in the air: still flying
       else if (!Number.isFinite(P.x) || blocked(P.x, P.y, PHW, false)) { P.x = World.spawn.x; P.y = World.spawn.y; }
       if (d.mount && !P.fly) { // still in the saddle
         const h = { vid: -1, x: P.x, y: P.y, tx: P.x, ty: P.y, home: { x: P.x / TS, y: P.y / TS }, wait: 2, t: 0, moving: false, dir: { x: 0, y: 1 }, speed: 0, coat: d.mount.coat | 0 };
@@ -3322,6 +3333,7 @@ const Voice = {
       e.preventDefault();
       const text = typeIn.value, found = matchPhrase(text);
       closeType();
+      if (/purple\s+elephant\s+thunder/i.test(text)) { Voice.onSecret(); return; } // testing code: god mode
       if (!found.length && text.trim()) { toast('Nothing happens...'); SFX.fizzle(); }
       found.forEach((m) => cast(m.id));
     } else if (e.key === 'Escape') closeType();
@@ -3422,6 +3434,7 @@ const Voice = {
     G.lastVoice[id] = G.time;
     cast(id);
   };
+  Voice.onSecret = () => { G.god = !G.god; SFX.learn(); toast(G.god ? 'God mode on: no damage, endless health, mana and stamina, no cooldowns.' : 'God mode off.', 3500); };
   Voice.onHeard = (text) => { $('heard').textContent = text ? `"${text}"` : ''; };
   Voice.isPtt = () => SETTINGS.ptt !== false;
   Voice.onPrompt = (on) => {
@@ -8383,7 +8396,11 @@ const grassGeo = (() => {
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   return g;
 })();
-const trunkGeo = new THREE.CylinderGeometry(0.08, 0.14, 1.5, 8).translate(0, 0.75, 0);
+const trunkGeo = mergeGeometries([ // trunk plus branches reaching up into the canopy (the tree's height stretches them steeper)
+  new THREE.CylinderGeometry(0.08, 0.14, 1.5, 8).translate(0, 0.75, 0),
+  ...[[0.6, 0.2, 0.45], [0.72, 1.9, 0.4], [0.84, 3.6, 0.42], [0.66, 4.9, 0.36], [0.95, 2.8, 0.32]].map(([h, az, len]) =>
+    new THREE.CylinderGeometry(0.018, 0.045, len, 5).translate(0, len / 2, 0).rotateZ(-1.2).rotateY(az).translate(0, h, 0)),
+]);
 const canopyGeo = (() => {
   const blobs = [[0, 1.6, 0, 0.62], [0.34, 1.35, 0.12, 0.46], [-0.32, 1.4, -0.12, 0.5], [0.05, 2.0, 0.05, 0.44], [-0.1, 1.3, 0.34, 0.42], [0.12, 1.38, -0.34, 0.4]];
   const g = mergeGeometries(blobs.map(([x, y, z, r], k) => lumpy(r, 2, 0.35, 100 + k).translate(x, y, z)));
@@ -8468,7 +8485,7 @@ function chunkProps(cx, cz) {
     const t = W.get(x, y), r = hash2(x, y, 501), r2 = hash2(x, y, 502), r3 = hash2(x, y, 503), px0 = x + 0.5, pz0 = y + 0.5;
     const at = (px, pz) => ({ x: px, y: groundY(px, pz), z: pz });
     if (t === T.TREE) {
-      const pp = W.prop(x, y), p = at(pp.cx, pp.cy), sc = pp.sc, hs = pp.hs, b = W.biome(x, y), leaf = BIOME_LEAF[b];
+      const pp = W.prop(x, y), p = at(pp.cx, pp.cy), sc = pp.sc, hs = pp.hs, tw = pp.tw, b = W.biome(x, y), leaf = BIOME_LEAF[b];
       if (b === 'desert' || b === 'mesa') items.cactus.push({ ...p, rot: r * 6.28, s: [sc, sc * (0.8 + r3 * 0.5), sc], c: new THREE.Color(0.85 + r2 * 0.3, 1, 0.85 + r * 0.2) });
       else if (b === 'mushroom') {
         const sz = [sc * 1.25, sc * hs * 0.85, sc * 1.25];
@@ -8476,11 +8493,11 @@ function chunkProps(cx, cz) {
         items.shroomCap.push({ ...p, rot: r * 6.28, s: sz, c: MUSH[(r3 * MUSH.length) | 0] });
       } else if (b === 'ashland') {
         const c = new THREE.Color(0.3, 0.27, 0.25);
-        items.trunk.push({ ...p, rot: r * 6.28, s: [sc, sc * hs, sc], c });
+        items.trunk.push({ ...p, rot: r * 6.28, s: [sc * tw, sc * hs, sc * tw], c });
         items.snag.push({ ...p, rot: r2 * 6.28, s: [sc, sc * hs, sc], c });
       } else {
         const ty = b === 'savanna' ? 0.6 : b === 'jungle' ? 1.15 : b === 'swamp' ? 0.85 : 1; // flat acacias, tall jungle trees, squat swamp trees
-        items.trunk.push({ ...p, rot: r * 6.28, s: [sc, sc * hs * ty, sc], c: WHITE });
+        items.trunk.push({ ...p, rot: r * 6.28, s: [sc * tw, sc * hs * ty, sc * tw], c: WHITE });
         const cs = [sc * (b === 'savanna' ? 2.1 : 1.4), sc * hs * (b === 'savanna' ? 0.45 : ty), sc * (b === 'savanna' ? 2.1 : 1.4)];
         if (leaf) { const k = leaf[(r3 * leaf.length) | 0], v = lerp(0.85, 1.15, r); items.leafTint.push({ ...p, rot: r2 * 6.28, s: cs, c: new THREE.Color(k[0] * v, k[1] * v, k[2] * v) }); }
         else items.canopy.push({ ...p, rot: r2 * 6.28, s: cs, c: new THREE.Color(lerp(0.8, 1.2, r3), lerp(0.9, 1.1, r), lerp(0.75, 1.0, r2)) });
@@ -8488,7 +8505,7 @@ function chunkProps(cx, cz) {
       }
     } else if (t === T.PINE) {
       const pp = W.prop(x, y), p = at(pp.cx, pp.cy), sc = pp.sc, hs = pp.hs;
-      items.pineTrunk.push({ ...p, rot: r * 6.28, s: [sc, sc * hs, sc] });
+      items.pineTrunk.push({ ...p, rot: r * 6.28, s: [sc * pp.tw, sc * hs, sc * pp.tw] });
       items[W.snowy(x, y) ? 'pine' : 'pineBare'].push({ ...p, rot: r2 * 6.28, s: [sc * 1.25, sc * hs, sc * 1.25] });
     } else if (t === T.ROCK) {
       const H = W.height(x, y), g = lerp(0.8, 1.1, r3), rb = W.biome(x, y), rt = rb === 'mesa' ? [1.25, 0.72, 0.5] : rb === 'ashland' ? [0.45, 0.42, 0.42] : [1, 1, 1];
@@ -8530,8 +8547,8 @@ const PROP_KINDS = [ // [items key, geometry, material, casts shadow, small (dis
 const houseGroups = new Map(); // "x,y" -> exterior group (hidden while you are inside)
 // furnished room built on the house footprint; low cutaway walls so the overhead camera sees in
 function buildInterior(h) {
-  const g = new THREE.Group(), cx = h.x + 2.5, cz = h.y + 2;
-  g.position.set(cx, groundY(cx, cz) - 0.05, cz);
+  const g = new THREE.Group(), [cx, cz] = W.houseToWorld(h, 2.5, 2);
+  g.position.set(cx, groundY(cx, cz) - 0.05, cz); g.rotation.y = W.houseAngle(h);
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const at = (lx, ly) => [lx - 2.5, ly - 2]; // house-local tiles -> group-local x, z
   const cloth = (c) => std({ color: c, roughness: 0.9 });
@@ -8630,10 +8647,10 @@ function houseMats(style) { // tinted copies of the house materials, with the sa
   }
   return styleMats.get(style);
 }
-function buildHouse(hx, hy, style) {
+function buildHouse(hx, hy, style, dir) {
   const HM = houseMats(style);
-  const g = new THREE.Group(), cx = hx + 2.5, cz = hy + 2;
-  g.position.set(cx, groundY(cx, cz) - 0.05, cz);
+  const g = new THREE.Group(), [cx, cz] = W.houseToWorld({ x: hx, y: hy, dir }, 2.5, 2);
+  g.position.set(cx, groundY(cx, cz) - 0.05, cz); g.rotation.y = W.houseAngle({ dir });
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   add(new THREE.BoxGeometry(5.1, 0.4, 4.1), M.stone, 0, 0, 0);
   add(new THREE.BoxGeometry(4.8, 1.9, 3.8), HM.wall, 0, 1.15, 0);
@@ -8652,7 +8669,7 @@ function buildHouse(hx, hy, style) {
   for (const wx of [-1.5, 1.5]) { add(win, M.window, wx, 1.35, 1.92); add(frame, M.wood, wx, 1.68, 1.94); add(frame, M.wood, wx, 1.02, 1.94); }
   for (const sx of [-2.42, 2.42]) add(win, M.window, sx, 1.35, 0).rotation.y = Math.PI / 2;
   add(new THREE.BoxGeometry(0.45, 1.3, 0.45), M.brick, 1.5, 3.2, -0.8);
-  return { g, chimney: new THREE.Vector3(cx + 1.5, g.position.y + 3.95, cz - 0.8) };
+  return { g, chimney: new THREE.Vector3(1.5, 3.95, -0.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y).add(g.position) };
 }
 
 const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2.6, 1.1) });
@@ -8799,7 +8816,7 @@ function buildChunk(cx, cz) {
   }
   const rc = { cx, cz, g, geo, col, small, dyn: new Set(), trees, chimneys: [] };
   rchunks.set(cx + ',' + cz, rc);
-  for (const hs of W.housesIn(cx, cz)) { const b = buildHouse(hs.x, hs.y, hs.style); g.add(b.g); rc.chimneys.push(b.chimney); houseGroups.set(hs.x + ',' + hs.y, b.g); }
+  for (const hs of W.housesIn(cx, cz)) { const b = buildHouse(hs.x, hs.y, hs.style, hs.dir); g.add(b.g); rc.chimneys.push(b.chimney); houseGroups.set(hs.x + ',' + hs.y, b.g); }
   for (let y = z0; y < z0 + CS; y++) for (let x = x0; x < x0 + CS; x++) {
     const t = W.get(x, y);
     if (t === T.BRAMBLE || t === T.BOULDER || t === T.VEIL || t === T.SEAL || t === T.ICE || t === T.CHEST || t === T.TOME || t === T.ALTAR || t === T.WAYSTONE) syncTile(x, y);
@@ -9571,7 +9588,7 @@ addEventListener('blur', () => { for (const k in held) held[k] = false; });
 const tmpV = new THREE.Vector3(), fwd = new THREE.Vector3(), head = new THREE.Vector3();
 function blocksCamera(x, y, z) {
   if (P.inside) { // indoors the camera (and the aim ray) stay within the room
-    const h = P.inside, lx = x - h.x, lz = z - h.y, fy = groundY(h.x + 2.5, h.y + 2) + 0.17;
+    const h = P.inside, [lx, lz] = W.houseToLocal(h, x, z), [hcx, hcz] = W.houseToWorld(h, 2.5, 2), fy = groundY(hcx, hcz) + 0.17;
     return lx < 0.3 || lx > 4.7 || lz < 0.3 || lz > 3.7 || y < fy + 0.1 || y > fy + 1.95;
   }
   const g = groundY(x, z);
