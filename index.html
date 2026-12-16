@@ -550,7 +550,7 @@ const World = {
       case T.ROOF: return 3.6; // the ridge
       case T.BRAMBLE: return 0.8;
       case T.TREE: return this.prop(x, y).top; // tree, cactus, mushroom or snag: its drawn height
-      case T.PINE: { const p = this.prop(x, y); return 2.65 * p.sc * p.hs; }
+      case T.PINE: { const p = this.prop(x, y); return 0.9 * p.sc * p.hs; } // the trunk (needles don't collide)
       case T.WAYSTONE: return 1.96;
       case T.BOULDER: return 0.95;
       default: return 0;
@@ -593,7 +593,7 @@ const World = {
       if (b === 'desert' || b === 'mesa') Object.assign(p, { top: 1.45 * sc * (0.8 + r3 * 0.5), cb: 99, trunk: 0.3 * sc }); // cactus
       else if (b === 'mushroom') { const Y = sc * hs * 0.85; Object.assign(p, { top: 1.39 * Y, cb: 1.0 * Y, trunk: 0.2 * sc, cr: 0.78 * sc }); }
       else if (b === 'ashland') Object.assign(p, { top: 1.8 * sc * hs, cb: 99, trunk: 0.13 * sc * tw }); // dead snag
-      else { const Y = sc * hs * (b === 'savanna' ? 0.5 : (b === 'jungle' ? 1.15 : b === 'swamp' ? 0.85 : 1) * 1.15); Object.assign(p, { top: 2.5 * Y, cb: 0.85 * Y, trunk: 0.13 * sc * tw, cr: (b === 'savanna' ? 2.0 : 1.4) * sc }); }
+      else Object.assign(p, { top: 1.5 * sc * hs * (b === 'savanna' ? 0.6 : b === 'jungle' ? 1.15 : b === 'swamp' ? 0.85 : 1), cb: 99, trunk: 0.13 * sc * tw }); // leaves don't collide: only the trunk is solid, up to where it meets the canopy
       return p;
     }
     if (t === T.PINE) return { t, cx: x + 0.5 + (r - 0.5) * 0.7, cy: y + 0.5 + (r2 - 0.5) * 0.7, sc: 0.9 + r3 * 0.35, hs: (1.3 + hash2(x, y, 504) * 0.55) * 1.7, tw: 0.8 + hash2(x, y, 505) * 0.6 };
@@ -605,8 +605,7 @@ const World = {
   propRadius(p, h, x, y) {
     if (p.t === T.TREE) return h >= p.top ? 0 : h < p.cb ? p.trunk : p.cr; // trunk, then canopy (see propMake)
     if (p.t === T.PINE) {
-      const b = 0.38 * p.sc * p.hs, top = 2.65 * p.sc * p.hs;
-      return h < b ? 0.09 * p.sc * p.tw : h < top ? 1.15 * p.sc * (1 - (h - b) / (top - b)) : 0;
+      return h < 0.9 * p.sc * p.hs ? 0.09 * p.sc * p.tw : 0; // needles don't collide: only the trunk
     }
     if (p.t === T.ROCK) { const H = this.height(x, y); return h < H ? 0.6 * Math.sqrt(1 - (h / H) ** 2) : 0; }
     const k = (h - 0.35) / 0.6; // boulder
@@ -9695,7 +9694,7 @@ addEventListener('keyup', (e) => { held[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in held) held[k] = false; });
 
 const tmpV = new THREE.Vector3(), fwd = new THREE.Vector3(), head = new THREE.Vector3();
-let sinkS = 0, prevFace = 0, bank = 0;
+let sinkS = 0, prevFace = 0, bank = 0, fpBroom = null; // fpBroom: the broom under you in first person (your body isn't drawn there)
 const sinkY = () => sinkS; // eased in syncPlayer: waist-deep wading, chin-deep swimming, no sudden drops
 function blocksCamera(x, y, z) {
   if (P.inside) { // indoors the camera (and the aim ray) stay within the room
@@ -9860,6 +9859,7 @@ function syncPlayer(dt) {
     b.add(new THREE.Mesh(mergeGeometries(twigs[0]), std({ color: 0xc9a05a, roughness: 0.95 })), new THREE.Mesh(mergeGeometries(twigs[1]), std({ color: 0x9a7438, roughness: 0.95 })));
     for (const z of [-0.48, -0.56]) { const band = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.011, 5, 12), std({ color: 0x4a3020, roughness: 0.9 })); band.position.z = z; b.add(band); } // cord bindings
     b.position.y = 0.03; wiz.g.add(b); wiz.broom = b;
+    fpBroom = b.clone(); fpBroom.rotation.order = 'YXZ'; scene.add(fpBroom);
   }
   wiz.broom.visible = !!(P.fly || P.flyDown);
   const casting = G.time - P.castT < 0.35, swinging = P.swingT > 0;
@@ -9869,6 +9869,8 @@ function syncPlayer(dt) {
   let turn = faceAng - prevFace; turn = Math.atan2(Math.sin(turn), Math.cos(turn)) / Math.max(dt, 1e-3); prevFace = faceAng;
   bank += ((P.fly ? clamp(-turn * 0.2, -0.6, 0.6) : 0) - bank) * Math.min(1, dt * 5); // on the broom you lean into turns
   wiz.g.rotation.order = 'YXZ'; wiz.g.rotation.z = bank; wiz.g.rotation.x = P.fly ? Math.min(0.3, Math.hypot(P.mvx || 0, P.mvy || 0) / 260 * 0.3) : 0;
+  fpBroom.visible = fps && (P.fly || P.flyDown) && G.deadT <= 0; // look down in first person and it's there, leaning with you
+  if (fpBroom.visible) { fpBroom.position.set(px, gy + P.z - sinkY() + 0.03, pz); fpBroom.rotation.set(wiz.g.rotation.x, faceAng, bank); }
   if (previewOn()) { wiz.g.visible = true; wiz.g.rotation.y = yaw + performance.now() / 1500; } // slow turntable
   const strid = P.moving && !P.mount && !P.fly && !P.flyDown; // no walking legs in the saddle or on the broom
   if (strid) walkPh += dt * 11;
