@@ -269,7 +269,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
       <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
-      <p>1: wand (spells) &middot; 2: sword &middot; 3-6: hold a potion &middot; 7: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
+      <p>1: wand (spells) &middot; 2: sword &middot; 3-6: hold a potion &middot; 7: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; B: broomstick &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
     </details>
     <p id="voicenote" class="hint"></p>
   </div>
@@ -278,7 +278,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     <div class="box" id="helpspells"></div>
     <div class="box">
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock, or drag) &middot; Wheel: zoom</p>
-      <p>Speak a spell &middot; Enter: type it &middot; Tab: spellbook &middot; Space: jump &middot; Shift: dodge &middot; Click: sword &middot; T: talk / enter / use &middot; R: ride</p>
+      <p>Speak a spell &middot; Enter: type it &middot; Tab: spellbook &middot; Space: jump &middot; Shift: dodge &middot; Click: sword &middot; T: talk / enter / use &middot; R: ride &middot; B: broom</p>
       <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3-6: potions &middot; 7: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; V: hold to speak &middot; H / Esc: close</p>
     </div>
     <div class="btnrow"><button id="helpLook" class="btn">Wizard</button><button id="helpSettings" class="btn">Settings</button><button id="resetBtn">New world</button></div>
@@ -570,18 +570,18 @@ const World = {
   prop(x, y) {
     const t = this.get(x, y), r = hash2(x, y, 501), r2 = hash2(x, y, 502), r3 = hash2(x, y, 503);
     // trees sit anywhere in their tile (no grid look) and run a little taller
-    if (t === T.TREE) return { t, cx: x + 0.5 + (r - 0.5) * 0.76, cy: y + 0.5 + (r2 - 0.5) * 0.76, sc: 0.85 + r3 * 0.4, hs: 1.5 + hash2(x, y, 504) * 0.7 };
-    if (t === T.PINE) return { t, cx: x + 0.5 + (r - 0.5) * 0.7, cy: y + 0.5 + (r2 - 0.5) * 0.7, sc: 0.9 + r3 * 0.35, hs: 1.3 + hash2(x, y, 504) * 0.55 };
+    if (t === T.TREE) return { t, cx: x + 0.5 + (r - 0.5) * 0.76, cy: y + 0.5 + (r2 - 0.5) * 0.76, sc: 0.85 + r3 * 0.4, hs: (1.5 + hash2(x, y, 504) * 0.7) * 1.7 };
+    if (t === T.PINE) return { t, cx: x + 0.5 + (r - 0.5) * 0.7, cy: y + 0.5 + (r2 - 0.5) * 0.7, sc: 0.9 + r3 * 0.35, hs: (1.3 + hash2(x, y, 504) * 0.55) * 1.7 };
     if (t === T.ROCK) return { t, cx: x + 0.5 + (r - 0.5) * 0.2, cy: y + 0.5 + (r2 - 0.5) * 0.2, sc: 1 };
     if (t === T.BOULDER) return { t, cx: x + 0.5, cy: y + 0.5, sc: 1 };
     return null;
   },
   // horizontal radius of a round prop at height h above the ground (0 = nothing there)
   propRadius(p, h, x, y) {
-    if (p.t === T.TREE) return h < 0.75 * p.sc * p.hs ? 0.13 * p.sc : h < 2.4 * p.sc * p.hs ? 0.8 * p.sc : 0; // trunk, then canopy
+    if (p.t === T.TREE) return h < 0.75 * p.sc * p.hs ? 0.13 * p.sc : h < 2.4 * p.sc * p.hs ? 1.0 * p.sc : 0; // trunk, then canopy
     if (p.t === T.PINE) {
       const b = 0.38 * p.sc * p.hs, top = 2.75 * p.sc * p.hs;
-      return h < b ? 0.09 * p.sc : h < top ? 0.8 * p.sc * (1 - (h - b) / (top - b)) : 0;
+      return h < b ? 0.09 * p.sc : h < top ? 1.0 * p.sc * (1 - (h - b) / (top - b)) : 0;
     }
     if (p.t === T.ROCK) { const H = this.height(x, y); return h < H ? 0.6 * Math.sqrt(1 - (h / H) ** 2) : 0; }
     const k = (h - 0.35) / 0.6; // boulder
@@ -743,9 +743,13 @@ const World = {
         if ((xx - x) ** 2 + (yy - y) ** 2 < (R - 2) ** 2 && hash2(xx, yy, s + 408) < 0.08 && get(xx, yy) === T.GRASS) S(xx, yy, T.FLOWER);
       circle(x, y, 3.2, T.DIRT);
       S(x + 2, y + 2, T.WAYSTONE); // fast-travel stone on the square
-      const SLOTS = [[-8, -7], [4, -7], [-8, 4], [4, 4], [-15, -2], [11, -2], [-8, -14], [4, -14], [-8, 11], [4, 11], [-15, -9], [11, -9], [-15, 5], [11, 5]];
-      const nSlots = R === 10 ? 4 : R === 14 ? 6 : 14, keep = R === 10 ? 0.65 : R === 14 ? 0.75 : 0.85, first = c.houses.length;
-      for (const [dx, dy] of SLOTS.slice(0, nSlots)) if (r() < keep) house(x + dx, y + dy, c.houses);
+      // doors face south, so every row of houses stands just north of a street: the main road, plus lanes in bigger villages
+      const keep = R === 10 ? 0.65 : R === 14 ? 0.75 : 0.85, first = c.houses.length;
+      for (const st of R === 10 ? [0, 7] : R === 14 ? [0, 7, -7] : [0, 7, -7, 14]) {
+        const wide = R === 19 && st !== 14;
+        if (st) road(x - (wide ? 13 : 7), y + st, x + (wide ? 13 : 7), y + st);
+        for (const dx of wide ? [-8, 4, -14, 10] : [-8, 4]) if (r() < keep) house(x + dx, y + st - 4, c.houses);
+      }
       for (const h of c.houses.slice(first)) h.style = kindR; // houses are built in their region's style
       c.sites.push({ kind, id: k, x, y, r: R });
     } else if (kind === 'dungeon') {
@@ -830,7 +834,8 @@ const World = {
       if ((x - 64) ** 2 + (y - 64) ** 2 < 110 && hash2(x, y, seed + 5) < 0.1 && get(x, y) === T.GRASS) S(x, y, T.FLOWER);
     circle(64, 64, 3.2, T.DIRT);
     this.houses = [];
-    for (const [x, y] of [[56, 57], [68, 57], [56, 68], [68, 68]]) house(x, y, this.houses);
+    road(57, 72, 71, 72); // back lane for the southern houses
+    for (const [x, y] of [[56, 60], [68, 60], [56, 68], [68, 68]]) house(x, y, this.houses); // doors face south, onto the main road or the lane
     S(66, 66, T.WAYSTONE); // the first spell now comes from your first slime, not a tome
   },
 
@@ -1505,9 +1510,10 @@ const Voice = {
     x: World.spawn.x, y: World.spawn.y, dir: { x: 0, y: 1 }, face: 'down', moving: false, anim: 0,
     hp: 10, maxHp: 10, mana: 20, maxMana: 20, level: 1, xp: 0, inv: 0, kbx: 0, kby: 0,
     known: new Set(), casts: {}, cd: {}, glow: 0, castT: -9, castCol: '#fff', z: 0, vz: 0, // z = jump height in tiles
-    mount: null, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buff: null, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
+    mount: null, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buff: null, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
     swingT: 0, swingCd: 0, zapT: 0, stamina: 100, staminaT: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], gear: { sword: 0, wand: 0 }, points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
   };
+  const FLY_H = 12.5, BROOM_PRICE = 120; // broom altitude in tiles above the ground (over the tallest trees), and its price
   const cam = { x: 0, y: 0 };
   const keys = {};
   const mouse = { x: 0, y: 0, on: false };
@@ -1637,6 +1643,7 @@ const Voice = {
   const combatLeft = () => G.enemies.some((e) => !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 8 * TS) ? -1 : Math.max(0, 6 - (G.time - (G.combatT || -99))); // -1: a foe is close; else seconds of combat left (0 = out of combat)
   const inPeace = () => P.inside || World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) === 2; // villages: no blades, no spells but healing
   const peaceFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Peaceful ground', '#bdb4a2'); };
+  const airFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Land first (B)', '#bdb4a2'); }; // no spells or blades from the broom
   const buffOn = (k) => P.buff && P.buff.kind === k && P.buff.t > 0;
   const ITEMS = {
     heal: { name: 'Healing draught', short: 'Healing', col: '#e0505a', desc: 'Restores half your health.' },
@@ -1681,6 +1688,7 @@ const Voice = {
     if (!sp) return;
     if (!P.known.has(id)) { toast(`You don't know ${sp.name} (${sp.plain}) yet.`); SFX.fizzle(); return; }
     if (G.time < (P.cd[id] || 0)) return;
+    if (P.fly || P.flyDown) { P.cd[id] = G.time + 0.5; airFizzle(); return; }
     if (inPeace() && sp.shape !== 'mend' && sp.shape !== 'regen') { P.cd[id] = G.time + 0.5; peaceFizzle(); return; }
     const cost = spellCost(id);
     if (P.mana < cost) { toast('Not enough mana...'); SFX.fizzle(); return; }
@@ -1899,6 +1907,8 @@ const Voice = {
     return h >= 21 || h < 5 ? 1 : h >= 20.5 ? (h - 20.5) * 2 : h < 6 ? 6 - h : 0;
   };
   const dayK = () => Math.min(1, Math.max(0, (sunK() + 0.2) / 0.8)); // 1 in full daylight
+  // most foes allowed around you: level 1 ~4 by day, 5 at dusk, 11 at night; level 10 ~9 / 14 / 27; at most 40
+  const foeCap = () => { const h = hordeK(), base = 3 + 0.6 * P.level; return Math.min(40, Math.round(base * (1 + 0.5 * (1 - dayK()) * (1 - h) + 2 * h))); };
   // danger d allows monster levels lvlRange(d) (d1: 1-2, d2: 3-4 ... d9: up to 18); inside that, they match your level
   const lvlRange = (d) => [Math.max(1, Math.round(1 + (d - 1) * 1.5)), 2 + (d - 1) * 2];
   function monsterLevel(d) { const [lo, hi] = lvlRange(d); return Math.max(lo, Math.min(hi, P.level + ((Math.random() * 3) | 0) - 1)); }
@@ -1936,7 +1946,7 @@ const Voice = {
       }
     }
     const dk = dayK(); // daylight: fewer monsters, and only slimes and wolves
-    if (G.enemies.length >= Math.round(4 + 2 * (1 - dk) + 22 * hordeK())) return; // ~4 by day, ~6 in the evening, 28 from 21:00
+    if (G.enemies.filter((e) => !e.dead && !e.boss && !e.sunBurn && !e.thrall).length >= foeCap()) return; // see foeCap
     for (let k = 0; k < 8; k++) {
       const a = Math.random() * Math.PI * 2, d = (11 + Math.random() * 7) * TS;
       const x = P.x + Math.cos(a) * d, y = P.y + Math.sin(a) * d, tx = Math.floor(x / TS), ty = Math.floor(y / TS);
@@ -2034,7 +2044,7 @@ const Voice = {
     e.dead = true;
     const tx0 = Math.floor(e.x / TS), ty0 = Math.floor(e.y / TS);
     if (!P.known.size && e.type === 'slime' && !P.books.length && !G.pickups.some((q) => q.type === 'book')) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, 0, ORDER[0]), 'The slime dropped a spell book. Walk over it.'), 600);
-    else if (P.known.size && Math.random() < (e.boss ? 0.25 : Math.min(0.3, 0.1 + 0.01 * (e.lvl - 1)) * (e.elite ? 1.5 : 1))) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, rankFor(e.lvl)), `The level ${e.lvl} ${SPECIES[e.type].toLowerCase()} dropped a spell book.`), 600); // 1 in 20 (bosses 1 in 10)
+    else if (P.known.size && Math.random() < 0.45) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, rankFor(e.lvl)), `The level ${e.lvl} ${SPECIES[e.type].toLowerCase()} dropped a spell book.`), 600); // 45%; the book's rank follows the foe's level (rankFor), so weak foes drop weak spells
     const cols = { slime: ['#5cc95c', '#9ef09e', '#ffffff'], brute: ['#6a7a5a', '#9a9a8a', '#ffffff'], wolf: ['#8a8a8a', '#cfcfcf', '#ffffff'], archer: ['#e8dcc0', '#ffffff', '#bdb4a2'], bat: ['#4a3a4a', '#8a6a8a', '#ffffff'], dragon: ['#ff7a20', '#ffd27a', '#7a1e16'] }[e.type] || ['#7fb2ff', '#e8f4ff', '#ffffff'];
     burst(e.x, e.y - 6, cols, 18, 55, 0.6);
     SFX.kill(); gainXp(e.xp);
@@ -2048,9 +2058,8 @@ const Voice = {
       const tx = Math.floor(e.x / TS), ty = Math.floor(e.y / TS);
       save();
     }
-    const r = Math.random();
-    if (r < Math.min(0.6, 0.3 + 0.02 * (e.lvl - 1))) G.pickups.push({ type: 'potion', kind: Math.random() < 0.6 ? 'heal' : 'mana', x: e.x, y: e.y, life: 40 }); // 30% at level 1, rising with the foe's level
-    if (e.elite && Math.random() < 0.5) G.pickups.push({ type: 'potion', kind: ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0], x: e.x + 6, y: e.y, life: 40 });
+    const rolls = 1 + Math.floor((e.lvl - 1) / 4) + (e.elite || e.boss ? 1 : 0); // stronger foes carry more: one more 50% potion roll every 4 levels, and for elites and bosses
+    for (let i = 0; i < rolls; i++) if (Math.random() < 0.5) G.pickups.push({ type: 'potion', kind: i ? ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0] : Math.random() < 0.6 ? 'heal' : 'mana', x: e.x + (i % 3 - 1) * 6, y: e.y + ((i / 3) | 0) * 6, life: 40 });
 
     const q = P.quest;
     giveCoins(gold, e.x, e.y); // stronger foes carry more
@@ -2065,6 +2074,7 @@ const Voice = {
     }
   }
   function hurtPlayer(dmg, fx, fy) {
+    if (inPeace()) return; // nothing harms you on peaceful ground
     G.combatT = G.time;
     if (P.inv > 0 || P.iframe > 0 || G.deadT > 0) return;
     if (P.shield > 0) { // the ward soaks damage first
@@ -2291,7 +2301,18 @@ const Voice = {
       h.speed = h.moving ? 0.35 : 0;
     }
   }
+  function toggleBroom() { // B: take off on the broomstick, or land
+    if (!P.hasBroom || P.inside || G.deadT > 0 || P.flyDown) return;
+    if (P.fly) {
+      if (blocked(P.x, P.y, PHW, false)) { toast('No room to land here.', 2000); return; }
+      P.fly = false; P.flyDown = true; return;
+    }
+    if (dungeonLock()) { toast('The dungeon holds you until its guardian falls.', 2500); return; }
+    if (P.mount) toggleRide();
+    P.fly = true; P.vz = 0; tone(330, 0.3, 'sine', 0.04, 660);
+  }
   function toggleRide() {
+    if (P.fly || P.flyDown) return;
     if (P.mount) {
       const h = P.mount;
       P.mount = null;
@@ -2320,6 +2341,7 @@ const Voice = {
   // ---------- sword: left click, a short arc in front of you (no mana) ----------
   function swing() {
     if (P.swingCd > 0 || G.deadT > 0 || P.weapon !== 'sword') return;
+    if (P.fly || P.flyDown) { P.swingCd = 0.5; airFizzle(); return; }
     if (inPeace()) { P.swingCd = 0.5; peaceFizzle(); return; }
     P.swingT = 0.25; P.swingCd = 0.5;
     const a = window.View ? View.forward() : P.dir, dmg = (SWORDS[P.gear.sword].dmg + 0.5 * P.stats.blade) * (buffOn('might') ? 1.5 : 1);
@@ -2349,6 +2371,7 @@ const Voice = {
     return false;
   }
   function movePlayer(dx, dy) {
+    if (!P.inside && (P.fly || P.flyDown)) { if (P.fly) { P.x += dx; P.y += dy; } return; } // the broom flies over everything; landing holds still
     if (!P.inside) {
       const lock = dungeonLock(), ox = P.x, oy = P.y;
       moveEnt(P, dx, dy, P.mount ? PHW + 0.5 : PHW, false);
@@ -2374,6 +2397,7 @@ const Voice = {
     return SPOTS.find(([, x, y]) => Math.hypot(lx - x, ly - y) < 0.9) || null;
   }
   function enterHouse(h) {
+    if (P.fly || P.flyDown) return;
     if (P.mount) { toast('Leave your horse outside (R to dismount).'); return; }
     P.inside = h; P.x = (h.x + 2.5) * TS; P.y = (h.y + 3.3) * TS; P.z = P.vz = 0;
     if (document.pointerLockElement) document.exitPointerLock();
@@ -2500,7 +2524,7 @@ const Voice = {
       G.deadT -= dt;
       if (G.deadT <= 0) {
         P.x = World.spawn.x; P.y = World.spawn.y; P.hp = P.maxHp; P.mana = P.maxMana;
-        P.kbx = P.kby = 0; P.inv = 2; G.enemies = []; G.shots = []; P.mount = null; P.z = P.vz = 0;
+        P.kbx = P.kby = 0; P.inv = 2; G.enemies = []; G.shots = []; P.mount = null; P.z = P.vz = 0; P.fly = P.flyDown = false;
       }
     } else updatePlayer(dt);
 
@@ -2508,6 +2532,7 @@ const Voice = {
     for (const s of G.foeShots) { // boss orbs: walls stop them, a dodge's i-frames slip them
       s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt;
       if (World.solid(Math.floor(s.x / TS), Math.floor((s.y + 8) / TS), true)) s.life = 0;
+      else if (World.regionAt(Math.floor(s.x / TS), Math.floor((s.y + 8) / TS)) === 2) { s.life = 0; burst(s.x, s.y, ['#cfe8ff', '#ffffff'], 4, 20, 0.3); } // villages are warded: arrows and orbs fizzle at the edge
       else if (!P.inside && Math.hypot(P.x - s.x, P.y - 8 - s.y) < 7 && P.z < 0.7) { s.life = 0; hurtPlayer(s.dmg, s.x, s.y); }
     }
     G.foeShots = G.foeShots.filter((s) => s.life > 0);
@@ -2517,10 +2542,12 @@ const Voice = {
       for (const e of G.enemies) for (const b of World.burning) if (Math.abs(e.x / TS - b.x - 0.5) < 1.3 && Math.abs(e.y / TS - b.y - 0.5) < 1.3) { e.burn = Math.max(e.burn, 2); break; }
     }
     G.sunT = (G.sunT || 0) - dt;
-    if (G.sunT <= 0) { // sunrise: every night creature catches fire and burns away (no XP, no drops); bosses endure
+    if (G.sunT <= 0) { // sunrise burns every night creature away, and so does going over the foe cap (farthest first); no XP, no drops; bosses endure
       G.sunT = 0.3;
-      if (dayK() > 0.5) for (const e of G.enemies) {
-        if (e.dead || e.boss || e.type === 'slime' || e.type === 'wolf') continue;
+      const live = G.enemies.filter((e) => !e.dead && !e.boss && !e.sunBurn && !e.thrall), cap = foeCap(), day = dayK() > 0.5;
+      if (live.length > cap) live.sort((a, b) => Math.hypot(b.x - P.x, b.y - P.y) - Math.hypot(a.x - P.x, a.y - P.y)).slice(0, live.length - cap).forEach((e) => { e.extra = true; });
+      for (const e of G.enemies) {
+        if (e.dead || e.boss || !(e.extra || e.sunBurn || (day && e.type !== 'slime' && e.type !== 'wolf'))) continue;
         e.sunBurn = (e.sunBurn || 0) + 0.3; e.burn = 1; e.flash = 0.1;
         if (e.sunBurn > 1.5) { e.dead = true; burst(e.x, e.y - 6, ['#ff8a2a', '#ffd27a', '#5a5048'], 24, 50, 0.8, -30); }
       }
@@ -2624,7 +2651,7 @@ const Voice = {
       P.moving = true; P.anim += dt;
     } else P.moving = false;
     // walking 74 px/s, galloping 170; a dodge (Shift) is a short burst that ignores steering
-    const speed = (P.mount ? 170 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
+    const speed = (P.fly ? 260 : P.mount ? 170 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     let vx = mx * speed, vy = my * speed;
     P.staminaT = Math.max(0, (P.staminaT || 0) - dt); if (!P.staminaT) P.stamina = Math.min(100, P.stamina + 22 * dt); // refills after a short breather
     P.dashCd = Math.max(0, P.dashCd - dt); P.iframe = Math.max(0, P.iframe - dt);
@@ -2634,7 +2661,8 @@ const Voice = {
     const decay = Math.pow(0.001, dt);
     P.kbx *= decay; P.kby *= decay;
     P.inv = Math.max(0, P.inv - dt);
-    if (P.z > 0 || P.vz > 0) { P.vz -= 22 * dt; P.z = Math.max(0, P.z + P.vz * dt); if (P.z === 0) P.vz = 0; }
+    if (P.fly || P.flyDown) { P.vz = 0; P.z = P.fly ? P.z + (FLY_H - P.z) * Math.min(1, dt * 1.5) : Math.max(0, P.z - 9 * dt); if (P.flyDown && !P.z) P.flyDown = false; } // climb to the broom's height, or sink gently to land
+    else if (P.z > 0 || P.vz > 0) { P.vz -= 22 * dt; P.z = Math.max(0, P.z + P.vz * dt); if (P.z === 0) P.vz = 0; }
     P.mana = Math.min(P.maxMana, P.mana + (2 + 0.25 * P.level) * (buffOn('arcana') ? 2.5 : 1) * dt);
     if (buffOn('vigor')) P.hp = Math.min(P.maxHp, P.hp + 0.8 * dt);
     if (P.buff) { P.buff.t -= dt; if (P.buff.t <= 0) { toast('The blessing fades.'); P.buff = null; } }
@@ -2772,7 +2800,7 @@ const Voice = {
         if (chase && d < 11 * TS) {
           const want = d < 4.5 * TS ? -1 : d > 7 * TS ? 1 : 0, side = Math.sin(e.t * 0.8 + e.seed) * 0.6;
           vx = (dx / d * want - dy / d * side) * e.spd; vy = (dy / d * want + dx / d * side) * e.spd;
-          if (e.shotT <= 0 && d < 9 * TS && !(e.frozen > 0) && !P.inside) {
+          if (e.shotT <= 0 && d < 9 * TS && !(e.frozen > 0) && !inPeace()) {
             e.shotT = 2.2 + Math.random() * 0.8;
             const a = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.08;
             G.foeShots.push({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, life: 2, dmg: Math.max(1, e.dmg), col: '#e8dcc0', arrow: true });
@@ -2922,7 +2950,7 @@ const Voice = {
     if (combatLeft()) { toast("You can't travel in the middle of a fight.", 2500); SFX.fizzle(); return; }
     if (P.mount) toggleRide();
     P.inside = null;
-    P.x = (w.x + 0.5) * TS; P.y = (w.y + 5.5) * TS; P.z = P.vz = 0; // on the road just south of the square
+    P.x = (w.x + 0.5) * TS; P.y = (w.y + 5.5) * TS; P.z = P.vz = 0; P.fly = P.flyDown = false; // on the road just south of the square
     G.enemies.length = 0; G.foeShots.length = 0;
     if (MAP.open) toggleMap();
     burst(P.x, P.y - 8, ['#7ab8ff', '#ffffff'], 40, 80, 0.9, -20); tone(520, 0.3, 'sine', 0.05, 1040);
@@ -2952,7 +2980,8 @@ const Voice = {
       const list = SHOP.kind === 'smith' ? SWORDS : WANDS, have = P.gear[SHOP.kind === 'smith' ? 'sword' : 'wand'];
       $('shopList').innerHTML = `<h3>${SHOP.kind === 'smith' ? 'Swords' : 'Wands'} <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>`
         + list.map((w, i) => i === 0 ? '' : `<div class="invrow${i <= have ? ' on' : i > SHOP.tier || P.coins < w.price ? ' dim' : ''}" data-gear="${i}"><span><b>${w.name}</b>${SHOP.kind === 'smith' ? ` <small>${w.dmg} damage</small>` : ''}<br><i>${w.d}</i></span><span>${i <= have ? 'Owned' : i > SHOP.tier ? 'Not sold here' : w.price + ' coins'}</span></div>`).join('')
-        + `<p class="hint">You carry: ${list[have].name}. Finer work is sold in more dangerous regions.</p>`;
+        + `<p class="hint">You carry: ${list[have].name}. Finer work is sold in more dangerous regions.</p>`
+        + (SHOP.kind === 'wand' ? `<div class="invrow${P.hasBroom ? ' on' : P.coins < BROOM_PRICE ? ' dim' : ''}" data-broom="1"><span><b>Broomstick</b><br><i>Fly over forests, water and walls. B to take off or land.</i></span><span>${P.hasBroom ? 'Owned' : BROOM_PRICE + ' coins'}</span></div>` : '');
       return;
     }
     $('shopList').innerHTML = `<h3>Potions <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>` + ITEM_KEYS.map((k) =>
@@ -2969,6 +2998,11 @@ const Voice = {
   }
   function closeShop() { SHOP.open = false; $('shop').classList.add('hide'); G.paused = false; }
   $('shopList').addEventListener('click', (e) => {
+    if (e.target.closest('[data-broom]')) {
+      if (P.hasBroom || P.coins < BROOM_PRICE) { SFX.fizzle(); return; }
+      P.coins -= BROOM_PRICE; P.hasBroom = true; SFX.learn(); toast('You bought a broomstick. Press B to fly.', 4000); buildShop(); save();
+      return;
+    }
     const gr = e.target.closest('[data-gear]');
     if (gr) { // buy a better sword or wand (replaces the old one)
       const i = +gr.dataset.gear, slot = SHOP.kind === 'smith' ? 'sword' : 'wand', w = (slot === 'sword' ? SWORDS : WANDS)[i];
@@ -3205,7 +3239,9 @@ const Voice = {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 4, seed: World.seed, known: [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
         x: P.inside ? (P.inside.x + 2.5) * TS : P.x, y: P.inside ? (P.inside.y + 4.55) * TS : P.y, // never save inside a house
-        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, books: P.books, points: P.points, stats: P.stats,
+        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, mount: P.mount ? { coat: P.mount.coat } : null,
+        foes: G.enemies.filter((e) => !e.dead && !e.boss && !e.extra && !e.sunBurn && Math.hypot(e.x - P.x, e.y - P.y) < 40 * TS)
+          .map((e) => ({ type: e.type, x: e.x, y: e.y, lvl: e.lvl, hp: e.hp, maxHp: e.maxHp, elite: e.elite || null, scale: e.scale, dmg: e.dmg, spd: e.spd, xp: e.xp, tier: e.tier })), points: P.points, stats: P.stats,
       }));
     } catch (err) { /* storage full or blocked */ }
   }
@@ -3223,7 +3259,15 @@ const Voice = {
       if (d.ex) World.importExplored(d.ex);
       P.quest = d.quest || null; P.questsDone = d.qd || 0; P.loot = new Set(d.loot || []);
       P.x = d.x; P.y = d.y;
-      if (!Number.isFinite(P.x) || blocked(P.x, P.y, PHW, false)) { P.x = World.spawn.x; P.y = World.spawn.y; }
+      G.time = Number.isFinite(d.time) ? d.time : 0; // the clock, day and season carry over
+      P.hasBroom = !!d.broom;
+      if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.z = FLY_H; } // saved in the air: still flying
+      else if (!Number.isFinite(P.x) || blocked(P.x, P.y, PHW, false)) { P.x = World.spawn.x; P.y = World.spawn.y; }
+      if (d.mount && !P.fly) { // still in the saddle
+        const h = { vid: -1, x: P.x, y: P.y, tx: P.x, ty: P.y, home: { x: P.x / TS, y: P.y / TS }, wait: 2, t: 0, moving: false, dir: { x: 0, y: 1 }, speed: 0, coat: d.mount.coat | 0 };
+        G.horses.push(h); P.mount = h;
+      }
+      for (const f of d.foes || []) if (KIND[f.type]) { spawnEnemy(f.type, f.x, f.y, 0, f.lvl); Object.assign(G.enemies[G.enemies.length - 1], f); } // the foes that were around you
       return true;
     } catch (err) { return false; }
   }
@@ -3267,6 +3311,7 @@ const Voice = {
     else if (k === ' ' && !e.repeat && P.z === 0 && G.deadT <= 0) { P.vz = P.mount ? 7.5 : 6.5; tone(300, 0.12, 'triangle', 0.04, 520); }
     else if (k === 't' && !e.repeat) interact();
     else if (k === 'r' && !e.repeat && !P.inside) toggleRide();
+    else if (k === 'b' && !e.repeat && !P.inside) toggleBroom();
     else if (k === 'shift' && !e.repeat) dodge();
   });
   addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; if (e.key.toLowerCase() === 'v' && SETTINGS.ptt) Voice.release(); });
@@ -8155,7 +8200,8 @@ function inject(mat, key, vCode, fade = false) {
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         vec3 pa = vOccWp - cameraPosition, ba = uPlayer - cameraPosition;
         float hh = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0), dd = length(pa - ba * hh), nd = length(pa);
-        if (uFadeOn > 0.5 && ((dd < 1.4 && hh < 0.98) || nd < 1.2)) { if (dd < 0.9 || nd < 0.8 || mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard; }`);
+        if (uFadeOn > 0.5 && ((dd < 1.4 && hh < 0.98) || nd < 1.2)) { if (dd < 0.9 || nd < 0.8 || mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard; }${fade === 'leaf' ? `
+        if (uFadeOn < 0.5 && nd < 4.0) { if (nd < 2.2 || mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard; }` : ''}`); // first person: leaves near the lens dither away
   };
 }
 const M = {
@@ -8184,8 +8230,8 @@ const M = {
   pupil: std({ color: '#111018', roughness: 0.2 }),
 };
 inject(M.grass, 'grass', 'float wv = sin(uTime * 1.9 + ip.x * 0.45 + ip.z * 0.3) * 0.6 + sin(uTime * 3.3 + ip.x * 1.1 - ip.z * 0.7) * 0.3; float hh = position.y * position.y; transformed.x += wv * hh * 1.4; transformed.z += wv * hh * 0.7;');
-inject(M.leaves, 'leaves', 'float sw = max(0.0, position.y - 0.9); transformed.x += sin(uTime * 1.3 + ip.x * 0.3 + ip.z * 0.2) * 0.05 * sw; transformed.z += cos(uTime * 1.1 + ip.z * 0.3) * 0.04 * sw;', true);
-inject(M.pine, 'pine', 'float sw = max(0.0, position.y - 1.0); transformed.x += sin(uTime * 1.1 + ip.x * 0.3) * 0.035 * sw;', true);
+inject(M.leaves, 'leaves', 'float sw = max(0.0, position.y - 0.9); transformed.x += sin(uTime * 1.3 + ip.x * 0.3 + ip.z * 0.2) * 0.05 * sw; transformed.z += cos(uTime * 1.1 + ip.z * 0.3) * 0.04 * sw;', 'leaf');
+inject(M.pine, 'pine', 'float sw = max(0.0, position.y - 1.0); transformed.x += sin(uTime * 1.1 + ip.x * 0.3) * 0.035 * sw;', 'leaf');
 
 for (const [k, m] of Object.entries({ bark: M.bark, rock: M.rock, brick: M.brick, roof: M.roof, plaster: M.plaster, wood: M.wood, stone: M.stone,
   metal: M.metal, gold: M.gold, window: M.window, boulder: M.boulder, bramble: M.bramble })) inject(m, k, '', true);
@@ -8435,7 +8481,7 @@ function chunkProps(cx, cz) {
       } else {
         const ty = b === 'savanna' ? 0.6 : b === 'jungle' ? 1.15 : b === 'swamp' ? 0.85 : 1; // flat acacias, tall jungle trees, squat swamp trees
         items.trunk.push({ ...p, rot: r * 6.28, s: [sc, sc * hs * ty, sc], c: WHITE });
-        const cs = [sc * (b === 'savanna' ? 1.7 : 1.1), sc * hs * (b === 'savanna' ? 0.45 : ty), sc * (b === 'savanna' ? 1.7 : 1.1)];
+        const cs = [sc * (b === 'savanna' ? 2.1 : 1.4), sc * hs * (b === 'savanna' ? 0.45 : ty), sc * (b === 'savanna' ? 2.1 : 1.4)];
         if (leaf) { const k = leaf[(r3 * leaf.length) | 0], v = lerp(0.85, 1.15, r); items.leafTint.push({ ...p, rot: r2 * 6.28, s: cs, c: new THREE.Color(k[0] * v, k[1] * v, k[2] * v) }); }
         else items.canopy.push({ ...p, rot: r2 * 6.28, s: cs, c: new THREE.Color(lerp(0.8, 1.2, r3), lerp(0.9, 1.1, r), lerp(0.75, 1.0, r2)) });
         trees.push([p.x, p.y + 1.6 * sc * hs * ty, p.z]);
@@ -8443,7 +8489,7 @@ function chunkProps(cx, cz) {
     } else if (t === T.PINE) {
       const pp = W.prop(x, y), p = at(pp.cx, pp.cy), sc = pp.sc, hs = pp.hs;
       items.pineTrunk.push({ ...p, rot: r * 6.28, s: [sc, sc * hs, sc] });
-      items[W.snowy(x, y) ? 'pine' : 'pineBare'].push({ ...p, rot: r2 * 6.28, s: [sc, sc * hs, sc] });
+      items[W.snowy(x, y) ? 'pine' : 'pineBare'].push({ ...p, rot: r2 * 6.28, s: [sc * 1.25, sc * hs, sc * 1.25] });
     } else if (t === T.ROCK) {
       const H = W.height(x, y), g = lerp(0.8, 1.1, r3), rb = W.biome(x, y), rt = rb === 'mesa' ? [1.25, 0.72, 0.5] : rb === 'ashland' ? [0.45, 0.42, 0.42] : [1, 1, 1];
       items.rock.push({ x: px0 + (r - 0.5) * 0.2, y: groundY(px0, pz0), z: pz0 + (r2 - 0.5) * 0.2, rot: r3 * 6.28, s: [0.82 + r * 0.08, H / 0.8, 0.82 + r2 * 0.08], c: new THREE.Color(g * rt[0], g * 0.97 * rt[1], g * 0.92 * rt[2]) }); // ~0.6 radius = its hitbox
@@ -9553,11 +9599,11 @@ function updateCamera(dt) {
     camera.lookAt(tmpV.copy(camera.position).add(fwd));
   } else if (mode === 'top') {
     const p = P.inside ? 1.08 : 0.98, D = P.inside ? Math.min(topDist, 8) : topDist; // ~56 degrees down, classic RPG angle (steeper indoors)
-    camera.position.set(px + Math.sin(yaw) * Math.cos(p) * D + rnd(sh), gy + Math.sin(p) * D + P.z * 0.6, pz + Math.cos(yaw) * Math.cos(p) * D + rnd(sh));
-    camera.lookAt(px, gy + 0.5 + P.z * 0.6, pz); // top-down follows the jump a little
+    camera.position.set(px + Math.sin(yaw) * Math.cos(p) * D + rnd(sh), gy + Math.sin(p) * D + P.z * (P.fly || P.flyDown ? 1 : 0.6), pz + Math.cos(yaw) * Math.cos(p) * D + rnd(sh));
+    camera.lookAt(px, gy + 0.5 + P.z * (P.fly || P.flyDown ? 1 : 0.6), pz); // top-down follows the jump a little
   } else {
     pitch = clamp(pitch, -0.25, 1.25);
-    head.set(px + Math.cos(yaw) * 0.55, gy + 1.15 + P.z * 0.35 + (P.mount ? 0.55 : 0), pz - Math.sin(yaw) * 0.55); // over the right shoulder; follows a third of the jump so it still reads
+    head.set(px + Math.cos(yaw) * 0.55, gy + 1.15 + P.z * (P.fly || P.flyDown ? 1 : 0.35) + (P.mount ? 0.55 : 0), pz - Math.sin(yaw) * 0.55); // over the right shoulder; follows a third of the jump so it still reads
     fwd.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     let d = 0.3;
     while (d < dist && !blocksCamera(head.x + fwd.x * (d + 0.25), head.y + fwd.y * (d + 0.25), head.z + fwd.z * (d + 0.25))) d += 0.25;
@@ -9671,14 +9717,21 @@ function syncPlayer(dt) {
   if (window.INCANT.look.v !== lookSeen) applyLook(window.INCANT.look);
   wiz.g.visible = G.deadT <= 0 && !fps && !(P.inv > 0 && Math.floor(G.time * 16) % 2);
   wiz.g.position.set(px, gy + P.z + ride, pz); // in the saddle when riding
+  if (!wiz.broom) { // the broomstick under your feet while flying
+    const b = new THREE.Group(), stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.4, 6), std({ color: 0x7a5232, roughness: 0.8 })), brush = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.45, 8), std({ color: 0xc9a05a, roughness: 0.95 }));
+    stick.rotation.x = brush.rotation.x = Math.PI / 2; stick.position.z = 0.15; brush.position.z = -0.7;
+    b.add(stick, brush); b.position.y = 0.03; wiz.g.add(b); wiz.broom = b;
+  }
+  wiz.broom.visible = !!(P.fly || P.flyDown);
   const casting = G.time - P.castT < 0.35, swinging = P.swingT > 0;
   const target = casting || swinging ? Math.atan2(aimDir.x, aimDir.y) : P.moving ? Math.atan2(P.dir.x, P.dir.y) : faceAng;
   faceAng = lerpAngle(faceAng, target, Math.min(1, dt * 12));
   wiz.g.rotation.y = faceAng;
   if (previewOn()) { wiz.g.visible = true; wiz.g.rotation.y = yaw + performance.now() / 1500; } // slow turntable
-  if (P.moving && !P.mount) walkPh += dt * 11;
-  const sw = P.moving && !P.mount ? Math.sin(walkPh) : 0;
-  wiz.body.position.y = P.moving && !P.mount ? Math.abs(Math.sin(walkPh)) * 0.035 : Math.sin(G.time * 2) * 0.006;
+  const strid = P.moving && !P.mount && !P.fly && !P.flyDown; // no walking legs in the saddle or on the broom
+  if (strid) walkPh += dt * 11;
+  const sw = strid ? Math.sin(walkPh) : 0;
+  wiz.body.position.y = strid ? Math.abs(Math.sin(walkPh)) * 0.035 : Math.sin(G.time * 2) * 0.006;
   wiz.body.rotation.z = sw * 0.04;
   if (swinging) { // sweep the sword arm across the front, with a fading slash arc
     const k = 1 - P.swingT / 0.25;
@@ -9714,7 +9767,7 @@ function syncPlayer(dt) {
   const k = casting ? 1 - (G.time - P.castT) / 0.35 : 0;
   wiz.orbMat.color.set(casting ? P.castCol : window.INCANT.look.orb).multiplyScalar(1.5 + k * 5); // your staff light, flashing the spell's colour while casting
   wiz.orbHalo.material.color.copy(wiz.orbMat.color).multiplyScalar(0.5);
-  if (P.moving && !P.mount && Math.random() < dt * 8) emit(fxSoft, px + rnd(0.15), gy + 0.05, pz + rnd(0.15), rnd(0.2), 0.25, rnd(0.2), 0.8, C_SMOKE, 0.12, 0.25, 0.25);
+  if (P.moving && !P.mount && !P.z && Math.random() < dt * 8) emit(fxSoft, px + rnd(0.15), gy + 0.05, pz + rnd(0.15), rnd(0.2), 0.25, rnd(0.2), 0.8, C_SMOKE, 0.12, 0.25, 0.25);
 }
 
 function track(map, list, make, update) {
