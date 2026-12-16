@@ -628,6 +628,22 @@ const World = {
     if (!a) this.explored.set(k, (a = new Uint8Array(CS * CS)));
     a[(y - cy * CS) * CS + (x - cx * CS)] = 1;
   },
+  exploreCircle(px, py, r) { // reveal every tile within r of (px, py), filling one chunk row at a time
+    const r2 = r * r;
+    for (let cy = Math.floor((py - r) / CS); cy <= Math.floor((py + r) / CS); cy++) for (let cx = Math.floor((px - r) / CS); cx <= Math.floor((px + r) / CS); cx++) {
+      const x0 = cx * CS, y0 = cy * CS, nx = Math.max(x0, Math.min(px, x0 + CS - 1)), ny = Math.max(y0, Math.min(py, y0 + CS - 1));
+      if ((nx - px) ** 2 + (ny - py) ** 2 > r2) continue; // chunk lies wholly outside the circle
+      const k = cx + ',' + cy;
+      let a = this.explored.get(k);
+      if (!a) this.explored.set(k, (a = new Uint8Array(CS * CS)));
+      for (let ly = 0; ly < CS; ly++) {
+        const dy = y0 + ly - py, rem = r2 - dy * dy;
+        if (rem < 0) continue;
+        const w = Math.sqrt(rem), lx0 = Math.max(0, Math.ceil(px - w) - x0), lx1 = Math.min(CS - 1, Math.floor(px + w) - x0);
+        if (lx1 >= lx0) a.fill(1, ly * CS + lx0, ly * CS + lx1 + 1);
+      }
+    }
+  },
   isExplored(x, y) {
     const cx = Math.floor(x / CS), cy = Math.floor(y / CS), a = this.explored.get(cx + ',' + cy);
     return !!a && a[(y - cy * CS) * CS + (x - cx * CS)] === 1;
@@ -2659,9 +2675,8 @@ const Voice = {
     }
 
     const ptx = Math.floor(P.x / TS), pty = Math.floor((P.y - 4) / TS);
-    for (let y = pty - 8; y <= pty + 8; y++) for (let x = ptx - 9; x <= ptx + 9; x++) {
-      if ((x - ptx) ** 2 + (y - pty) ** 2 <= 72) World.explore(x, y);
-    }
+    const er = Math.round((Math.max(2, Math.min(6, SETTINGS.view || 3)) + 0.5) * CS * 0.8); // the map uncovers as far as the render distance shows (where the world fades out)
+    if (ptx !== G.exX || pty !== G.exY || er !== G.exR) { G.exX = ptx; G.exY = pty; G.exR = er; World.exploreCircle(ptx, pty, er); }
   }
 
   // a foe's body as a sphere (tile units, height above ground) matching its 3D model, animation and size
