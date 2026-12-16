@@ -3516,12 +3516,15 @@ const Voice = {
   // ---------- save / load ----------
   function save() {
     if (!G.started || G.noSave || G.deadT > 0) return;
-    const gs = G.godSnap; // god mode's gifts are never saved
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        v: 4, seed: World.seed, known: gs ? gs.known : [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
-        x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // never save inside a house
-        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: gs ? gs.items : P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: gs ? gs.coins : P.coins, gear: gs ? gs.gear : P.gear, dragon: P.dragon, lairMap: P.lairKnown, books: P.books, time: G.time, broom: gs ? gs.broom : P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, sky: !!P.sky, mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
+        v: 4, seed: World.seed, known: [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
+        x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // outside the door (the fallback)
+        inside: P.inside ? { x: P.inside.x, y: P.inside.y, px: P.x, py: P.y } : null, // ...and where you stood indoors
+        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, lairMap: P.lairKnown, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
+        god: !!G.god, godSnap: G.godSnap || null, // god mode carries over a refresh; turning it off still gives your own things back
+        mana: P.mana, stamina: P.stamina, breath: P.breath, shield: P.shield, shieldT: P.shieldT, regen: P.regen || 0, veil: P.veil || 0, cd: P.cd, combatT: G.combatT ?? null, mvx: P.mvx || 0, mvy: P.mvy || 0,
+        pickups: G.pickups.filter((q) => q.life > 0 && Math.hypot(q.x - P.x, q.y - P.y) < 40 * TS).map(({ type, spell, kind, col, x, y, life }) => ({ type, spell, kind, col, x, y, life })), mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
         foes: G.enemies.filter((e) => !e.dead && !e.boss && !e.gar && !e.extra && !e.sunBurn && Math.hypot(e.x - P.x, e.y - P.y) < 40 * TS)
           .map((e) => ({ type: e.type, x: e.x, y: e.y, lvl: e.lvl, hp: e.hp, maxHp: e.maxHp, elite: e.elite || null, scale: e.scale, dmg: e.dmg, spd: e.spd, xp: e.xp, tier: e.tier })), points: P.points, stats: P.stats,
       }));
@@ -3533,9 +3536,12 @@ const Voice = {
       if (!d || d.v !== 4) return false;
       World.gen(d.seed); // same seed -> same world and spells, then replay the saved tile changes
       genSpells(d.seed); genSpecies(d.seed);
-      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = d.weapon === 'sword' ? 'sword' : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
+      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
       syncSpellWords();
-      applyStats(); P.hp = Math.max(1, Math.min(P.maxHp, d.hp || P.maxHp)); P.mana = P.maxMana;
+      applyStats(); P.hp = Math.max(1, Math.min(P.maxHp, d.hp || P.maxHp)); P.mana = Math.min(P.maxMana, Number.isFinite(d.mana) ? d.mana : P.maxMana);
+      if (Number.isFinite(d.stamina)) P.stamina = d.stamina; if (Number.isFinite(d.breath)) P.breath = d.breath;
+      P.shield = d.shield || 0; P.shieldT = d.shieldT || 0; P.regen = d.regen || 0; P.veil = d.veil || 0; P.cd = d.cd || {}; G.combatT = d.combatT ?? undefined; P.mvx = d.mvx || 0; P.mvy = d.mvy || 0;
+      if (d.god) { G.god = true; G.godSnap = d.godSnap || null; }
       World.applyMods(d.mods || {});
       P.buffs = d.buffs || (d.buff ? { [d.buff.kind]: d.buff.t } : {}); // older saves held one effect
       if (d.ex) World.importExplored(d.ex);
@@ -3545,12 +3551,14 @@ const Voice = {
       P.hasBroom = !!d.broom;
       const isl = d.sky && Number.isFinite(P.x) ? World.skyAt(P.x / TS, P.y / TS) : null;
       if (isl) { P.sky = isl; P.z = World.SKY_ALT; } // standing on a cloud
-      else if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.flyH = P.alt = d.flyH || FLY_H; P.z = Math.max(0, P.alt - World.groundH(P.x / TS, P.y / TS)); } // saved in the air: still flying (altitude above sea level)
+      else if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.flyH = d.flyH || FLY_H; P.alt = d.alt ?? P.flyH; P.z = Math.max(0, P.alt - World.groundH(P.x / TS, P.y / TS)); } // saved in the air: still flying, at the same altitude
       else if (!Number.isFinite(P.x) || blocked(P.x, P.y, PHW, false, true)) { P.x = World.spawn.x; P.y = World.spawn.y; }
       if (d.mount && !P.fly) { // still in the saddle
         const h = { vid: -1, x: P.x, y: P.y, tx: P.x, ty: P.y, home: { x: P.x / TS, y: P.y / TS }, wait: 2, t: 0, moving: false, dir: { x: 0, y: 1 }, speed: 0, coat: d.mount.coat | 0, hp: d.mount.hp || HORSE_HP };
         G.horses.push(h); P.mount = h;
       }
+      if (d.inside) { const h = World.housesNear(d.inside.x + 2.5, d.inside.y + 2, 6).find((o) => o.x === d.inside.x && o.y === d.inside.y); if (h) { P.inside = h; P.x = d.inside.px; P.y = d.inside.py; } } // back indoors
+      G.pickups = (d.pickups || []).filter((q) => q && q.type && Number.isFinite(q.x)); // what was lying on the ground
       for (const f of d.foes || []) if (KIND[f.type]) { spawnEnemy(f.type, f.x, f.y, 0, f.lvl); Object.assign(G.enemies[G.enemies.length - 1], f); } // the foes that were around you
       return true;
     } catch (err) { return false; }
@@ -3707,7 +3715,8 @@ const Voice = {
     G.noSave = true; localStorage.removeItem(SAVE_KEY); location.reload();
   });
   $('resetBtn').addEventListener('click', () => $('newWorldBtn').click());
-  addEventListener('beforeunload', save);
+  addEventListener('beforeunload', save); addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
   Voice.onSpell = (id) => {
     if (READER.open) { readerHeard(id); return; }
