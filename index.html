@@ -33,6 +33,10 @@ body { font-family: var(--font); color: #f3ecff; }
 .mp div { background: #3d6fae; }
 .st { height: .5em; }
 .st div { background: #6aa04a; }
+.bookf { display: flex; flex-wrap: wrap; gap: .35em; margin: .5em 0 .8em; }
+.bookf .brk { flex-basis: 100%; height: 0; }
+.bookf .chip { cursor: pointer; padding: .15em .6em; border: 1px solid rgba(236, 228, 212, .25); border-radius: 1em; font-size: .85em; color: #bdb4a2; user-select: none; }
+.bookf .chip.on { background: rgba(201, 166, 107, .22); color: #f1e7cf; border-color: #c9a66b; }
 .br div { background: #7ac8ff; }
 .xp { height: .35em; }
 .xp div { background: #c9a66b; }
@@ -485,6 +489,7 @@ const World = {
     return 'meadow';
   },
   snowy(x, y) { return this.temp(x, y) < 0.34; },
+  elev(x, y) { const s = this.seed, tr = this.tr(); return fbm(x / tr.hills, y / tr.hills, s) * 0.6 + fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - 0.12 - tr.sea; }, // continents and local rises; water below 0.44, rock high up
   baseTile(x, y) {
     const s = this.seed, tr = this.tr();
     const e = fbm(x / tr.hills, y / tr.hills, s) * 0.6 + fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - 0.12 - tr.sea; // local hills + continents/oceans
@@ -500,7 +505,7 @@ const World = {
       case 'mesa': return fbm(x / 6, y / 6, s + 17) > 0.7 ? T.ROCK : r < 0.02 ? T.TREE : T.SAND;
       case 'savanna': return r < 0.03 ? T.TREE : r < 0.035 ? T.ROCK : T.GRASS;
       case 'jungle': return m > 0.34 && r < 0.92 * d ? T.TREE : r < 0.06 ? T.FLOWER : r < 0.2 ? T.TREE : T.GRASS;
-      case 'swamp': return fbm(x / 6, y / 6, s + 500) > 0.6 ? T.WATER : r < 0.32 * d ? T.TREE : T.GRASS;
+      case 'swamp': return fbm(x / 6, y / 6, s + 500) > 0.6 && e < 0.5 ? T.WATER : r < 0.32 * d ? T.TREE : T.GRASS;
       case 'mushroom': return r < 0.24 * d ? T.TREE : r < 0.3 ? T.FLOWER : T.GRASS;
       case 'ashland': return r < 0.05 ? T.ROCK : r < 0.1 ? T.TREE : T.ASH;
       case 'forest': case 'autumn': case 'blossom':
@@ -3007,7 +3012,18 @@ const Voice = {
 
   // ---------- HUD ----------
   const H = { hpf: $('hpfill'), hpt: $('hptxt'), mpf: $('mpfill'), mpt: $('mptxt'), lv: $('lv'), xpf: $('xpfill') };
+  const BOOKF = { cats: new Set(['Jinx', 'Hex', 'Curse', 'Forbidden curse', 'Charm', 'Transfiguration', 'Protection', 'Healing']), ranks: new Set([1, 2, 3, 4, 5]) }; // what the spellbook shows
+  $('bookList').addEventListener('click', (e) => { // the checklist: tick categories and ranks on or off, or show everything
+    const c = e.target.closest('[data-bf]');
+    if (!c) return;
+    const v = c.dataset.bf, set = v[0] === 'r' ? BOOKF.ranks : BOOKF.cats, key = v[0] === 'r' ? +v.slice(2) : v.slice(2);
+    if (v === 'all') { ['Jinx', 'Hex', 'Curse', 'Forbidden curse', 'Charm', 'Transfiguration', 'Protection', 'Healing'].forEach((k) => BOOKF.cats.add(k)); [1, 2, 3, 4, 5].forEach((k) => BOOKF.ranks.add(k)); }
+    else if (v === 'none') { BOOKF.cats.clear(); BOOKF.ranks.clear(); }
+    else if (set.has(key)) set.delete(key); else set.add(key);
+    buildBook();
+  });
   function buildBook() {
+    const keep = $('bookList').scrollTop; requestAnimationFrame(() => { $('bookList').scrollTop = keep; });
     const CATS = [['Jinx', 'Jinxes'], ['Hex', 'Hexes'], ['Curse', 'Curses'], ['Forbidden curse', 'Forbidden curses'], ['Charm', 'Charms'], ['Transfiguration', 'Transfigurations'], ['Protection', 'Protection'], ['Healing', 'Healing']];
     const known = ORDER.filter((id) => P.known.has(id)), byRank = (a, b) => SPELLS[a].rank - SPELLS[b].rank || SPELLS[a].name.localeCompare(SPELLS[b].name);
     const card = (id) => {
@@ -3015,8 +3031,12 @@ const Voice = {
       return `<div class="spell" style="--c:${sp.col}"><div class="sn">${sp.name}</div><div class="ss">“${sp.say}” · or simply “${sp.plain}”</div>
         <div class="sd">${sp.desc}</div><div class="sm"><span>${catLabel(sp)}</span><span>Rank ${sp.rank}</span><span>${spellCost(id)} MP</span><span>${'★'.repeat(lv)}${'☆'.repeat(4 - lv)}</span><span>${P.casts[id] || 0} casts</span></div></div>`;
     };
-    $('bookList').innerHTML = CATS.map(([c, title]) => { // one section per category, weakest first inside it
-      const ids = known.filter((id) => catLabel(SPELLS[id]) === c).sort(byRank);
+    const chip = (key, label, on) => `<span class="chip${on ? ' on' : ''}" data-bf="${key}">${on ? '&#10003; ' : ''}${label}</span>`;
+    const bar = `<div class="bookf">${chip('all', 'Show all', false)}${chip('none', 'Hide all', false)}`
+      + CATS.map(([c, title]) => chip('c:' + c, title, BOOKF.cats.has(c))).join('') + '<i class="brk"></i>'
+      + [1, 2, 3, 4, 5].map((k) => chip('r:' + k, 'Rank ' + k, BOOKF.ranks.has(k))).join('') + '</div>';
+    $('bookList').innerHTML = bar + CATS.filter(([c]) => BOOKF.cats.has(c)).map(([c, title]) => { // one section per category, weakest first inside it
+      const ids = known.filter((id) => catLabel(SPELLS[id]) === c && BOOKF.ranks.has(SPELLS[id].rank)).sort(byRank);
       return ids.length ? `<h3>${title} <small>${ids.length}</small></h3>` + ids.map(card).join('') : '';
     }).join('') + `<p class="sh">${known.length} of ${ORDER.length} spells learned. ${nextHint()}</p>`;
   }
@@ -8417,8 +8437,26 @@ function vertexH(x, z) {
     if (t in WET) { wet += 0.25; depth += WET[t]; }
     if (FLAT.has(t)) flat += 0.25;
   }
-  const land = 0.04 + (Math.max(0, fbm(x / 10, z / 10, W.seed + 911) - 0.42) * 1.6 + fbm(x / 2.5, z / 2.5, W.seed + 912) * 0.08) * (1 - 0.85 * flat);
+  const land = 0.04 + (Math.max(0, fbm(x / 10, z / 10, W.seed + 911) - 0.42) * 1.6 + fbm(x / 2.5, z / 2.5, W.seed + 912) * 0.08) * (1 - 0.85 * flat) + bigH(x, z);
   return wet ? lerp(land, depth / (wet * 4), wet * wet) : land;
+}
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+function rawBig(x, z) { // rolling hills and mountain ranges; they only rise well inland (World elevation), so shores and swamp pools stay at the water line
+  const A = smooth(0.47, 0.78, W.elev(x, z));
+  if (A <= 0) return 0;
+  const m = smooth(0.42, 0.72, fbm(x / 140, z / 140, W.seed + 914)), ridge = 1 - Math.abs(fbm(x / 28, z / 28, W.seed + 915) * 2 - 1);
+  return A * (2.4 * fbm(x / 36, z / 36, W.seed + 913) + m * A * (12 + 8 * ridge)); // hills up to ~2, mountains up to ~20
+}
+function bigH(x, z) { // villages, dungeons, shrines, the lair and home sit on level ground carved into the slope
+  let w = 0, bh = 0;
+  const C = W.CELL, gx = Math.floor(x / C), gz = Math.floor(z / C);
+  for (let j = gz - 1; j <= gz + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) for (const st of W.cell(i, j).sites) {
+    const r0 = (st.r || 6) + 5, k = 1 - smooth(r0, r0 + 12, Math.hypot(x - st.x - 0.5, z - st.y - 0.5));
+    if (k > w) { w = k; bh = st.bh ?? (st.bh = rawBig(st.x + 0.5, st.y + 0.5)); }
+  }
+  const kh = 1 - smooth(18, 32, Math.hypot(x - 64.5, z - 64.5));
+  if (kh > w) { w = kh; bh = rawBig(64.5, 64.5); }
+  return w >= 1 ? bh : lerp(rawBig(x, z), bh, w);
 }
 const hcache = new Map(); // heights never change in play (gates swap between tiles of the same height class)
 function chunkHeights(cx, cz) {
@@ -8466,6 +8504,8 @@ function groundColor(x, z, out) {
   if (nat) { const k = BIOME_TINT[W.biome(x, z)], f = nat / 4; out.setRGB(out.r * lerp(1, k[0], f), out.g * lerp(1, k[1], f), out.b * lerp(1, k[2], f)); } // roads and plazas keep their colour
   out.multiplyScalar(0.25 * (0.82 + fbm(x / 4, z / 4, W.seed + 77) * 0.36));
   out.lerp(_c2.setRGB(out.r * 1.25, out.g * 1.1, out.b * 0.6), clamp((fbm(x / 9, z / 9, W.seed + 78) - 0.5) * 2, 0, 1) * 0.5); // dry patches
+  const H = terrainH(x, z);
+  if (H > 5 && nat) { out.lerp(_c2.set('#6e665b'), smooth(5, 11, H) * 0.7); if (H > 13) out.lerp(_c2.set('#e9eff6'), smooth(13, 17, H)); } // rocky mountainsides, snowy peaks
   return out.multiplyScalar(1 - tall * 0.09); // contact darkening at the base of tall things
 }
 
