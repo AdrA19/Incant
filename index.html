@@ -417,6 +417,7 @@ const REALM_SIZE = 420; // regions roughly twice as wide as before
 const World = {
   seed: 0,
   chunks: new Map(),   // "cx,cy" -> { t: tiles, v: variants } generated on first touch
+  propCache: new Map(), // tile key -> prop shape (trees need their biome, so keep them)
   stamps: new Map(),   // tile key -> tile: village, landmarks, roads (computed once per seed)
   mods: new Map(),     // tile key -> tile: persistent player changes (saved)
   explored: new Map(), // "cx,cy" -> Uint8Array bitmap for the minimap (saved)
@@ -545,11 +546,12 @@ const World = {
     switch (this.get(x, y)) {
       case T.WALL: case T.SEAL: case T.VEIL: return 1.6;
       case T.ROCK: return 1.1 + v * 0.15;
-      case T.HWALL: case T.DOOR: return 2.1;
-      case T.ROOF: return 3.4;
+      case T.HWALL: case T.DOOR: return 2.85; // the wall, under the roof's eaves
+      case T.ROOF: return 3.6; // the ridge
       case T.BRAMBLE: return 0.8;
-      case T.TREE: { const p = this.prop(x, y), b = this.biome(x, y); return b === 'desert' || b === 'mesa' ? 1.45 * p.sc * (0.8 + hash2(x, y, 503) * 0.5) : 2.75 * p.sc * p.hs; } // cactus: its drawn height
-      case T.PINE: { const p = this.prop(x, y); return 2.75 * p.sc * p.hs; }
+      case T.TREE: return this.prop(x, y).top; // tree, cactus, mushroom or snag: its drawn height
+      case T.PINE: { const p = this.prop(x, y); return 2.65 * p.sc * p.hs; }
+      case T.WAYSTONE: return 1.96;
       case T.BOULDER: return 0.95;
       default: return 0;
     }
@@ -572,9 +574,28 @@ const World = {
   // ---- hitboxes (tile units). Trees, pines, rocks and boulders are round and placed/sized exactly like their
   // 3D models; everything else solid is a full tile square (keeps gates like thorns, walls and water airtight). ----
   prop(x, y) {
-    const t = this.get(x, y), r = hash2(x, y, 501), r2 = hash2(x, y, 502), r3 = hash2(x, y, 503);
+    const t = this.get(x, y);
+    if (t !== T.TREE && t !== T.PINE && t !== T.ROCK && t !== T.BOULDER) return null;
+    const k = x + ',' + y, c = this.propCache.get(k);
+    if (c && c.t === t) return c;
+    if (this.propCache.size > 40000) this.propCache.clear();
+    const p = this.propMake(x, y, t);
+    this.propCache.set(k, p);
+    return p;
+  },
+  propMake(x, y, t) {
+    const r = hash2(x, y, 501), r2 = hash2(x, y, 502), r3 = hash2(x, y, 503);
     // trees sit anywhere in their tile (no grid look) and run a little taller
-    if (t === T.TREE) return { t, cx: x + 0.5 + (r - 0.5) * 0.76, cy: y + 0.5 + (r2 - 0.5) * 0.76, sc: 0.85 + r3 * 0.4, hs: (1.5 + hash2(x, y, 504) * 0.7) * 1.7, tw: 0.8 + hash2(x, y, 505) * 0.7 };
+    if (t === T.TREE) {
+      const sc = 0.85 + r3 * 0.4, hs = (1.5 + hash2(x, y, 504) * 0.7) * 1.7, tw = 0.8 + hash2(x, y, 505) * 0.7, b = this.biome(x, y);
+      const p = { t, cx: x + 0.5 + (r - 0.5) * 0.76, cy: y + 0.5 + (r2 - 0.5) * 0.76, sc, hs, tw };
+      // vertical shape, matching the view's models: trunk radius below cb, canopy radius cr from cb up to top
+      if (b === 'desert' || b === 'mesa') Object.assign(p, { top: 1.45 * sc * (0.8 + r3 * 0.5), cb: 99, trunk: 0.3 * sc }); // cactus
+      else if (b === 'mushroom') { const Y = sc * hs * 0.85; Object.assign(p, { top: 1.39 * Y, cb: 1.0 * Y, trunk: 0.2 * sc, cr: 0.78 * sc }); }
+      else if (b === 'ashland') Object.assign(p, { top: 1.8 * sc * hs, cb: 99, trunk: 0.13 * sc * tw }); // dead snag
+      else { const Y = sc * hs * (b === 'savanna' ? 0.5 : (b === 'jungle' ? 1.15 : b === 'swamp' ? 0.85 : 1) * 1.15); Object.assign(p, { top: 2.5 * Y, cb: 0.85 * Y, trunk: 0.13 * sc * tw, cr: (b === 'savanna' ? 2.0 : 1.4) * sc }); }
+      return p;
+    }
     if (t === T.PINE) return { t, cx: x + 0.5 + (r - 0.5) * 0.7, cy: y + 0.5 + (r2 - 0.5) * 0.7, sc: 0.9 + r3 * 0.35, hs: (1.3 + hash2(x, y, 504) * 0.55) * 1.7, tw: 0.8 + hash2(x, y, 505) * 0.6 };
     if (t === T.ROCK) return { t, cx: x + 0.5 + (r - 0.5) * 0.2, cy: y + 0.5 + (r2 - 0.5) * 0.2, sc: 1 };
     if (t === T.BOULDER) return { t, cx: x + 0.5, cy: y + 0.5, sc: 1 };
@@ -582,9 +603,9 @@ const World = {
   },
   // horizontal radius of a round prop at height h above the ground (0 = nothing there)
   propRadius(p, h, x, y) {
-    if (p.t === T.TREE) return h < 0.75 * p.sc * p.hs ? 0.13 * p.sc * p.tw : h < 2.75 * p.sc * p.hs ? 1.3 * p.sc : 0; // trunk, then canopy
+    if (p.t === T.TREE) return h >= p.top ? 0 : h < p.cb ? p.trunk : p.cr; // trunk, then canopy (see propMake)
     if (p.t === T.PINE) {
-      const b = 0.38 * p.sc * p.hs, top = 2.75 * p.sc * p.hs;
+      const b = 0.38 * p.sc * p.hs, top = 2.65 * p.sc * p.hs;
       return h < b ? 0.09 * p.sc * p.tw : h < top ? 1.15 * p.sc * (1 - (h - b) / (top - b)) : 0;
     }
     if (p.t === T.ROCK) { const H = this.height(x, y); return h < H ? 0.6 * Math.sqrt(1 - (h / H) ** 2) : 0; }
@@ -608,7 +629,7 @@ const World = {
       if (p) { const r = this.propRadius(p, h, tx, ty); if (r && hitCircle(p.cx, p.cy, r)) return true; continue; }
       if (tx + 1 > x0 && tx < x1 && ty + 1 > y0 && ty < y1) return true;
     }
-    return false;
+    return h < 2.06 && this.posts().some((c) => hitCircle(c.cx, c.cy, c.r)); // lantern posts
   },
   boxBlocked(x0, y0, x1, y1, fly, wade) { // wade: water doesn't block (the player on foot)
     const hitCircle = (cx, cy, r) => { const dx = cx - Math.min(Math.max(cx, x0), x1), dy = cy - Math.min(Math.max(cy, y0), y1); return dx * dx + dy * dy < r * r; };
@@ -851,7 +872,7 @@ const World = {
     this.seed = seed;
     this.traits = this.rollTraits(seed); this.realms.clear();
     this.chunks.clear(); this.stamps.clear(); this.cells.clear(); this.mods = new Map(); this.explored.clear();
-    this.ice.clear(); this.burning = []; this.burnSet.clear();
+    this.ice.clear(); this.burning = []; this.burnSet.clear(); this.propCache.clear();
     this.tomes = []; this.ruins = null;
     const { get, S, circle, road, house } = this.stamper(this.stamps);
     circle(64, 64, 10.5, T.GRASS);
@@ -1539,7 +1560,7 @@ const Voice = {
     mount: null, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
     swingT: 0, swingCd: 0, zapT: 0, stamina: 100, staminaT: 0, breath: 100, wade: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], gear: { sword: 0, wand: 0 }, points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
   };
-  const FLY_H = 12.5, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
+  const FLY_H = 16, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
   const cam = { x: 0, y: 0 };
   const keys = {};
   const mouse = { x: 0, y: 0, on: false };
@@ -1669,7 +1690,7 @@ const Voice = {
   const combatLeft = () => G.enemies.some((e) => !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 8 * TS) ? -1 : Math.max(0, 6 - (G.time - (G.combatT || -99))); // -1: a foe is close; else seconds of combat left (0 = out of combat)
   const inPeace = () => P.inside || World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) === 2; // villages: no blades, no spells but healing
   const peaceFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Peaceful ground', '#bdb4a2'); };
-  const airFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Land first (B)', '#bdb4a2'); }; // no spells or blades from the broom
+  const airFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Land first (B)', '#bdb4a2'); }; // no blades from the broom (spells are fine)
   const buffOn = (k) => (P.buffs[k] || 0) > 0; // effects stack: each kind keeps its own timer
   const ITEMS = {
     heal: { name: 'Healing draught', short: 'Healing', col: '#e0505a', desc: 'Restores half your health.' },
@@ -1714,7 +1735,6 @@ const Voice = {
     if (!sp) return;
     if (!P.known.has(id)) { toast(`You don't know ${sp.name} (${sp.plain}) yet.`); SFX.fizzle(); return; }
     if (G.time < (P.cd[id] || 0)) return;
-    if (P.fly || P.flyDown) { P.cd[id] = G.time + 0.5; airFizzle(); return; }
     if (inPeace() && sp.shape !== 'mend' && sp.shape !== 'regen') { P.cd[id] = G.time + 0.5; peaceFizzle(); return; }
     const cost = spellCost(id);
     if (P.mana < cost) { toast('Not enough mana...'); SFX.fizzle(); return; }
@@ -2404,7 +2424,7 @@ const Voice = {
     return false;
   }
   function movePlayer(dx, dy) {
-    if (!P.inside && (P.fly || P.flyDown)) { if (P.fly) { const free = (x, y) => !World.flyBlocked((x - PHW) / TS, (y - PHW) / TS, (x + PHW) / TS, (y + PHW) / TS, P.z + 0.3), n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4)); for (let i = 0; i < n; i++) { if (free(P.x + dx / n, P.y)) P.x += dx / n; if (free(P.x, P.y + dy / n)) P.y += dy / n; } } return; } // on the broom you have your walking-size body, and only what reaches your height blocks; landing holds still
+    if (!P.inside && (P.fly || P.flyDown)) { if (P.fly) { const free = (x, y) => !World.flyBlocked((x - PHW) / TS, (y - PHW) / TS, (x + PHW) / TS, (y + PHW) / TS, P.z + 0.3), stuck = !free(P.x, P.y), n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4)); for (let i = 0; i < n; i++) { if (stuck || free(P.x + dx / n, P.y)) P.x += dx / n; if (stuck || free(P.x, P.y + dy / n)) P.y += dy / n; } } return; } // on the broom you have your walking-size body, and only what reaches your height blocks; landing holds still
     if (!P.inside) {
       const lock = dungeonLock(), ox = P.x, oy = P.y;
       moveEnt(P, dx, dy, P.mount ? PHW + 0.5 : PHW, false, 2); // into any water, on foot or on horseback
@@ -2563,10 +2583,12 @@ const Voice = {
 
     World.update(dt, P);
     for (const s of G.foeShots) { // boss orbs: walls stop them, a dodge's i-frames slip them
-      s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt;
-      if (World.solid(Math.floor(s.x / TS), Math.floor((s.y + 8) / TS), true)) s.life = 0;
+      if (s.z === undefined) { const sp = Math.hypot(s.vx, s.vy) || 1; s.z = 0.5; s.vz = P.z > 1 ? P.z / Math.max(0.1, Math.hypot(P.x - s.x, P.y - 8 - s.y) / sp) : 0; } // aimed up at you when you fly
+      s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
+      const stx = Math.floor(s.x / TS), sty = Math.floor((s.y + 8) / TS);
+      if (World.solid(stx, sty, true) && (s.z < 1.5 || s.z < World.height(stx, sty))) s.life = 0;
       else if (World.regionAt(Math.floor(s.x / TS), Math.floor((s.y + 8) / TS)) === 2) { s.life = 0; burst(s.x, s.y, ['#cfe8ff', '#ffffff'], 4, 20, 0.3); } // villages are warded: arrows and orbs fizzle at the edge
-      else if (!P.inside && Math.hypot(P.x - s.x, P.y - 8 - s.y) < 7 && P.z < 0.7) { s.life = 0; hurtPlayer(s.dmg, s.x, s.y); }
+      else if (!P.inside && Math.hypot(P.x - s.x, P.y - 8 - s.y) < 7 && Math.abs(P.z + 0.5 - s.z) < 0.7) { s.life = 0; hurtPlayer(s.dmg, s.x, s.y); }
     }
     G.foeShots = G.foeShots.filter((s) => s.life > 0);
     G.fireT = (G.fireT || 0) - dt;
@@ -2715,8 +2737,15 @@ const Voice = {
     const decay = Math.pow(0.001, dt);
     P.kbx *= decay; P.kby *= decay;
     P.inv = Math.max(0, P.inv - dt);
-    if (P.fly) P.flyH = Math.max(1, World.height(Math.floor(P.x / TS), Math.floor(P.y / TS)) + 0.5, Math.min(200, P.flyH + ((keys[' '] ? 1 : 0) - (keys.c ? 1 : 0)) * 12 * dt)); // Space climbs, C sinks, never into what is below you
-    if (P.fly || P.flyDown) { P.vz = 0; P.z = P.fly ? P.z + (P.flyH - P.z) * Math.min(1, dt * 3) : Math.max(0, P.z - Math.max(9, P.z * 1.5) * dt); if (P.flyDown && !P.z) P.flyDown = false; } // follow the broom's height, or sink gently to land
+    if (P.fly) P.flyH = Math.max(1, Math.min(200, P.flyH + ((keys[' '] ? 1 : 0) - (keys.c ? 1 : 0)) * 12 * dt)); // Space climbs, C sinks
+    if (P.fly || P.flyDown) { // follow the broom's height, or sink gently to land; treetops, roofs and rocks stop you rising or sinking into them
+      P.vz = 0;
+      const nz = P.fly ? P.z + (P.flyH - P.z) * Math.min(1, dt * 3) : Math.max(0, P.z - Math.max(9, P.z * 1.5) * dt), bx = [(P.x - PHW) / TS, (P.y - PHW) / TS, (P.x + PHW) / TS, (P.y + PHW) / TS];
+      if (World.flyBlocked(...bx, P.z + 0.3) || !World.flyBlocked(...bx, nz + 0.3)) P.z = nz; // (already inside something: move freely so you can't get stuck)
+      else if (P.flyDown) { P.flyDown = false; P.fly = true; P.flyH = P.z; toast('Something is in the way below.', 2000); }
+      else P.flyH = P.z;
+      if (P.flyDown && !P.z) P.flyDown = false;
+    }
     else if (P.z > 0 || P.vz > 0) { P.vz -= 22 * dt; P.z = Math.max(0, P.z + P.vz * dt); if (P.z === 0) P.vz = 0; }
     P.mana = Math.min(P.maxMana, P.mana + (2 + 0.25 * P.level) * (buffOn('arcana') ? 2.5 : 1) * dt);
     if (buffOn('vigor')) P.hp = Math.min(P.maxHp, P.hp + 0.8 * dt);
@@ -2834,7 +2863,7 @@ const Voice = {
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
       if (d > 34 * TS) { e.dead = true; continue; }
       let vx = 0, vy = 0;
-      const chase = G.deadT <= 0 && !(P.veil > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0); // veiled, asleep, bound or transfigured: no hunting you
+      const chase = G.deadT <= 0 && !(P.veil > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0) && P.z < 8; // veiled, asleep, bound or transfigured: no hunting you; flying high, you're out of sight
       if (e.boss && chase && !P.inside && d < 14 * TS) bossAct(e, dx, dy, d, dt);
       if (e.slamT > 0 && (e.slamT -= dt) <= 0) bossSlam(e);
       if (e.type === 'slime') {
@@ -2859,7 +2888,7 @@ const Voice = {
         if (chase && d < 11 * TS) {
           const want = d < 4.5 * TS ? -1 : d > 7 * TS ? 1 : 0, side = Math.sin(e.t * 0.8 + e.seed) * 0.6;
           vx = (dx / d * want - dy / d * side) * e.spd; vy = (dy / d * want + dx / d * side) * e.spd;
-          if (e.shotT <= 0 && d < 9 * TS && !(e.frozen > 0) && !inPeace()) {
+          if (e.shotT <= 0 && Math.hypot(d, P.z * TS) < 9 * TS && !(e.frozen > 0) && !inPeace()) {
             e.shotT = 2.2 + Math.random() * 0.8;
             const a = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.08;
             G.foeShots.push({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, life: 2, dmg: Math.max(1, e.dmg), col: '#e8dcc0', arrow: true });
@@ -9818,9 +9847,19 @@ function syncPlayer(dt) {
   sinkS += ((P.wade === 2 ? 0.6 : P.wade ? 0.3 : 0) - sinkS) * Math.min(1, dt * 3);
   wiz.g.position.set(px, gy + P.z + ride - sinkY(), pz); // in the saddle when riding, lower in water
   if (!wiz.broom) { // the broomstick under your feet while flying
-    const b = new THREE.Group(), stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.4, 6), std({ color: 0x7a5232, roughness: 0.8 })), brush = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.45, 8), std({ color: 0xc9a05a, roughness: 0.95 }));
-    stick.rotation.x = brush.rotation.x = Math.PI / 2; stick.position.z = 0.15; brush.position.z = -0.7;
-    b.add(stick, brush); b.position.y = 0.03; wiz.g.add(b); wiz.broom = b;
+    const b = new THREE.Group(), stick = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.028, 1.45, 7), std({ color: 0x6e4528, roughness: 0.75 }));
+    stick.rotation.x = Math.PI / 2; stick.position.z = 0.17; b.add(stick);
+    const up = new THREE.Vector3(0, 1, 0), twigs = [[], []]; // a fan of thin twigs, two straw shades, bound to the handle
+    for (let i = 0; i < 34; i++) {
+      const a = i * 2.39996, rr = 0.03 + (i % 5) * 0.006, R = 0.07 + ((i * 7) % 11) / 11 * 0.11, len = 0.5 + ((i * 3) % 7) / 7 * 0.12;
+      const from = new THREE.Vector3(Math.cos(a) * rr, Math.sin(a) * rr, -0.5), to = new THREE.Vector3(Math.cos(a) * R, Math.sin(a) * R * 0.75 - 0.02, -0.5 - len);
+      const dir = to.clone().sub(from), g = new THREE.CylinderGeometry(0.006, 0.0105, dir.length(), 4);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, dir.clone().normalize())).translate((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
+      twigs[i % 3 ? 0 : 1].push(g);
+    }
+    b.add(new THREE.Mesh(mergeGeometries(twigs[0]), std({ color: 0xc9a05a, roughness: 0.95 })), new THREE.Mesh(mergeGeometries(twigs[1]), std({ color: 0x9a7438, roughness: 0.95 })));
+    for (const z of [-0.48, -0.56]) { const band = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.011, 5, 12), std({ color: 0x4a3020, roughness: 0.9 })); band.position.z = z; b.add(band); } // cord bindings
+    b.position.y = 0.03; wiz.g.add(b); wiz.broom = b;
   }
   wiz.broom.visible = !!(P.fly || P.flyDown);
   const casting = G.time - P.castT < 0.35, swinging = P.swingT > 0;
@@ -9942,6 +9981,16 @@ function makeHorse(h) {
   });
   return { g, body, legs, ph: 0 };
 }
+// hoofprints: small dark marks horses leave behind, fading out over ~25 s
+const PRINTS = 160, printMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.06, 8).rotateX(-Math.PI / 2).scale(1, 1, 1.3), new THREE.MeshBasicMaterial({ color: 0x2a2016, transparent: true, opacity: 0.45, depthWrite: false }), PRINTS);
+const printAt = Array.from({ length: PRINTS }, () => ({ t: -1e9, x: 0, y: 0, z: 0 })), pm4 = new THREE.Matrix4(), pq = new THREE.Quaternion(), pv = new THREE.Vector3(), ps = new THREE.Vector3();
+let printN = 0;
+printMesh.frustumCulled = false; scene.add(printMesh);
+function addPrint(x, z) { const t = tileAt(x, z); if (t === T.WATER || t === T.DEEP || t === T.BRIDGE) return; printAt[printN] = { t: G.time, x, y: groundY(x, z) + 0.015, z }; printN = (printN + 1) % PRINTS; }
+function syncPrints() {
+  for (let i = 0; i < PRINTS; i++) { const p = printAt[i], k = 1 - (G.time - p.t) / 25; printMesh.setMatrixAt(i, k > 0 && k <= 1 ? pm4.compose(pv.set(p.x, p.y, p.z), pq, ps.setScalar(Math.min(1, k / 0.3))) : pm4.makeScale(0, 0, 0)); }
+  printMesh.instanceMatrix.needsUpdate = true;
+}
 const npcObjs = new Map(), horseObjs = new Map(), zoneObjs = new Map(), ringObjs = new Map(), meteorObjs = new Map(), foeShotObjs = new Map();
 const POISON_TRAIL = new THREE.Color(1.4, 2.6, 0.4);
 const shieldBubble = new THREE.Mesh(new THREE.IcosahedronGeometry(0.85, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1, 1.8), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, wireframe: true }));
@@ -9964,7 +10013,12 @@ function syncWorldObjects(dt) {
     o.legs.forEach((L, i) => { L.rotation.x = Math.sin(o.ph + (i === 0 || i === 3 ? 0 : Math.PI)) * a; });
     o.body.rotation.x = h.speed > 0.6 ? Math.sin(o.ph * 2) * 0.03 : 0;
     if (h.speed > 0.6 && Math.random() < dt * 20) emit(fxSoft, x + rnd(0.3), gy + 0.05, z + rnd(0.3), rnd(0.3), 0.3, rnd(0.3), 0.9, C_SMOKE, 0.16, 0.3, 0.3);
+    if (h.moving && h.speed > 0 && (o.printT = (o.printT || 0) - dt) <= 0) { // a trail of hoofprints, left and right
+      o.printT = h.speed > 1.5 ? 0.14 : h.speed > 0.6 ? 0.2 : 0.32; o.side = -(o.side || 1);
+      const r = o.g.rotation.y; addPrint(x + Math.cos(r) * 0.13 * o.side - Math.sin(r) * 0.3, z - Math.sin(r) * 0.13 * o.side - Math.cos(r) * 0.3);
+    }
   });
+  syncPrints();
   track(enemyObjs, G.enemies, (e) => {
     const o = ({ slime: makeSlime, wisp: makeWisp, brute: makeBrute, wolf: makeWolf, archer: makeArcher, bat: makeBat, dragon: makeDragon }[e.type] || makeWisp)(e.tier);
     if (e.elite) { const h = halo('#ff3040', 1.8, 1.3); h.position.y = 0.15; o.g.add(h); } // elites glow red underfoot
@@ -10063,9 +10117,9 @@ function syncWorldObjects(dt) {
     g.add(new THREE.Mesh(foeShotGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(s.col).multiplyScalar(3) })), halo(s.col, 1.3, 1.8));
     return { g, trail: new THREE.Color(s.col).multiplyScalar(2) };
   }, (s, o) => {
-    const x = s.x / TS, z = (s.y + 8) / TS, y = groundY(x, z) + 0.6;
+    const x = s.x / TS, z = (s.y + 8) / TS, y = groundY(x, z) + 0.1 + (s.z ?? 0.5);
     o.g.position.set(x, y, z);
-    if (o.arrow) { o.g.lookAt(x + s.vx, y, z + s.vy); return; }
+    if (o.arrow) { o.g.lookAt(x + s.vx, y + (s.vz || 0) * TS, z + s.vy); return; }
     for (let i = spawnN(60, dt); i > 0; i--) emit(fxGlow, x + rnd(0.1), y + rnd(0.1), z + rnd(0.1), rnd(0.3), rnd(0.3), rnd(0.3), 0.4, o.trail, 0.14);
   });
   shieldBubble.visible = P.shield > 0 && !fps;
