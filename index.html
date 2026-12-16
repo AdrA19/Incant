@@ -548,7 +548,7 @@ const World = {
       case T.HWALL: case T.DOOR: return 2.1;
       case T.ROOF: return 3.4;
       case T.BRAMBLE: return 0.8;
-      case T.TREE: { const p = this.prop(x, y); return 2.4 * p.sc * p.hs; }
+      case T.TREE: { const p = this.prop(x, y); return 2.75 * p.sc * p.hs; }
       case T.PINE: { const p = this.prop(x, y); return 2.75 * p.sc * p.hs; }
       case T.BOULDER: return 0.95;
       default: return 0;
@@ -582,10 +582,10 @@ const World = {
   },
   // horizontal radius of a round prop at height h above the ground (0 = nothing there)
   propRadius(p, h, x, y) {
-    if (p.t === T.TREE) return h < 0.75 * p.sc * p.hs ? 0.13 * p.sc * p.tw : h < 2.4 * p.sc * p.hs ? 1.0 * p.sc : 0; // trunk, then canopy
+    if (p.t === T.TREE) return h < 0.75 * p.sc * p.hs ? 0.13 * p.sc * p.tw : h < 2.75 * p.sc * p.hs ? 1.3 * p.sc : 0; // trunk, then canopy
     if (p.t === T.PINE) {
       const b = 0.38 * p.sc * p.hs, top = 2.75 * p.sc * p.hs;
-      return h < b ? 0.09 * p.sc * p.tw : h < top ? 1.0 * p.sc * (1 - (h - b) / (top - b)) : 0;
+      return h < b ? 0.09 * p.sc * p.tw : h < top ? 1.15 * p.sc * (1 - (h - b) / (top - b)) : 0;
     }
     if (p.t === T.ROCK) { const H = this.height(x, y); return h < H ? 0.6 * Math.sqrt(1 - (h / H) ** 2) : 0; }
     const k = (h - 0.35) / 0.6; // boulder
@@ -603,7 +603,7 @@ const World = {
     const hitCircle = (cx, cy, r) => { const dx = cx - Math.min(Math.max(cx, x0), x1), dy = cy - Math.min(Math.max(cy, y0), y1); return dx * dx + dy * dy < r * r; };
     for (let ty = Math.floor(y0) - 1; ty <= Math.floor(y1) + 1; ty++) for (let tx = Math.floor(x0) - 1; tx <= Math.floor(x1) + 1; tx++) {
       if (!this.solid(tx, ty, fly)) continue;
-      if (wade) { const w = this.get(tx, ty); if (w === T.WATER || w === T.DEEP) continue; }
+      if (wade) { const w = this.get(tx, ty); if (w === T.WATER || (w === T.DEEP && wade !== 1)) continue; } // wade 1: shallows only
       const p = this.prop(tx, ty);
       if (p) { if (hitCircle(p.cx, p.cy, this.walkR(p, tx, ty))) return true; continue; }
       let a0 = tx, a1 = tx + 1, b0 = ty, b1 = ty + 1;
@@ -1528,7 +1528,7 @@ const Voice = {
     mount: null, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buff: null, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
     swingT: 0, swingCd: 0, zapT: 0, stamina: 100, staminaT: 0, breath: 100, wade: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], gear: { sword: 0, wand: 0 }, points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
   };
-  const FLY_H = 12.5, BROOM_PRICE = 120; // broom altitude in tiles above the ground (over the tallest trees), and its price
+  const FLY_H = 12.5, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
   const cam = { x: 0, y: 0 };
   const keys = {};
   const mouse = { x: 0, y: 0, on: false };
@@ -1932,7 +1932,7 @@ const Voice = {
     lvl = lvl || monsterLevel(World.realmAt(Math.floor(x / TS), Math.floor(y / TS)).lvl);
     const f = 1 + (lvl - 1) * 0.6, tier = lvl <= 2 ? 0 : lvl <= 4 ? 1 : 2, K = KIND[type];
     const e = {
-      type, x, y, hp: K.hp * f, tier, dmg: Math.round(1 + (f - 1) * 0.8) + K.dmg, spd: K.spd * 0.75 * lvlSpd(lvl), xp: Math.round(K.xp * f), scale: 1,
+      type, x, y, hp: K.hp * f, tier, dmg: Math.round(1 + (f - 1) * 0.8) + K.dmg, spd: K.spd * 0.9 * lvlSpd(lvl), xp: Math.round(K.xp * f), scale: 1,
       t: Math.random() * 6, seed: Math.random() * 6, slow: 0, flash: 0, kbx: 0, kby: 0, hop: 0, hopT: Math.random(), hvx: 0, hvy: 0, dead: false, burn: 0, poison: 0, dotT: 0,
     };
     if (Math.random() < Math.min(0.45, 0.05 + 0.04 * lvl)) { // elites grow common where the danger is high
@@ -2002,7 +2002,7 @@ const Voice = {
   function spawnBoss(type, x, y, lvl, key) {
     spawnEnemy(type, x, y, 0, lvl);
     const e = G.enemies[G.enemies.length - 1], r = Math.random(), K = KIND[type];
-    Object.assign(e, { elite: null, scale: type === 'dragon' ? 1 : type === 'brute' ? 1.7 : 2.2, lvl, spd: K.spd * 0.85 * 0.75 * lvlSpd(lvl), dmg: 1 + Math.floor(lvl / 3) + K.dmg, xp: Math.round(K.xp * (1 + (lvl - 1) * 0.6) * 5) });
+    Object.assign(e, { elite: null, scale: type === 'dragon' ? 1 : type === 'brute' ? 1.7 : 2.2, lvl, spd: K.spd * 0.85 * 0.9 * lvlSpd(lvl), dmg: 1 + Math.floor(lvl / 3) + K.dmg, xp: Math.round(K.xp * (1 + (lvl - 1) * 0.6) * 5) });
     e.hp = e.maxHp = (25 + 12 * lvl) * (type === 'dragon' ? 2.5 : type === 'brute' ? 1.3 : type === 'wisp' ? 0.8 : 1); // a fight of roughly half a minute
     e.boss = { name: personName(r) + ' ' + BOSS_TITLES[type][((r * 97) % 1 * 4) | 0], key, t: 2.5, phase: 1 };
     banner(e.boss.name, `Level ${lvl} ${SPECIES[type].toLowerCase()} boss`);
@@ -2099,11 +2099,16 @@ const Voice = {
       floatText(P.x, P.y - 22, 'blocked', '#9ec8ff');
       if (dmg <= 0) { P.inv = 0.5; return; }
     }
+    if (P.mount) { // the horse takes half the blow; hurt badly enough, it throws you and bolts
+      const h = P.mount, take = dmg / 2;
+      h.hp = (h.hp ?? HORSE_HP) - take; dmg -= take;
+      if (h.hp <= 0) { toggleRide(); G.horses = G.horses.filter((o) => o !== h); toast('Your horse is badly hurt and bolts!', 3000); }
+    }
     P.hp -= dmg; P.inv = 1;
     const dx = P.x - fx, dy = P.y - fy, l = Math.hypot(dx, dy) || 1;
     P.kbx = dx / l * 170; P.kby = dy / l * 170;
     G.shake = 3; G.flash = 0.15; G.flashCol = '#ff3030';
-    floatText(P.x, P.y - 20, dmg, '#ff6a6a'); SFX.hurt();
+    floatText(P.x, P.y - 20, Math.round(dmg * 10) / 10, '#ff6a6a'); SFX.hurt();
     if (P.hp <= 0) {
       P.hp = 0; G.deadT = 2.5;
       const lostC = Math.floor(P.coins * 0.3); let lostP = 0; // the healer's fee, and what spilled on the way
@@ -2391,7 +2396,7 @@ const Voice = {
     if (!P.inside && (P.fly || P.flyDown)) { if (P.fly) { const free = (x, y) => World.height(Math.floor(x / TS), Math.floor(y / TS)) < P.z; if (free(P.x + dx, P.y)) P.x += dx; if (free(P.x, P.y + dy)) P.y += dy; } return; } // on the broom only things taller than you block; landing holds still
     if (!P.inside) {
       const lock = dungeonLock(), ox = P.x, oy = P.y;
-      moveEnt(P, dx, dy, P.mount ? PHW + 0.5 : PHW, false, !P.mount); // on foot you can walk into water; horses won't
+      moveEnt(P, dx, dy, P.mount ? PHW + 0.5 : PHW, false, P.mount ? 1 : 2); // on foot you can go into any water; a horse wades the shallows but won't swim
       if (lock && World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) !== 1) { // sealed in until the guardian falls
         P.x = ox; P.y = oy;
         if (G.time > (G.lockToastT || 0)) { G.lockToastT = G.time + 4; toast(`The way out is sealed until ${lock.boss.name} falls.`, 3000); }
@@ -2691,6 +2696,7 @@ const Voice = {
     if (buffOn('vigor')) P.hp = Math.min(P.maxHp, P.hp + 0.8 * dt);
     if (G.god) { P.hp = P.maxHp; P.mana = P.maxMana; P.stamina = 100; }
     P.breath = P.wade === 2 ? Math.max(0, P.breath - 12 * dt) : Math.min(100, P.breath + 40 * dt); // about 8 s of air in deep water
+    if (P.mount && (P.mount.hp ?? HORSE_HP) < HORSE_HP) P.mount.hp = Math.min(HORSE_HP, P.mount.hp + 0.4 * dt); // the horse recovers slowly
     if (P.wade === 2 && !P.breath) hurtPlayer(Math.max(1, Math.ceil(P.maxHp * 0.15)), P.x, P.y); // drowning: a hit every second (the hurt timer) until you reach the shallows
     if (P.buff) { P.buff.t -= dt; if (P.buff.t <= 0) { toast('The blessing fades.'); P.buff = null; } }
     if (P.shieldT > 0) { P.shieldT -= dt; if (P.shieldT <= 0) P.shield = 0; }
@@ -2855,7 +2861,7 @@ const Voice = {
       if (!e.boss && e.restT < 0) { vx *= 0.15; vy *= 0.15; if (e.restT < -0.6 - Math.random() * 0.6) e.restT = 2 + Math.random() * 2; }
       if (e.charge > 0) { e.charge -= dt; vx = e.cvx; vy = e.cvy; }
       const ox = e.x, oy = e.y, outside = World.regionAt(Math.floor(ox / TS), Math.floor(oy / TS)) !== 2;
-      moveEnt(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, ({ brute: 8, slime: 5, wolf: 5, archer: 4, bat: 3, dragon: 6 }[e.type] || 4) * Math.min(e.scale, 1.5), e.type === 'wisp' || e.type === 'bat' || e.type === 'dragon'); // big bosses still fit between pillars
+      moveEnt(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, PHW * Math.min(e.scale, 1.5), /* player-sized body against the world: foes slip between trees like you do */ e.type === 'wisp' || e.type === 'bat' || e.type === 'dragon'); // big bosses still fit between pillars
       if (outside && World.regionAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) === 2) { e.x = ox; e.y = oy; e.kbx = e.kby = 0; e.charge = 0; } // villages are safe ground: monsters stop at the edge
       const decay = Math.pow(0.002, dt);
       e.kbx *= decay; e.kby *= decay;
@@ -3202,7 +3208,7 @@ const Voice = {
     $('brrow').style.display = P.breath < 100 ? '' : 'none'; $('brfill').style.width = P.breath + '%'; $('brtxt').textContent = Math.ceil(P.breath);
     H.mpf.style.width = (P.mana / P.maxMana * 100) + '%'; H.mpt.textContent = `${Math.floor(P.mana)}/${P.maxMana}`;
     H.lv.textContent = 'Lv ' + P.level + (P.points ? ` +${P.points}` : ''); H.xpf.style.width = (P.xp / xpNeed(P.level) * 100) + '%';
-    const cl = combatLeft(), ql = [P.fly ? `Flying, height ${Math.round(P.z)}: Space up, C down, B land` : '', cl ? (cl < 0 ? 'In combat (foe near)' : `In combat ${Math.ceil(cl)}s`) : '', P.quest ? questLine() : '', P.buff ? `${P.buff.kind[0].toUpperCase() + P.buff.kind.slice(1)} ${Math.ceil(P.buff.t)}s` : '', P.shield > 0 ? `Ward ${P.shield}` : ''].filter(Boolean).join('  ·  ');
+    const cl = combatLeft(), ql = [P.fly ? `Flying, height ${Math.round(P.z)}: Space up, C down, B land` : '', P.mount && P.mount.hp < HORSE_HP ? `Horse ${Math.ceil(P.mount.hp)}/${HORSE_HP}` : '', cl ? (cl < 0 ? 'In combat (foe near)' : `In combat ${Math.ceil(cl)}s`) : '', P.quest ? questLine() : '', P.buff ? `${P.buff.kind[0].toUpperCase() + P.buff.kind.slice(1)} ${Math.ceil(P.buff.t)}s` : '', P.shield > 0 ? `Ward ${P.shield}` : ''].filter(Boolean).join('  ·  ');
     if (READER.open) { // the book says whether the mic can hear you, so you need not look behind it
       const st = !Voice.supported ? ['off', 'No microphone in this browser: type the words below'] : Voice.held ? ['on', 'Listening... say the words, then let go of V']
         : Voice.active ? ['', 'Mic ready: hold V and read aloud'] : Voice.lastErr ? ['off', `Mic unavailable (${Voice.lastErr}): type the words below`] : ['', 'Hold V to turn on the mic and read aloud'];
@@ -3272,7 +3278,7 @@ const Voice = {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 4, seed: World.seed, known: gs ? gs.known : [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
         x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // never save inside a house
-        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: gs ? gs.items : P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: gs ? gs.coins : P.coins, gear: gs ? gs.gear : P.gear, dragon: P.dragon, books: P.books, time: G.time, broom: gs ? gs.broom : P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, mount: P.mount ? { coat: P.mount.coat } : null,
+        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: gs ? gs.items : P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: gs ? gs.coins : P.coins, gear: gs ? gs.gear : P.gear, dragon: P.dragon, books: P.books, time: G.time, broom: gs ? gs.broom : P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
         foes: G.enemies.filter((e) => !e.dead && !e.boss && !e.extra && !e.sunBurn && Math.hypot(e.x - P.x, e.y - P.y) < 40 * TS)
           .map((e) => ({ type: e.type, x: e.x, y: e.y, lvl: e.lvl, hp: e.hp, maxHp: e.maxHp, elite: e.elite || null, scale: e.scale, dmg: e.dmg, spd: e.spd, xp: e.xp, tier: e.tier })), points: P.points, stats: P.stats,
       }));
@@ -3297,7 +3303,7 @@ const Voice = {
       if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.flyH = P.z = d.flyH || FLY_H; } // saved in the air: still flying
       else if (!Number.isFinite(P.x) || blocked(P.x, P.y, PHW, false, true)) { P.x = World.spawn.x; P.y = World.spawn.y; }
       if (d.mount && !P.fly) { // still in the saddle
-        const h = { vid: -1, x: P.x, y: P.y, tx: P.x, ty: P.y, home: { x: P.x / TS, y: P.y / TS }, wait: 2, t: 0, moving: false, dir: { x: 0, y: 1 }, speed: 0, coat: d.mount.coat | 0 };
+        const h = { vid: -1, x: P.x, y: P.y, tx: P.x, ty: P.y, home: { x: P.x / TS, y: P.y / TS }, wait: 2, t: 0, moving: false, dir: { x: 0, y: 1 }, speed: 0, coat: d.mount.coat | 0, hp: d.mount.hp || HORSE_HP };
         G.horses.push(h); P.mount = h;
       }
       for (const f of d.foes || []) if (KIND[f.type]) { spawnEnemy(f.type, f.x, f.y, 0, f.lvl); Object.assign(G.enemies[G.enemies.length - 1], f); } // the foes that were around you
@@ -8533,7 +8539,7 @@ function chunkProps(cx, cz) {
       } else {
         const ty = b === 'savanna' ? 0.6 : b === 'jungle' ? 1.15 : b === 'swamp' ? 0.85 : 1; // flat acacias, tall jungle trees, squat swamp trees
         items.trunk.push({ ...p, rot: r * 6.28, s: [sc * tw, sc * hs * ty, sc * tw], c: WHITE });
-        const cs = [sc * (b === 'savanna' ? 2.1 : 1.4), sc * hs * (b === 'savanna' ? 0.45 : ty), sc * (b === 'savanna' ? 2.1 : 1.4)];
+        const cs = [sc * (b === 'savanna' ? 2.6 : 1.8), sc * hs * (b === 'savanna' ? 0.5 : ty * 1.15), sc * (b === 'savanna' ? 2.6 : 1.8)];
         if (leaf) { const k = leaf[(r3 * leaf.length) | 0], v = lerp(0.85, 1.15, r); items.leafTint.push({ ...p, rot: r2 * 6.28, s: cs, c: new THREE.Color(k[0] * v, k[1] * v, k[2] * v) }); }
         else items.canopy.push({ ...p, rot: r2 * 6.28, s: cs, c: new THREE.Color(lerp(0.8, 1.2, r3), lerp(0.9, 1.1, r), lerp(0.75, 1.0, r2)) });
         trees.push([p.x, p.y + 1.6 * sc * hs * ty, p.z]);
@@ -8541,7 +8547,7 @@ function chunkProps(cx, cz) {
     } else if (t === T.PINE) {
       const pp = W.prop(x, y), p = at(pp.cx, pp.cy), sc = pp.sc, hs = pp.hs;
       items.pineTrunk.push({ ...p, rot: r * 6.28, s: [sc * pp.tw, sc * hs, sc * pp.tw] });
-      items[W.snowy(x, y) ? 'pine' : 'pineBare'].push({ ...p, rot: r2 * 6.28, s: [sc * 1.25, sc * hs, sc * 1.25] });
+      items[W.snowy(x, y) ? 'pine' : 'pineBare'].push({ ...p, rot: r2 * 6.28, s: [sc * 1.45, sc * hs, sc * 1.45] });
     } else if (t === T.ROCK) {
       const H = W.height(x, y), g = lerp(0.8, 1.1, r3), rb = W.biome(x, y), rt = rb === 'mesa' ? [1.25, 0.72, 0.5] : rb === 'ashland' ? [0.45, 0.42, 0.42] : [1, 1, 1];
       items.rock.push({ x: px0 + (r - 0.5) * 0.2, y: groundY(px0, pz0), z: pz0 + (r2 - 0.5) * 0.2, rot: r3 * 6.28, s: [0.82 + r * 0.08, H / 0.8, 0.82 + r2 * 0.08], c: new THREE.Color(g * rt[0], g * 0.97 * rt[1], g * 0.92 * rt[2]) }); // ~0.6 radius = its hitbox
@@ -9621,7 +9627,8 @@ addEventListener('keyup', (e) => { held[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in held) held[k] = false; });
 
 const tmpV = new THREE.Vector3(), fwd = new THREE.Vector3(), head = new THREE.Vector3();
-const sinkY = () => P.wade === 2 ? 0.6 : P.wade ? 0.3 : 0; // waist-deep wading, chin-deep swimming
+let sinkS = 0, prevFace = 0, bank = 0;
+const sinkY = () => sinkS; // eased in syncPlayer: waist-deep wading, chin-deep swimming, no sudden drops
 function blocksCamera(x, y, z) {
   if (P.inside) { // indoors the camera (and the aim ray) stay within the room
     const h = P.inside, [lx, lz] = W.houseToLocal(h, x, z), [hcx, hcz] = W.houseToWorld(h, 2.5, 2), fy = groundY(hcx, hcz) + 0.17;
@@ -9769,6 +9776,7 @@ function syncPlayer(dt) {
   if (gear && gear.sword !== bladeSeen) { bladeSeen = gear.sword; const [c, e] = BLADE[gear.sword] || BLADE[0]; for (const m of bladeMats) { m.color.set(c); m.emissive.set(c); m.emissiveIntensity = e; } }
   if (window.INCANT.look.v !== lookSeen) applyLook(window.INCANT.look);
   wiz.g.visible = G.deadT <= 0 && !fps && !(P.inv > 0 && Math.floor(G.time * 16) % 2);
+  sinkS += ((P.wade === 2 ? 0.6 : P.wade ? 0.3 : 0) - sinkS) * Math.min(1, dt * 3);
   wiz.g.position.set(px, gy + P.z + ride - sinkY(), pz); // in the saddle when riding, lower in water
   if (!wiz.broom) { // the broomstick under your feet while flying
     const b = new THREE.Group(), stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.4, 6), std({ color: 0x7a5232, roughness: 0.8 })), brush = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.45, 8), std({ color: 0xc9a05a, roughness: 0.95 }));
@@ -9780,6 +9788,9 @@ function syncPlayer(dt) {
   const target = casting || swinging ? Math.atan2(aimDir.x, aimDir.y) : P.moving ? Math.atan2(P.dir.x, P.dir.y) : faceAng;
   faceAng = lerpAngle(faceAng, target, Math.min(1, dt * 12));
   wiz.g.rotation.y = faceAng;
+  let turn = faceAng - prevFace; turn = Math.atan2(Math.sin(turn), Math.cos(turn)) / Math.max(dt, 1e-3); prevFace = faceAng;
+  bank += ((P.fly ? clamp(-turn * 0.2, -0.6, 0.6) : 0) - bank) * Math.min(1, dt * 5); // on the broom you lean into turns
+  wiz.g.rotation.order = 'YXZ'; wiz.g.rotation.z = bank; wiz.g.rotation.x = P.fly ? Math.min(0.3, Math.hypot(P.mvx || 0, P.mvy || 0) / 260 * 0.3) : 0;
   if (previewOn()) { wiz.g.visible = true; wiz.g.rotation.y = yaw + performance.now() / 1500; } // slow turntable
   const strid = P.moving && !P.mount && !P.fly && !P.flyDown; // no walking legs in the saddle or on the broom
   if (strid) walkPh += dt * 11;
@@ -9907,7 +9918,7 @@ function syncWorldObjects(dt) {
   });
   track(horseObjs, G.horses, makeHorse, (h, o) => {
     const x = h.x / TS, z = h.y / TS, gy = groundY(x, z);
-    o.g.position.set(x, gy + (h === P.mount ? P.z : 0), z);
+    o.g.position.set(x, gy + (h === P.mount ? P.z - sinkS : 0), z);
     if (h.moving) o.g.rotation.y = lerpAngle(o.g.rotation.y, Math.atan2(h.dir.x, h.dir.y), Math.min(1, dt * 8));
     o.ph += dt * (h.speed > 1.5 ? 18 : h.speed > 0.6 ? 12 : 6) * (h.speed > 0 ? 1 : 0);
     const a = h.speed > 0.6 ? 0.65 : h.speed > 0 ? 0.35 : 0;
