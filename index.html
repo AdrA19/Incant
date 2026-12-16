@@ -200,6 +200,8 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
 .ic.pot { width: 1.05em; height: 1.05em; margin-top: .3em; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
 .ic.pot::before { content: ''; position: absolute; left: 50%; top: -.38em; width: .34em; height: .42em; transform: translateX(-50%); background: #cfc6b4; }
 .ic.wand { width: .18em; height: 1.9em; background: #8a5a32; transform: rotate(35deg); }
+.ic.broom { width: .15em; height: 1.5em; margin-bottom: .45em; background: #8a5a32; transform: rotate(-30deg); }
+.ic.broom::after { content: ''; position: absolute; left: 50%; top: 100%; width: .75em; height: .6em; transform: translateX(-50%); background: #d9b25a; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
 .ic.wand::after { content: ''; position: absolute; left: 50%; top: -.22em; width: .42em; height: .42em; border-radius: 50%; transform: translateX(-50%); background: var(--c); box-shadow: 0 0 8px var(--c); }
 .ic.sword { width: .24em; height: 2em; background: linear-gradient(#e8ecf2 68%, #5a3a22 68%); transform: rotate(-35deg); }
 .ic.sword::after { content: ''; position: absolute; left: 50%; top: 66%; width: .85em; height: .16em; transform: translateX(-50%); background: #c9a66b; }
@@ -271,7 +273,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
       <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
-      <p>1: wand (spells) &middot; 2: sword &middot; 3-6: hold a potion &middot; 7: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; B: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
+      <p>1: wand (spells) &middot; 2: sword &middot; 3-6: hold a potion &middot; 7: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; B or 8: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
     </details>
     <p id="voicenote" class="hint"></p>
   </div>
@@ -2324,6 +2326,7 @@ const Voice = {
     if (dungeonLock()) { toast('The dungeon holds you until its guardian falls.', 2500); return; }
     if (P.mount) toggleRide();
     P.fly = true; P.flyH = FLY_H; P.vz = 0; tone(330, 0.3, 'sine', 0.04, 660);
+    toast('Flying! Hold Space to climb, C to sink, B (or 8) to land.', 4000);
   }
   function toggleRide() {
     if (P.fly || P.flyDown) return;
@@ -2413,14 +2416,14 @@ const Voice = {
   function enterHouse(h) {
     if (P.fly || P.flyDown) return;
     if (P.mount) { toast('Leave your horse outside (R to dismount).'); return; }
-    P.inside = h; const [ix, iy] = World.houseToWorld(h, 2.5, 3.3); P.x = ix * TS; P.y = iy * TS; P.z = P.vz = 0;
+    P.inside = h; const [ix, iy] = World.houseToWorld(h, 2.5, 3.3); P.x = ix * TS; P.y = iy * TS; P.z = P.vz = 0; P.mvx = P.mvy = 0;
     if (document.pointerLockElement) document.exitPointerLock();
     tone(140, 0.3, 'triangle', 0.05, 110);
     toast('Use T near the bed, the bookshelf or the chest. T at the door to leave.', 4000);
   }
   function exitHouse() {
     const h = P.inside;
-    P.inside = null; const [ox, oy] = World.houseToWorld(h, 2.5, 4.55); P.x = ox * TS; P.y = oy * TS;
+    P.inside = null; const [ox, oy] = World.houseToWorld(h, 2.5, 4.55); P.x = ox * TS; P.y = oy * TS; P.mvx = P.mvy = 0;
     tone(110, 0.3, 'triangle', 0.05, 140);
   }
   function useSpot([what]) {
@@ -2538,7 +2541,7 @@ const Voice = {
       G.deadT -= dt;
       if (G.deadT <= 0) {
         P.x = World.spawn.x; P.y = World.spawn.y; P.hp = P.maxHp; P.mana = P.maxMana;
-        P.kbx = P.kby = 0; P.inv = 2; G.enemies = []; G.shots = []; P.mount = null; P.z = P.vz = 0; P.fly = P.flyDown = false;
+        P.kbx = P.kby = 0; P.inv = 2; G.enemies = []; G.shots = []; P.mount = null; P.z = P.vz = 0; P.fly = P.flyDown = false; P.mvx = P.mvy = 0;
       }
     } else updatePlayer(dt);
 
@@ -2669,7 +2672,10 @@ const Voice = {
     P.wade = wt === T.WATER ? 1 : wt === T.DEEP ? 2 : 0; // 1 wading, 2 swimming in deep water
     if (P.wade === 2 && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
     const speed = (P.wade === 2 ? 0.45 : P.wade ? 0.6 : 1) * (P.fly ? 260 : P.mount ? 170 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
-    let vx = mx * speed, vy = my * speed;
+    const acc = P.fly ? 1.6 : P.mount ? 3 : 9, ak = 1 - Math.exp(-acc * dt); // momentum: walking starts and stops quickly, the horse builds up speed, the broom drifts
+    P.mvx = (P.mvx || 0) + (mx * speed - (P.mvx || 0)) * ak; P.mvy = (P.mvy || 0) + (my * speed - (P.mvy || 0)) * ak;
+    if (!P.moving && Math.hypot(P.mvx, P.mvy) > 12) P.moving = true; // still coasting
+    let vx = P.mvx, vy = P.mvy;
     P.staminaT = Math.max(0, (P.staminaT || 0) - dt); if (!P.staminaT) P.stamina = Math.min(100, P.stamina + 22 * dt); // refills after a short breather
     P.dashCd = Math.max(0, P.dashCd - dt); P.iframe = Math.max(0, P.iframe - dt);
     if (P.dashT > 0) { P.dashT -= dt; vx = P.dashX * (P.mount ? 380 : 330); vy = P.dashY * (P.mount ? 380 : 330); }
@@ -2971,7 +2977,7 @@ const Voice = {
     if (combatLeft()) { toast("You can't travel in the middle of a fight.", 2500); SFX.fizzle(); return; }
     if (P.mount) toggleRide();
     P.inside = null;
-    P.x = (w.x + 0.5) * TS; P.y = (w.y + 5.5) * TS; P.z = P.vz = 0; P.fly = P.flyDown = false; // on the road just south of the square
+    P.x = (w.x + 0.5) * TS; P.y = (w.y + 5.5) * TS; P.z = P.vz = 0; P.fly = P.flyDown = false; P.mvx = P.mvy = 0; // on the road just south of the square
     G.enemies.length = 0; G.foeShots.length = 0;
     if (MAP.open) toggleMap();
     burst(P.x, P.y - 8, ['#7ab8ff', '#ffffff'], 40, 80, 0.9, -20); tone(520, 0.3, 'sine', 0.05, 1040);
@@ -3196,7 +3202,7 @@ const Voice = {
     $('brrow').style.display = P.breath < 100 ? '' : 'none'; $('brfill').style.width = P.breath + '%'; $('brtxt').textContent = Math.ceil(P.breath);
     H.mpf.style.width = (P.mana / P.maxMana * 100) + '%'; H.mpt.textContent = `${Math.floor(P.mana)}/${P.maxMana}`;
     H.lv.textContent = 'Lv ' + P.level + (P.points ? ` +${P.points}` : ''); H.xpf.style.width = (P.xp / xpNeed(P.level) * 100) + '%';
-    const cl = combatLeft(), ql = [cl ? (cl < 0 ? 'In combat (foe near)' : `In combat ${Math.ceil(cl)}s`) : '', P.quest ? questLine() : '', P.buff ? `${P.buff.kind[0].toUpperCase() + P.buff.kind.slice(1)} ${Math.ceil(P.buff.t)}s` : '', P.shield > 0 ? `Ward ${P.shield}` : ''].filter(Boolean).join('  ·  ');
+    const cl = combatLeft(), ql = [P.fly ? `Flying, height ${Math.round(P.z)}: Space up, C down, B land` : '', cl ? (cl < 0 ? 'In combat (foe near)' : `In combat ${Math.ceil(cl)}s`) : '', P.quest ? questLine() : '', P.buff ? `${P.buff.kind[0].toUpperCase() + P.buff.kind.slice(1)} ${Math.ceil(P.buff.t)}s` : '', P.shield > 0 ? `Ward ${P.shield}` : ''].filter(Boolean).join('  ·  ');
     if (READER.open) { // the book says whether the mic can hear you, so you need not look behind it
       const st = !Voice.supported ? ['off', 'No microphone in this browser: type the words below'] : Voice.held ? ['on', 'Listening... say the words, then let go of V']
         : Voice.active ? ['', 'Mic ready: hold V and read aloud'] : Voice.lastErr ? ['off', `Mic unavailable (${Voice.lastErr}): type the words below`] : ['', 'Hold V to turn on the mic and read aloud'];
@@ -3217,6 +3223,7 @@ const Voice = {
       + `<div class="slot${P.weapon === 'sword' ? ' on' : ''}"><kbd>2</kbd><i class="ic sword"></i><em>Sword</em></div>`
       + ITEM_KEYS.map((k, i) => `<div class="slot${P.weapon === k ? ' on' : ''}${P.items[k] ? '' : ' dim'}"><kbd>${i + 3}</kbd><i class="ic pot" style="--c:${ITEMS[k].col}"></i><b>${P.items[k] || 0}</b><em>${ITEMS[k].short}</em></div>`).join('')
       + `<div class="slot${P.weapon === 'book' ? ' on' : ''}${P.books.length ? '' : ' dim'}"><kbd>7</kbd><i class="ic book"></i><b>${P.books.length}</b><em>Book</em></div>`
+      + (P.hasBroom ? `<div class="slot${P.fly ? ' on' : ''}"><kbd>8</kbd><i class="ic broom"></i><em>Broom</em></div>` : '')
       + `<div class="purse"><i class="ic coin"></i>${P.coins}</div>`;
     if (it !== lastItems) { $('items').innerHTML = it; lastItems = it; }
     if ($('quest').textContent !== ql) $('quest').textContent = ql;
@@ -3330,6 +3337,7 @@ const Voice = {
     if (k === '2' && !e.repeat) { setWeapon('sword'); return; }
     if (k >= '3' && k <= '6' && !e.repeat) { holdItem(ITEM_KEYS[+k - 3]); return; }
     if (k === '7' && !e.repeat) { holdBook(); return; }
+    if (k === '8' && !e.repeat) { if (!P.inside) toggleBroom(); return; }
     if (k === 'i' && !e.repeat) { toggleInv(); return; }
     keys[k] = true;
     if (k === 'enter') { e.preventDefault(); if (P.weapon === 'wand') openType(); }
