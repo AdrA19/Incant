@@ -178,9 +178,11 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
 #mmDirs span { position: absolute; font-size: .72em; font-weight: 700; color: #f1e7cf; transform: translate(-50%, -50%); }
 #mmDirs .n { left: 50%; top: -.75em; color: #ff8a7a; } #mmDirs .s { left: 50%; top: calc(100% + .75em); }
 #mmDirs .w { left: -.8em; top: 50%; } #mmDirs .e { left: calc(100% + .8em); top: 50%; }
-#mmDirs .clk { left: 50%; top: calc(100% + 3.7em); white-space: nowrap; text-align: center; font-size: .9em; font-weight: 700; color: #f1e7cf; font-variant-numeric: tabular-nums; }
-#mmDirs .rg { left: 50%; top: calc(100% + 2.2em); font-size: .62em; white-space: nowrap; text-align: center; }
-#mmDirs .sn { left: 50%; top: calc(100% + 3.5em); text-align: center; font-weight: 400; font-size: .62em; color: #bdb4a2; white-space: nowrap; }
+#mmDirs .stk { position: absolute; left: 50%; top: calc(100% + 1.5em); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .5em; white-space: nowrap; } /* region, season, clock: stacked with real gaps */
+#mmDirs .stk span { position: static; transform: none; line-height: 1.2; text-align: center; }
+#mmDirs .rg { font-size: .62em; }
+#mmDirs .sn { font-weight: 400; font-size: .62em; color: #bdb4a2; }
+#mmDirs .clk { font-size: .9em; font-weight: 700; color: #f1e7cf; font-variant-numeric: tabular-nums; }
 #items { position: absolute; left: 50%; bottom: 2.2em; transform: translateX(-50%); display: flex; gap: .35em; }
 .slot { position: relative; width: 3.4em; height: 3.4em; display: flex; align-items: center; justify-content: center; background: rgba(16, 14, 12, .82);
   border: 1px solid rgba(236, 228, 212, .25); }
@@ -242,7 +244,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     </div>
     <div id="compass"></div>
     <div id="bossbar"><div id="bossname"></div><div class="bar"><div id="bossfill"></div></div></div>
-    <div id="mmDirs"><span class="n">N</span><span class="e">E</span><span class="s">S</span><span class="w">W</span><span class="rg" id="region"></span><span class="sn" id="season"></span><span class="clk" id="clock"></span></div>
+    <div id="mmDirs"><span class="n">N</span><span class="e">E</span><span class="s">S</span><span class="w">W</span><div class="stk"><span class="rg" id="region"></span><span class="sn" id="season"></span><span class="clk" id="clock"></span></div></div>
     <div id="items"></div>
     <canvas id="minimap" width="128" height="128"></canvas>
     <div id="mic"><span id="micdot"></span><span id="mictxt">MIC OFF</span><span id="heard"></span></div>
