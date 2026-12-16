@@ -698,12 +698,14 @@ const World = {
         x += dx; y += dy;
       }
     };
-    const house = (x, y, list, dir = 's') => { // dir = the side the door faces; s/n houses are 5x4 tiles, e/w ones 4x5
+    const house = (x, y, list, dir = 's', path = 2) => { // dir = the side the door faces; s/n houses are 5x4 tiles, e/w ones 4x5; a dirt path runs from the door
       list.push({ x, y, dir });
       if (dir === 's') { rect(x, y, x + 4, y + 2, T.ROOF); rect(x, y + 3, x + 4, y + 3, T.HWALL); S(x + 2, y + 3, T.DOOR); }
       else if (dir === 'n') { rect(x, y + 1, x + 4, y + 3, T.ROOF); rect(x, y, x + 4, y, T.HWALL); S(x + 2, y, T.DOOR); }
       else if (dir === 'e') { rect(x, y, x + 2, y + 4, T.ROOF); rect(x + 3, y, x + 3, y + 4, T.HWALL); S(x + 3, y + 2, T.DOOR); }
       else { rect(x + 1, y, x + 3, y + 4, T.ROOF); rect(x, y, x, y + 4, T.HWALL); S(x, y + 2, T.DOOR); }
+      const [ox, oy, dx, dy] = { s: [x + 2, y + 3, 0, 1], n: [x + 2, y, 0, -1], e: [x + 3, y + 2, 1, 0], w: [x, y + 2, -1, 0] }[dir];
+      for (let k = 1; k <= path; k++) S(ox + dx * k, oy + dy * k, T.DIRT);
     };
     return { get, S, ground, circle, ring, rect, road, house };
   },
@@ -750,9 +752,9 @@ const World = {
       circle(x, y, 3.2, T.DIRT);
       S(x + 2, y + 2, T.WAYSTONE); // fast-travel stone on the square
       // every door opens onto a main road: both sides of the east-west road, then (bigger villages) both sides of the north-south one
-      const keep = R === 10 ? 0.65 : R === 14 ? 0.75 : 0.85, first = c.houses.length, slots = [[-8, -4, 's'], [4, -4, 's'], [-8, 2, 'n'], [4, 2, 'n']];
-      if (R >= 14) slots.push([-4, -10, 'e'], [2, -10, 'w'], [-4, 7, 'e'], [2, 7, 'w']);
-      if (R >= 19) slots.push([-14, -4, 's'], [10, -4, 's'], [-14, 2, 'n'], [10, 2, 'n'], [-4, -16, 'e'], [2, -16, 'w'], [-4, 13, 'e'], [2, 13, 'w']);
+      const keep = R === 10 ? 0.65 : R === 14 ? 0.75 : 0.85, first = c.houses.length, slots = [[-8, -6, 's'], [4, -6, 's'], [-8, 4, 'n'], [4, 4, 'n']];
+      if (R >= 14) slots.push([-6, -12, 'e'], [4, -12, 'w'], [-6, 9, 'e'], [4, 9, 'w']);
+      if (R >= 19) slots.push([-15, -6, 's'], [11, -6, 's'], [-15, 4, 'n'], [11, 4, 'n']);
       for (const [dx, dy, dir] of slots) if (r() < keep) house(x + dx, y + dy, c.houses, dir);
       for (const h of c.houses.slice(first)) h.style = kindR; // houses are built in their region's style
       c.sites.push({ kind, id: k, x, y, r: R });
@@ -842,7 +844,7 @@ const World = {
       if ((x - 64) ** 2 + (y - 64) ** 2 < 110 && hash2(x, y, seed + 5) < 0.1 && get(x, y) === T.GRASS) S(x, y, T.FLOWER);
     circle(64, 64, 3.2, T.DIRT);
     this.houses = [];
-    for (const [x, y, dir] of [[56, 60, 's'], [68, 60, 's'], [56, 66, 'n'], [68, 66, 'n']]) house(x, y, this.houses, dir); // all four face the main road
+    for (const [x, y, dir] of [[56, 58, 's'], [68, 58, 's'], [56, 68, 'n'], [68, 68, 'n']]) house(x, y, this.houses, dir); // all four face the main road, set back behind a path
     S(66, 66, T.WAYSTONE); // the first spell now comes from your first slime, not a tome
   },
 
@@ -1705,7 +1707,7 @@ const Voice = {
     P.casts[id] = (P.casts[id] || 0) + 1;
     const lv = masteryLvl(id);
     if (lv > before) toast(`${sp.name} mastery rises: ${'★'.repeat(lv)}`);
-    const MD = MODS[sp.mod] || MODS.plain, m = (1 + 0.3 * lv) * sp.power * MD.dmg * (1 + 0.08 * P.stats.power) * WANDS[P.gear.wand].pow * weatherMul(sp.el) * (buffOn('might') ? 1.5 : 1), a = aimDir(), bx = P.x, by = P.y - 7;
+    const MD = MODS[sp.mod] || MODS.plain, m = (1 + 0.3 * lv) * sp.power * MD.dmg * (1 + 0.08 * P.stats.power) * WANDS[P.gear.wand].pow * weatherMul(sp.el) * (buffOn('might') ? 1.5 : 1) * (G.god ? 5 : 1), a = aimDir(), bx = P.x, by = P.y - 7;
     P.castT = G.time; P.castCol = sp.col; P.zapT = 0.18;
     burst(bx, by, [sp.col, '#ffffff'], 22, 55, 0.5);
     switch (sp.shape) {
@@ -1918,13 +1920,14 @@ const Voice = {
   // most foes allowed around you: level 1 ~4 by day, 5 at dusk, 11 at night; level 10 ~9 / 14 / 27; at most 40
   const foeCap = () => { const h = hordeK(), base = 3 + 0.6 * P.level; return Math.min(40, Math.round(base * (1 + 0.5 * (1 - dayK()) * (1 - h) + 2 * h))); };
   // danger d allows monster levels lvlRange(d) (d1: 1-2, d2: 3-4 ... d9: up to 18); inside that, they match your level
+  const lvlSpd = (lvl) => Math.min(1.8, 1 + 0.04 * (lvl - 1)); // stronger foes move faster: +4% a level, at most +80%
   const lvlRange = (d) => [Math.max(1, Math.round(1 + (d - 1) * 1.5)), 2 + (d - 1) * 2];
   function monsterLevel(d) { const [lo, hi] = lvlRange(d); return Math.max(lo, Math.min(hi, P.level + ((Math.random() * 3) | 0) - 1)); }
   function spawnEnemy(type, x, y, vd, lvl) {
     lvl = lvl || monsterLevel(World.realmAt(Math.floor(x / TS), Math.floor(y / TS)).lvl);
     const f = 1 + (lvl - 1) * 0.6, tier = lvl <= 2 ? 0 : lvl <= 4 ? 1 : 2, K = KIND[type];
     const e = {
-      type, x, y, hp: K.hp * f, tier, dmg: Math.round(1 + (f - 1) * 0.8) + K.dmg, spd: K.spd * 0.75, xp: Math.round(K.xp * f), scale: 1,
+      type, x, y, hp: K.hp * f, tier, dmg: Math.round(1 + (f - 1) * 0.8) + K.dmg, spd: K.spd * 0.75 * lvlSpd(lvl), xp: Math.round(K.xp * f), scale: 1,
       t: Math.random() * 6, seed: Math.random() * 6, slow: 0, flash: 0, kbx: 0, kby: 0, hop: 0, hopT: Math.random(), hvx: 0, hvy: 0, dead: false, burn: 0, poison: 0, dotT: 0,
     };
     if (Math.random() < Math.min(0.45, 0.05 + 0.04 * lvl)) { // elites grow common where the danger is high
@@ -1994,7 +1997,7 @@ const Voice = {
   function spawnBoss(type, x, y, lvl, key) {
     spawnEnemy(type, x, y, 0, lvl);
     const e = G.enemies[G.enemies.length - 1], r = Math.random(), K = KIND[type];
-    Object.assign(e, { elite: null, scale: type === 'dragon' ? 1 : type === 'brute' ? 1.7 : 2.2, lvl, spd: K.spd * 0.85 * 0.75, dmg: 1 + Math.floor(lvl / 3) + K.dmg, xp: Math.round(K.xp * (1 + (lvl - 1) * 0.6) * 5) });
+    Object.assign(e, { elite: null, scale: type === 'dragon' ? 1 : type === 'brute' ? 1.7 : 2.2, lvl, spd: K.spd * 0.85 * 0.75 * lvlSpd(lvl), dmg: 1 + Math.floor(lvl / 3) + K.dmg, xp: Math.round(K.xp * (1 + (lvl - 1) * 0.6) * 5) });
     e.hp = e.maxHp = (25 + 12 * lvl) * (type === 'dragon' ? 2.5 : type === 'brute' ? 1.3 : type === 'wisp' ? 0.8 : 1); // a fight of roughly half a minute
     e.boss = { name: personName(r) + ' ' + BOSS_TITLES[type][((r * 97) % 1 * 4) | 0], key, t: 2.5, phase: 1 };
     banner(e.boss.name, `Level ${lvl} ${SPECIES[type].toLowerCase()} boss`);
@@ -3040,6 +3043,7 @@ const Voice = {
       + '<h3>Weapons</h3>'
       + row('w:wand', `<i class="ic wand" style="--c:${LOOK.orb}"></i> <b>${WANDS[P.gear.wand].name}</b> <small>1</small><br><i>Casts the spells you speak or type.</i>`, P.weapon === 'wand' ? 'In hand' : 'Equip', P.weapon === 'wand' ? 'on' : '')
       + row('w:sword', `<i class="ic sword"></i> <b>${SWORDS[P.gear.sword].name}</b> <small>2</small><br><i>Click to swing: ${SWORDS[P.gear.sword].dmg} damage, up to 3 foes.</i>`, P.weapon === 'sword' ? 'In hand' : 'Equip', P.weapon === 'sword' ? 'on' : '')
+      + (P.hasBroom ? row('b', '<b>Broomstick</b> <small>B</small><br><i>Fly over forests, water and walls. Space climbs, C sinks.</i>', P.fly ? 'Land' : 'Fly', P.fly ? 'on' : '') : '')
       + '<h3>Potions</h3>'
       + ITEM_KEYS.map((k, i) => row('p:' + i, `<i class="ic pot" style="--c:${ITEMS[k].col}"></i> <b>${ITEMS[k].name}</b> <small>${i + 3}</small><br><i>${ITEMS[k].desc} Hold it, then click to drink.</i>`, P.items[k] ? `${P.items[k]} &middot; ${P.weapon === k ? 'In hand' : 'Hold'}` : 'None', P.weapon === k ? 'on' : P.items[k] ? '' : 'dim')).join('')
       + (P.books.length ? '<h3>Spell books (unread)</h3>' + P.books.map((id) => row('r:' + id, `<i class="ic book"></i> <b>${SPELLS[id].name}</b> <small>rank ${SPELLS[id].rank} &middot; 7</small><br><i>Hold it, click to open, then read both words aloud.</i>`, P.weapon === 'book' && P.bookSel === id ? 'In hand' : 'Hold', P.weapon === 'book' && P.bookSel === id ? 'on' : '')).join('') : '')
@@ -3063,6 +3067,7 @@ const Voice = {
     else if (kind === 'p') holdItem(ITEM_KEYS[+v]);
     else if (kind === 'book') { toggleInv(); toggleBook(); return; }
     else if (kind === 'r') holdBook(v);
+    else if (kind === 'b') { toggleInv(); toggleBroom(); return; }
     else if (kind === 't') train(v);
     buildInv();
   });
@@ -3246,11 +3251,12 @@ const Voice = {
   // ---------- save / load ----------
   function save() {
     if (!G.started || G.noSave || G.deadT > 0) return;
+    const gs = G.godSnap; // god mode's gifts are never saved
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        v: 4, seed: World.seed, known: [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
+        v: 4, seed: World.seed, known: gs ? gs.known : [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
         x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // never save inside a house
-        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, mount: P.mount ? { coat: P.mount.coat } : null,
+        mods: World.exportMods(), ex: World.exportExplored(), buff: P.buff, quest: P.quest, qd: P.questsDone, items: gs ? gs.items : P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: gs ? gs.coins : P.coins, gear: gs ? gs.gear : P.gear, dragon: P.dragon, books: P.books, time: G.time, broom: gs ? gs.broom : P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, mount: P.mount ? { coat: P.mount.coat } : null,
         foes: G.enemies.filter((e) => !e.dead && !e.boss && !e.extra && !e.sunBurn && Math.hypot(e.x - P.x, e.y - P.y) < 40 * TS)
           .map((e) => ({ type: e.type, x: e.x, y: e.y, lvl: e.lvl, hp: e.hp, maxHp: e.maxHp, elite: e.elite || null, scale: e.scale, dmg: e.dmg, spd: e.spd, xp: e.xp, tier: e.tier })), points: P.points, stats: P.stats,
       }));
@@ -3434,7 +3440,19 @@ const Voice = {
     G.lastVoice[id] = G.time;
     cast(id);
   };
-  Voice.onSecret = () => { G.god = !G.god; SFX.learn(); toast(G.god ? 'God mode on: no damage, endless health, mana and stamina, no cooldowns.' : 'God mode off.', 3500); };
+  Voice.onSecret = () => { // testing: everything while it lasts; turning it off (or reloading) gives your own things back, and saves never keep the gifts
+    G.god = !G.god;
+    if (G.god) {
+      G.godSnap = { known: [...P.known], gear: { ...P.gear }, items: { ...P.items }, coins: P.coins, broom: P.hasBroom };
+      P.known = new Set(ORDER); P.gear = { sword: SWORDS.length - 1, wand: WANDS.length - 1 }; for (const k of ITEM_KEYS) P.items[k] = 99; P.coins += 99999; P.hasBroom = true;
+    } else if (G.godSnap) {
+      const g = G.godSnap; G.godSnap = null;
+      P.known = new Set(g.known); P.gear = g.gear; P.items = g.items; P.coins = g.coins; P.hasBroom = g.broom;
+      if (P.fly && !P.hasBroom) { P.fly = false; P.flyDown = true; }
+    }
+    syncSpellWords(); SFX.learn();
+    toast(G.god ? 'God mode on: every spell, the finest sword and wand, a broomstick, 99 of each potion, coins, 5x spell damage, no harm, no cooldowns.' : 'God mode off: your own spells and gear are back.', 5000);
+  };
   Voice.onHeard = (text) => { $('heard').textContent = text ? `"${text}"` : ''; };
   Voice.isPtt = () => SETTINGS.ptt !== false;
   Voice.onPrompt = (on) => {
