@@ -2683,11 +2683,11 @@ const Voice = {
       P.dir = { x: mx, y: my };
       P.moving = true; P.anim += dt;
     } else P.moving = false;
-    // walking 74 px/s, galloping 170; a dodge (Shift) is a short burst that ignores steering
+    // walking 74 px/s, galloping 150; a dodge (Shift) is a short burst that ignores steering
     const wt = P.inside || P.fly || P.flyDown || P.z > 0.2 ? 0 : World.get(Math.floor(P.x / TS), Math.floor(P.y / TS));
     P.wade = wt === T.WATER ? 1 : wt === T.DEEP ? 2 : 0; // 1 wading, 2 swimming in deep water
     if (P.wade === 2 && !P.mount && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
-    const speed = (P.wade === 2 ? 0.45 : P.wade ? 0.6 : 1) * (P.fly ? 260 : P.mount ? 170 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
+    const speed = (P.wade === 2 ? 0.45 : P.wade ? 0.6 : 1) * (P.fly ? 260 : P.mount ? 150 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     // momentum: speed ramps up steadily (walking ~0.4 s to full, the horse ~1.3 s, the broom ~2.2 s) and bleeds off a little quicker; turning takes time too
     const tUp = P.fly ? 2.2 : P.mount ? 1.3 : 0.4, tDown = P.fly ? 1.6 : P.mount ? 0.8 : 0.22;
     if (G.god && (P.fly || P.mount)) { // god mode: the whole velocity swings slowly, so you slide through turns
