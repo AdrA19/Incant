@@ -549,7 +549,8 @@ const World = {
   height(x, y) {
     const v = this.variantAt(x, y);
     switch (this.get(x, y)) {
-      case T.WALL: case T.SEAL: case T.VEIL: return 1.6;
+      case T.WALL: { const st = this.siteAt(x, y); if (st && st.kind === 'castle') { const ax = Math.abs(x - st.x), ay = Math.abs(y - st.y); return ax >= 7 && ay >= 7 ? 4.6 : y < st.y && ay >= 4 && ay <= 7 && ax <= 3 ? 5.4 : 2.4; } return 1.6; } // castle walls, towers and keep stand taller
+      case T.SEAL: case T.VEIL: return 1.6;
       case T.ROCK: return 1.1 + v * 0.15;
       case T.HWALL: case T.DOOR: return 2.85; // the wall, under the roof's eaves
       case T.ROOF: return 3.6; // the ridge
@@ -754,6 +755,37 @@ const World = {
   // Random places: at most one per 96x96 cell, decided by the seed, kept clear of the spawn village.
   CELL: 96,
   cells: new Map(),
+  // ---- sky castles: a cloud island with a castle may hang over the lowlands or the sea in each 640-tile sky cell (never near home) ----
+  SKY_ALT: 40, SKY_CELL: 640,
+  skyIsland(gx, gy) {
+    const C = this.SKY_CELL, s = this.seed;
+    if (hash2(gx, gy, s + 7001) > 0.75) return null;
+    const x = Math.floor(gx * C + 100 + hash2(gx, gy, s + 7002) * (C - 200)), y = Math.floor(gy * C + 100 + hash2(gx, gy, s + 7003) * (C - 200));
+    if (Math.hypot(x - 64, y - 64) < 350 || this.elev(x, y) > 0.47) return null; // over low ground or sea, so the cloud floats level above it
+    return { id: 'sky:' + gx + ',' + gy, x, y, r: 13 };
+  },
+  skyNear(x, y, r) {
+    const C = this.SKY_CELL, out = [];
+    for (let gy = Math.floor((y - r - 13) / C); gy <= Math.floor((y + r + 13) / C); gy++) for (let gx = Math.floor((x - r - 13) / C); gx <= Math.floor((x + r + 13) / C); gx++) {
+      const isl = this.skyIsland(gx, gy);
+      if (isl && Math.hypot(isl.x + 0.5 - x, isl.y + 0.5 - y) < r + isl.r) out.push(isl);
+    }
+    return out;
+  },
+  skyAt(x, y) { return this.skyNear(x, y, 0)[0] || null; },
+  skyTile(lx, ly) { // the sky castle in island tiles from the centre: 0 open, 1 wall or tower or keep, 2 past the edge
+    if (lx * lx + ly * ly > 12.2 * 12.2) return 2;
+    const ax = Math.abs(lx), ay = Math.abs(ly);
+    if (ax >= 6 && ax <= 8 && ay >= 6 && ay <= 8) return 1; // corner towers
+    if ((ax === 7 && ay <= 7) || (ay === 7 && ax <= 7)) return ly === 7 && ax <= 1 ? 0 : 1; // curtain wall, gate to the south
+    if (ax <= 2 && ly >= -6 && ly <= -3) return 1; // the keep
+    return 0;
+  },
+  skyTileH(lx, ly) { const ax = Math.abs(lx), ay = Math.abs(ly); return ax >= 6 && ay >= 6 ? 5 : ax <= 2 && ly >= -6 && ly <= -3 ? 6 : 2.6; },
+  skyBlocked(isl, x0, y0, x1, y1) {
+    for (let ty = Math.floor(y0); ty <= Math.floor(y1); ty++) for (let tx = Math.floor(x0); tx <= Math.floor(x1); tx++) if (this.skyTile(tx - isl.x, ty - isl.y)) return true;
+    return false;
+  },
   lair() { // the dragon's lair: centre of the cell ~5000 tiles out at a seeded angle (so its stamp never leaves the cell)
     const a = hash2(7, 7, this.seed) * Math.PI * 2, C = this.CELL;
     return { x: Math.floor((64 + Math.cos(a) * 5000) / C) * C + C / 2, y: Math.floor((64 + Math.sin(a) * 5000) / C) * C + C / 2 };
@@ -777,7 +809,8 @@ const World = {
       c.sites.push({ kind: 'lair', id: k, x: lx, y: ly, r: 15 });
       return c;
     }
-    const kind = this.siteKind(roll);
+    let kind = this.siteKind(roll);
+    if ((kind === 'stones' || kind === 'cache') && hash2(gx, gy, s + 4040) < 0.5) kind = 'castle'; // half of the standing stones and caches become castles
     const b = this.baseTile(x, y);
     if (!kind || Math.hypot(x - 64, y - 64) < 40 || b === T.WATER || b === T.DEEP) return c;
     const { get, S, circle, ring, rect, road, house } = this.stamper(c.stamps);
@@ -813,6 +846,15 @@ const World = {
       }
       for (const h of c.houses.slice(first)) h.style = kindR; // houses are built in their region's style
       c.sites.push({ kind, id: k, x, y, r: R });
+    } else if (kind === 'castle') { // a walled castle: curtain wall with a south gate, corner towers, the keep to the north, its hoard in the yard
+      circle(x, y, 14);
+      rect(x - 8, y - 8, x + 8, y + 8, T.WALL); rect(x - 7, y - 7, x + 7, y + 7, T.STONE);
+      for (const [ox, oy] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) rect(x + ox - 1, y + oy - 1, x + ox + 1, y + oy + 1, T.WALL);
+      rect(x - 3, y - 7, x + 3, y - 4, T.WALL); // the keep
+      rect(x - 1, y + 8, x + 1, y + 8, T.STONE); // the gate
+      road(x, y + 9, x, y + 17);
+      S(x, y - 1, T.CHEST);
+      c.sites.push({ kind, id: k, x, y, r: 13 });
     } else if (kind === 'dungeon') {
       // dark walled dungeon: pillars off the centre cross (so the way to the chest stays open), a random spell gate on one side
       const w = 7 + Math.floor(r() * 4), h = 6 + Math.floor(r() * 3);
@@ -1575,7 +1617,7 @@ const Voice = {
     x: World.spawn.x, y: World.spawn.y, dir: { x: 0, y: 1 }, face: 'down', moving: false, anim: 0,
     hp: 10, maxHp: 10, mana: 20, maxMana: 20, level: 1, xp: 0, inv: 0, kbx: 0, kby: 0,
     known: new Set(), casts: {}, cd: {}, glow: 0, castT: -9, castCol: '#fff', z: 0, vz: 0, // z = jump height in tiles
-    mount: null, lairKnown: false, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
+    mount: null, sky: null, lairKnown: false, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
     swingT: 0, swingCd: 0, zapT: 0, stamina: 100, staminaT: 0, breath: 100, wade: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], gear: { sword: 0, wand: 0 }, points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
   };
   const FLY_H = 16, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
@@ -1706,7 +1748,7 @@ const Voice = {
       : el === 'earth' && (w === 'Sandstorm' || w === 'Dust') ? 1.2 : el === 'wind' && (w === 'Blizzard' || w === 'Sandstorm') ? 1.2 : 1;
   };
   const combatLeft = () => G.enemies.some((e) => !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 8 * TS) ? -1 : Math.max(0, 6 - (G.time - (G.combatT || -99))); // -1: a foe is close; else seconds of combat left (0 = out of combat)
-  const inPeace = () => P.inside || World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) === 2; // villages: no blades, no spells but healing
+  const inPeace = () => P.inside || (!P.sky && P.z < 8 && World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) === 2); // villages: no blades, no spells but healing
   const peaceFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Peaceful ground', '#bdb4a2'); };
   const airFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Land first (B)', '#bdb4a2'); }; // no blades from the broom (spells are fine)
   const buffOn = (k) => (P.buffs[k] || 0) > 0; // effects stack: each kind keeps its own timer
@@ -2097,7 +2139,7 @@ const Voice = {
     G.rings.push({ x: e.x, y: e.y, r, col: '#e8c080', life: 0.5, max: 0.5 });
     burst(e.x, e.y - 4, ['#e8c080', '#ffffff'], 30, 90, 0.6);
     G.shake = Math.max(G.shake, 3); tone(60, 0.3, 'square', 0.07, 40);
-    if (!P.inside && Math.hypot(P.x - e.x, P.y - e.y) < r * TS && P.z < 0.3) hurtPlayer(e.dmg, e.x, e.y); // a jump clears it
+    if (!P.inside && Math.hypot(P.x - e.x, P.y - e.y) < r * TS && Math.abs(P.z - (e.sky ? World.SKY_ALT : 0)) < 0.3) hurtPlayer(e.dmg, e.x, e.y); // a jump clears it
   }
   function damage(e, dmg, kx, ky, col) {
     G.combatT = G.time; // hitting or being hit keeps you 'in combat' for a few seconds
@@ -2171,6 +2213,37 @@ const Voice = {
     }
   }
 
+  function hoardSealed(st) { // a castle's hoard stays shut while its lord lives
+    if (!st || (st.kind !== 'castle' && !String(st.id).startsWith('sky:')) || !G.enemies.some((e) => !e.dead && e.boss && e.boss.key === st.id)) return false;
+    if (G.time > (G.sealT || 0)) { G.sealT = G.time + 3; toast('The hoard is sealed while the lord of this castle lives.', 3000); }
+    return true;
+  }
+  function skyChest(isl) { // the sky hoard: riches far beyond any chest on the ground
+    if (hoardSealed(isl)) return;
+    P.loot.add(isl.id);
+    const gold = 1500 + ((Math.random() * 1000) | 0), tx = Math.floor(P.x / TS), ty = Math.floor(P.y / TS);
+    giveCoins(gold, P.x, P.y);
+    for (const k of ITEM_KEYS) P.items[k] = (P.items[k] || 0) + 5;
+    P.gear = { sword: Math.max(P.gear.sword, SWORDS.length - 1), wand: Math.max(P.gear.wand, WANDS.length - 1) };
+    for (let i = 0; i < 2; i++) { const id = chooseSpell(tx, ty, 5); if (id) gainBook(id); }
+    gainXp(300 + P.level * 40); P.hp = P.maxHp; P.mana = P.maxMana;
+    burst(P.x, P.y - 8, ['#ffd04a', '#fff3a0', '#ffffff', '#9ad8ff'], 90, 120, 1.4, -30);
+    banner('The sky hoard', `${gold} coins, 5 of every potion, two rank 5 spell books, and the finest sword and wand.`);
+    SFX.level(); save();
+  }
+  function muster(st, sky) { // a castle's garrison gathers in the yard when you come near: guards and their lord; the sky ones are far stronger
+    const d = World.realmAt(st.x, st.y).lvl, lvl = sky ? Math.max(25, lvlRange(9)[1] + 7) : lvlRange(d)[1] + 2, n = sky ? 7 : 5;
+    const tag = (e) => { e.gar = st.id; if (sky) { e.sky = st.id; e.skyIsl = sky; e.hp = e.maxHp = e.maxHp * 2; e.dmg += 2; e.xp *= 3; } };
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2;
+      spawnEnemy(['archer', 'brute', 'wolf', 'archer', 'brute'][i % 5], (st.x + 0.5 + Math.cos(a) * 4) * TS, (st.y + 1.5 + Math.sin(a) * 3) * TS, 0, lvl);
+      tag(G.enemies[G.enemies.length - 1]);
+    }
+    spawnBoss('brute', (st.x + 0.5) * TS, (st.y - 1.5) * TS, lvl + 3, st.id);
+    const b = G.enemies[G.enemies.length - 1]; tag(b);
+    b.boss.name = b.boss.name.split(' ')[0] + (sky ? ', Lord of the Clouds' : ', the Castellan');
+    SFX.roar();
+  }
   function openChest(x, y) {
     World.set(x, y, T.STONE);
     const st = World.siteAt(x, y), q = P.quest;
@@ -2179,7 +2252,8 @@ const Voice = {
     P.hp = P.maxHp; P.mana = P.maxMana;
     burst(cx, cy, ['#ffd04a', '#fff3a0', '#ffffff'], 50, 90, 1.1, -30);
     for (let i = 0; i < 3; i++) G.pickups.push({ type: i ? 'orb' : 'heart', x: cx + (Math.random() - 0.5) * 30, y: cy + 10 + Math.random() * 10, life: 20 });
-    const gold = 20 + 10 * World.realmAt(x, y).lvl;
+    const castle = st && st.kind === 'castle', rl = World.realmAt(x, y).lvl, gold = castle ? 150 + 40 * rl : 20 + 10 * rl; // a castle hoard is far richer
+    if (castle) { for (const k of ITEM_KEYS) G.pickups.push({ type: 'potion', kind: k, x: cx + (Math.random() - 0.5) * 40, y: cy + 10 + Math.random() * 16, life: 120 }); setTimeout(() => { const id = chooseSpell(x, y, rankFor(lvlRange(World.realmAt(x, y).lvl)[1] + 3)); if (id) dropBook(x, y + 1, id, 'The castle hoard held a spell book.'); }, 500); }
     giveCoins(gold, cx, cy);
     banner('Treasure', `+${xp} XP and ${gold} coins. Health and mana restored.`);
     SFX.learn();
@@ -2375,15 +2449,28 @@ const Voice = {
       h.speed = h.moving ? 0.35 : 0;
     }
   }
+  function skyMove(o, dx, dy, isl) { // walking on a sky island: its walls block, and so does its edge (leave by broom)
+    const hw = PHW / TS, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
+    for (let i = 0; i < n; i++) {
+      const nx = o.x + dx / n, ny = o.y + dy / n;
+      if (!World.skyBlocked(isl, nx / TS - hw, o.y / TS - hw, nx / TS + hw, o.y / TS + hw)) o.x = nx;
+      if (!World.skyBlocked(isl, o.x / TS - hw, ny / TS - hw, o.x / TS + hw, ny / TS + hw)) o.y = ny;
+    }
+  }
   function toggleBroom() { // B: take off on the broomstick, or land
     if (!P.hasBroom || P.inside || G.deadT > 0 || P.flyDown) return;
     if (P.fly) {
+      const isl = World.skyAt(P.x / TS, P.y / TS);
+      if (isl && P.z > World.SKY_ALT - 2) { // land on the cloud
+        if (World.skyBlocked(isl, (P.x - PHW) / TS, (P.y - PHW) / TS, (P.x + PHW) / TS, (P.y + PHW) / TS)) { toast('No room to land here.', 2000); return; }
+        P.fly = false; P.sky = isl; P.z = Math.max(P.z, World.SKY_ALT); P.vz = 0; return;
+      }
       if (blocked(P.x, P.y, PHW, false)) { toast('No room to land here.', 2000); return; }
       P.fly = false; P.flyDown = true; return;
     }
     if (dungeonLock()) { toast('The dungeon holds you until its guardian falls.', 2500); return; }
     if (P.mount) toggleRide();
-    P.fly = true; P.flyH = FLY_H; P.vz = 0; tone(330, 0.3, 'sine', 0.04, 660);
+    P.fly = true; P.flyH = Math.max(FLY_H, P.z); P.sky = null; P.vz = 0; tone(330, 0.3, 'sine', 0.04, 660);
     toast('Flying! Hold Space to climb, C to sink, B (or 8) to land.', 4000);
   }
   function toggleRide() {
@@ -2446,6 +2533,7 @@ const Voice = {
     return false;
   }
   function movePlayer(dx, dy) {
+    if (P.sky && !P.fly) { skyMove(P, dx, dy, P.sky); return; } // on a sky island: its walls and its edge hold you
     if (!P.inside && (P.fly || P.flyDown)) { if (P.fly) { const free = (x, y) => !World.flyBlocked((x - PHW) / TS, (y - PHW) / TS, (x + PHW) / TS, (y + PHW) / TS, P.z + 0.3), stuck = !free(P.x, P.y), n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4)); for (let i = 0; i < n; i++) { if (stuck || free(P.x + dx / n, P.y)) P.x += dx / n; if (stuck || free(P.x, P.y + dy / n)) P.y += dy / n; } } return; } // on the broom you have your walking-size body, and only what reaches your height blocks; landing holds still
     if (!P.inside) {
       const lock = dungeonLock(), ox = P.x, oy = P.y;
@@ -2599,13 +2687,13 @@ const Voice = {
       G.deadT -= dt;
       if (G.deadT <= 0) {
         P.x = World.spawn.x; P.y = World.spawn.y; P.hp = P.maxHp; P.mana = P.maxMana;
-        P.kbx = P.kby = 0; P.inv = 2; G.enemies = []; G.shots = []; P.mount = null; P.z = P.vz = 0; P.fly = P.flyDown = false; P.mvx = P.mvy = 0;
+        P.kbx = P.kby = 0; P.inv = 2; G.enemies = []; G.shots = []; P.mount = null; P.z = P.vz = 0; P.fly = P.flyDown = false; P.sky = null; P.mvx = P.mvy = 0;
       }
     } else updatePlayer(dt);
 
     World.update(dt, P);
     for (const s of G.foeShots) { // boss orbs: walls stop them, a dodge's i-frames slip them
-      if (s.z === undefined) { const sp = Math.hypot(s.vx, s.vy) || 1; s.z = 0.5; s.vz = P.z > 1 ? P.z / Math.max(0.1, Math.hypot(P.x - s.x, P.y - 8 - s.y) / sp) : 0; } // aimed up at you when you fly
+      if (s.z === undefined) { const sp = Math.hypot(s.vx, s.vy) || 1, dz = P.z + 0.5 - (s.z = 0.5 + (P.sky && World.skyAt(s.x / TS, s.y / TS) ? World.SKY_ALT : 0)); s.vz = Math.abs(dz) > 0.6 ? dz / Math.max(0.1, Math.hypot(P.x - s.x, P.y - 8 - s.y) / sp) : 0; } // from the shooter's ground (or cloud), aimed at your height
       s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
       const stx = Math.floor(s.x / TS), sty = Math.floor((s.y + 8) / TS);
       if (World.solid(stx, sty, true) && (s.z < 1.5 || s.z < World.height(stx, sty))) s.life = 0;
@@ -2621,10 +2709,10 @@ const Voice = {
     G.sunT = (G.sunT || 0) - dt;
     if (G.sunT <= 0) { // sunrise burns every night creature away, and so does going over the foe cap (farthest first); no XP, no drops; bosses endure
       G.sunT = 0.3;
-      const live = G.enemies.filter((e) => !e.dead && !e.boss && !e.sunBurn && !e.thrall), cap = foeCap(), day = dayK() > 0.5;
+      const live = G.enemies.filter((e) => !e.dead && !e.boss && !e.sunBurn && !e.thrall && !e.gar), cap = foeCap(), day = dayK() > 0.5;
       if (live.length > cap) live.sort((a, b) => Math.hypot(b.x - P.x, b.y - P.y) - Math.hypot(a.x - P.x, a.y - P.y)).slice(0, live.length - cap).forEach((e) => { e.extra = true; });
       for (const e of G.enemies) {
-        if (e.dead || e.boss || !(e.extra || e.sunBurn || (day && e.type !== 'slime' && e.type !== 'wolf'))) continue;
+        if (e.dead || e.boss || e.gar || !(e.extra || e.sunBurn || (day && e.type !== 'slime' && e.type !== 'wolf'))) continue;
         e.sunBurn = (e.sunBurn || 0) + 0.3; e.burn = 1; e.flash = 0.1;
         if (e.sunBurn > 1.5) { e.dead = true; burst(e.x, e.y - 6, ['#ff8a2a', '#ffd27a', '#5a5048'], 24, 50, 0.8, -30); }
       }
@@ -2697,6 +2785,13 @@ const Voice = {
     for (const b of G.bolts) b.life -= dt;
     G.bolts = G.bolts.filter((b) => b.life > 0);
 
+    if (!P.inside && G.deadT <= 0 && (G.garT = (G.garT || 0) - dt) <= 0) {
+      G.garT = 1; G.garSeen = G.garSeen || new Set();
+      const tx = P.x / TS, ty = P.y / TS;
+      for (const id of [...G.garSeen]) if (!G.enemies.some((e) => !e.dead && e.gar === id)) { const st = World.sitesNear(tx, ty, 60).find((o) => o.id === id) || World.skyNear(tx, ty, 60).find((o) => o.id === id); if (!st) G.garSeen.delete(id); } // gone far away: they muster again next visit
+      for (const st of World.sitesNear(tx, ty, 24)) if (st.kind === 'castle' && !P.bosses.includes(st.id) && !G.garSeen.has(st.id)) { G.garSeen.add(st.id); muster(st, null); }
+      for (const isl of World.skyNear(tx, ty, 30)) if (!P.bosses.includes(isl.id) && !G.garSeen.has(isl.id) && P.z > World.SKY_ALT - 12) { G.garSeen.add(isl.id); muster(isl, isl); toast('A castle in the clouds! Its lord and guards are terribly strong.', 4000); }
+    }
     if (!P.dragon && !P.inside && G.deadT <= 0) { // the end goal waits at its lair
       const L = dragonLair();
       if (Math.hypot(P.x / TS - L.x, P.y / TS - L.y) < 30 && !G.enemies.some((e) => e.type === 'dragon')) { spawnBoss('dragon', (L.x + 0.5) * TS, (L.y + 0.5) * TS, DRAGON_LVL, null); SFX.roar(); }
@@ -2769,7 +2864,7 @@ const Voice = {
       else P.flyH = P.z;
       if (P.flyDown && !P.z) P.flyDown = false;
     }
-    else if (P.z > 0 || P.vz > 0) { P.vz -= 22 * dt; P.z = Math.max(0, P.z + P.vz * dt); if (P.z === 0) P.vz = 0; }
+    else { const fz = P.sky ? World.SKY_ALT : 0; if (P.z > fz || P.vz > 0) { P.vz -= 22 * dt; P.z = Math.max(fz, P.z + P.vz * dt); if (P.z === fz) P.vz = 0; } } // the ground, or the cloud you stand on
     P.mana = Math.min(P.maxMana, P.mana + (2 + 0.25 * P.level) * (buffOn('arcana') ? 2.5 : 1) * dt);
     if (buffOn('vigor')) P.hp = Math.min(P.maxHp, P.hp + 0.8 * dt);
     if (G.god) { P.hp = P.maxHp; P.mana = P.maxMana; P.stamina = 100; }
@@ -2804,8 +2899,9 @@ const Voice = {
     }
 
     const ftx = Math.floor(P.x / TS), fty = Math.floor((P.y - 3) / TS);
-    const under = World.get(ftx, fty);
-    if (under === T.CHEST) openChest(ftx, fty);
+    const under = P.sky || P.z > 2 ? -1 : World.get(ftx, fty); // up on a cloud or in the air, nothing on the ground is in reach
+    if (P.sky && ftx === P.sky.x && fty === P.sky.y - 1 && !P.loot.has(P.sky.id)) skyChest(P.sky);
+    if (under === T.CHEST && !hoardSealed(World.siteAt(ftx, fty))) openChest(ftx, fty);
     else if (under === T.TOME) { World.set(ftx, fty, T.STONE); gainBook(chooseSpell(ftx, fty, rankFor(World.realmAt(ftx, fty).lvl + 1))); }
     else if (under === T.ALTAR) bless(ftx, fty);
     const site = World.siteAt(ftx, fty);
@@ -2822,7 +2918,8 @@ const Voice = {
   }
 
   // a foe's body as a sphere (tile units, height above ground) matching its 3D model, animation and size
-  function foeBody(e) {
+  function foeBody(e) { const b = foeBody0(e); if (e.sky) b.y += World.SKY_ALT; return b; } // sky garrisons stand on their cloud
+  function foeBody0(e) {
     const k = e.scale || 1;
     if (e.type === 'slime') return { y: 0.28 * k + (e.hop > 0 ? Math.sin((1 - e.hop / 0.35) * Math.PI) * 0.45 : 0), r: 0.34 * k };
     if (e.type === 'brute') return { y: 0.75 * k, r: 0.6 * k };
@@ -2883,10 +2980,10 @@ const Voice = {
       e.calm = Math.max(0, (e.calm || 0) - dt); e.thrall = Math.max(0, (e.thrall || 0) - dt);
       if (e.morph > 0 && (e.morph -= dt) <= 0) { e.scale = e.morph0 || 1; e.morph0 = 0; burst(e.x, e.y - 6, ['#c08aff', '#ffffff'], 16, 40, 0.5); } // the transfiguration wears off
       const sm = e.frozen > 0 || e.calm > 0 ? 0 : (e.slow > 0 ? 0.45 : 1) * (e.morph > 0 ? 0.5 : 1);
-      const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+      const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1, rz = P.z - (e.sky ? World.SKY_ALT : 0); // rz: how far above this foe's ground you are
       if (d > 34 * TS) { e.dead = true; continue; }
       let vx = 0, vy = 0;
-      const chase = G.deadT <= 0 && !(P.veil > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0) && P.z < 8; // veiled, asleep, bound or transfigured: no hunting you; flying high, you're out of sight
+      const chase = G.deadT <= 0 && !(P.veil > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0) && rz < 8 && rz > -4; // veiled, asleep, bound or transfigured: no hunting you; high above or below, you're out of sight
       if (e.boss && chase && !P.inside && d < 14 * TS) bossAct(e, dx, dy, d, dt);
       if (e.slamT > 0 && (e.slamT -= dt) <= 0) bossSlam(e);
       if (e.type === 'slime') {
@@ -2911,7 +3008,7 @@ const Voice = {
         if (chase && d < 11 * TS) {
           const want = d < 4.5 * TS ? -1 : d > 7 * TS ? 1 : 0, side = Math.sin(e.t * 0.8 + e.seed) * 0.6;
           vx = (dx / d * want - dy / d * side) * e.spd; vy = (dy / d * want + dx / d * side) * e.spd;
-          if (e.shotT <= 0 && Math.hypot(d, P.z * TS) < 9 * TS && !(e.frozen > 0) && !inPeace()) {
+          if (e.shotT <= 0 && Math.hypot(d, rz * TS) < 9 * TS && !(e.frozen > 0) && !inPeace()) {
             e.shotT = 2.2 + Math.random() * 0.8;
             const a = Math.atan2(dy, dx) + (Math.random() - 0.5) * 0.08;
             G.foeShots.push({ x: e.x, y: e.y - 8, vx: Math.cos(a) * 150, vy: Math.sin(a) * 150, life: 2, dmg: Math.max(1, e.dmg), col: '#e8dcc0', arrow: true });
@@ -2938,14 +3035,14 @@ const Voice = {
       e.restT = (e.restT == null ? Math.random() * 3 : e.restT) - dt; // run 2-4 s, then slow right down for ~1 s
       if (!e.boss && e.restT < 0) { vx *= 0.15; vy *= 0.15; if (e.restT < -0.6 - Math.random() * 0.6) e.restT = 2 + Math.random() * 2; }
       if (e.charge > 0) { e.charge -= dt; vx = e.cvx; vy = e.cvy; }
-      const ox = e.x, oy = e.y, outside = World.regionAt(Math.floor(ox / TS), Math.floor(oy / TS)) !== 2;
-      moveEnt(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, PHW * Math.min(e.scale, 1.5), /* player-sized body against the world: foes slip between trees like you do */ e.type === 'wisp' || e.type === 'bat' || e.type === 'dragon'); // big bosses still fit between pillars
+      const ox = e.x, oy = e.y, outside = !e.sky && World.regionAt(Math.floor(ox / TS), Math.floor(oy / TS)) !== 2;
+      if (e.skyIsl) skyMove(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, e.skyIsl); else moveEnt(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, PHW * Math.min(e.scale, 1.5), /* player-sized body against the world: foes slip between trees like you do */ e.type === 'wisp' || e.type === 'bat' || e.type === 'dragon'); // big bosses still fit between pillars
       if (outside && World.regionAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) === 2) { e.x = ox; e.y = oy; e.kbx = e.kby = 0; e.charge = 0; } // villages are safe ground: monsters stop at the edge
       const decay = Math.pow(0.002, dt);
       e.kbx *= decay; e.kby *= decay;
       if (e.slow > 0 && Math.random() < dt * 6) burst(e.x, e.y - 8, '#bfe3f5', 1, 10, 0.4);
       const fb = foeBody(e);
-      if (!P.inside && !(e.frozen > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0) && Math.hypot(P.x - e.x, P.y - e.y) < (fb.r + 0.25) * TS && P.z < fb.y + fb.r) hurtPlayer(e.dmg, e.x, e.y); // touching, unless jumped over or indoors
+      if (!P.inside && !(e.frozen > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0) && Math.hypot(P.x - e.x, P.y - e.y) < (fb.r + 0.25) * TS && P.z < fb.y + fb.r && P.z + 1.2 > fb.y - fb.r) hurtPlayer(e.dmg, e.x, e.y); // touching, unless jumped over or indoors
     }
     G.enemies = G.enemies.filter((e) => !e.dead);
   }
@@ -3080,7 +3177,7 @@ const Voice = {
     if (combatLeft()) { toast("You can't travel in the middle of a fight.", 2500); SFX.fizzle(); return; }
     if (P.mount) toggleRide();
     P.inside = null;
-    P.x = (w.x + 0.5) * TS; P.y = (w.y + 5.5) * TS; P.z = P.vz = 0; P.fly = P.flyDown = false; P.mvx = P.mvy = 0; // on the road just south of the square
+    P.x = (w.x + 0.5) * TS; P.y = (w.y + 5.5) * TS; P.z = P.vz = 0; P.fly = P.flyDown = false; P.sky = null; P.mvx = P.mvy = 0; // on the road just south of the square
     G.enemies.length = 0; G.foeShots.length = 0;
     if (MAP.open) toggleMap();
     burst(P.x, P.y - 8, ['#7ab8ff', '#ffffff'], 40, 80, 0.9, -20); tone(520, 0.3, 'sine', 0.05, 1040);
@@ -3377,8 +3474,8 @@ const Voice = {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
         v: 4, seed: World.seed, known: gs ? gs.known : [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
         x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // never save inside a house
-        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: gs ? gs.items : P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: gs ? gs.coins : P.coins, gear: gs ? gs.gear : P.gear, dragon: P.dragon, lairMap: P.lairKnown, books: P.books, time: G.time, broom: gs ? gs.broom : P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
-        foes: G.enemies.filter((e) => !e.dead && !e.boss && !e.extra && !e.sunBurn && Math.hypot(e.x - P.x, e.y - P.y) < 40 * TS)
+        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: gs ? gs.items : P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: gs ? gs.coins : P.coins, gear: gs ? gs.gear : P.gear, dragon: P.dragon, lairMap: P.lairKnown, books: P.books, time: G.time, broom: gs ? gs.broom : P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, sky: !!P.sky, mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
+        foes: G.enemies.filter((e) => !e.dead && !e.boss && !e.gar && !e.extra && !e.sunBurn && Math.hypot(e.x - P.x, e.y - P.y) < 40 * TS)
           .map((e) => ({ type: e.type, x: e.x, y: e.y, lvl: e.lvl, hp: e.hp, maxHp: e.maxHp, elite: e.elite || null, scale: e.scale, dmg: e.dmg, spd: e.spd, xp: e.xp, tier: e.tier })), points: P.points, stats: P.stats,
       }));
     } catch (err) { /* storage full or blocked */ }
@@ -3399,7 +3496,9 @@ const Voice = {
       P.x = d.x; P.y = d.y;
       G.time = Number.isFinite(d.time) ? d.time : 0; // the clock, day and season carry over
       P.hasBroom = !!d.broom;
-      if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.flyH = P.z = d.flyH || FLY_H; } // saved in the air: still flying
+      const isl = d.sky && Number.isFinite(P.x) ? World.skyAt(P.x / TS, P.y / TS) : null;
+      if (isl) { P.sky = isl; P.z = World.SKY_ALT; } // standing on a cloud
+      else if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.flyH = P.z = d.flyH || FLY_H; } // saved in the air: still flying
       else if (!Number.isFinite(P.x) || blocked(P.x, P.y, PHW, false, true)) { P.x = World.spawn.x; P.y = World.spawn.y; }
       if (d.mount && !P.fly) { // still in the saddle
         const h = { vid: -1, x: P.x, y: P.y, tx: P.x, ty: P.y, home: { x: P.x / TS, y: P.y / TS }, wait: 2, t: 0, moving: false, dir: { x: 0, y: 1 }, speed: 0, coat: d.mount.coat | 0, hp: d.mount.hp || HORSE_HP };
@@ -3447,7 +3546,7 @@ const Voice = {
     keys[k] = true;
     if (k === 'enter') { e.preventDefault(); if (P.weapon === 'wand') openType(); }
     else if (k === 'v' && !e.repeat) { if (SETTINGS.ptt) Voice.press(); else Voice.toggle(); }
-    else if (k === ' ' && !e.repeat && P.z === 0 && G.deadT <= 0 && P.wade !== 2) { P.vz = P.mount ? 7.5 : 6.5; tone(300, 0.12, 'triangle', 0.04, 520); }
+    else if (k === ' ' && !e.repeat && P.z === (P.sky ? World.SKY_ALT : 0) && G.deadT <= 0 && P.wade !== 2) { P.vz = P.mount ? 7.5 : 6.5; tone(300, 0.12, 'triangle', 0.04, 520); }
     else if (k === 't' && !e.repeat) interact();
     else if (k === 'r' && !e.repeat && !P.inside) toggleRide();
     else if (k === 'b' && !e.repeat && !P.inside) toggleBroom();
@@ -9602,6 +9701,46 @@ const clouds = Array.from({ length: 64 }, (_, i) => {
   return m;
 });
 let lairObj = null;
+// ---------- castles: roofs over the ground castles' towers and keep; whole cloud islands with castles in the sky ----------
+const castleObjs = new Map(), skyRoof = std({ color: '#3a4a8a', roughness: 0.7 }), skyCloud = std({ color: '#f4f6fa', roughness: 1 }), skyGrass = std({ color: '#7a9a6a', roughness: 0.95 });
+function keepRoof(g, x, y, z, hx, hz) { const m = new THREE.Mesh(new THREE.ConeGeometry(1, 3, 4).rotateY(Math.PI / 4).scale(hx * 1.42, 1, hz * 1.42), skyRoof); m.position.set(x, y + 1.5, z); m.castShadow = true; g.add(m); } // a hipped roof over a long keep
+function towerRoof(g, x, y, z, r, h) { const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 8), skyRoof); m.position.set(x, y + h / 2, z); m.castShadow = true; g.add(m); }
+function buildGroundCastle(st) {
+  const g = new THREE.Group();
+  for (const [ox, oy] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) { const x = st.x + ox + 0.5, z = st.y + oy + 0.5; towerRoof(g, x, groundY(x, z) + 4.6, z, 2.2, 2.6); }
+  const kx = st.x + 0.5, kz = st.y - 5; keepRoof(g, kx, groundY(kx, kz) + 5.4, kz, 3.6, 2.1);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.6, 6), M.wood), flag = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), std({ color: '#b0201a', side: THREE.DoubleSide }));
+  pole.position.set(kx, groundY(kx, kz) + 9.4, kz); flag.position.set(kx + 0.45, groundY(kx, kz) + 9.9, kz); g.add(pole, flag);
+  return g;
+}
+function buildSkyIsland(isl) {
+  const g = new THREE.Group(), A = W.SKY_ALT, cx = isl.x + 0.5, cz = isl.y + 0.5;
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(12.6, 10.5, 1.4, 40), skyGrass); top.position.set(cx, A - 0.7, cz); top.receiveShadow = true; g.add(top);
+  const yard = new THREE.Mesh(new THREE.BoxGeometry(13, 0.06, 13), M.stone); yard.position.set(cx, A + 0.03, cz); g.add(yard);
+  for (let i = 0; i < 16; i++) { // the cloud it rides on
+    const a = i * 2.4, r = (i % 4) * 3 + 2, b = new THREE.Mesh(new THREE.SphereGeometry(3 + (i % 3) * 1.4, 12, 8), skyCloud);
+    b.position.set(cx + Math.cos(a) * r, A - 2.2 - (i % 5) * 0.9, cz + Math.sin(a) * r); b.scale.y = 0.55; g.add(b);
+  }
+  const walls = [];
+  for (let ly = -9; ly <= 9; ly++) for (let lx = -9; lx <= 9; lx++) if (W.skyTile(lx, ly) === 1) { const h = W.skyTileH(lx, ly); walls.push(new THREE.BoxGeometry(1.001, h, 1.001).translate(cx + lx, A + h / 2, cz + ly)); }
+  const wm = new THREE.Mesh(mergeGeometries(walls), M.stone); wm.castShadow = wm.receiveShadow = true; g.add(wm);
+  for (const [ox, oy] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) towerRoof(g, cx + ox, A + 5, cz + oy, 2.2, 2.8);
+  keepRoof(g, cx, A + 6, cz - 4.5, 2.6, 2.1);
+  const chest = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.55, 0.55), M.gold); chest.position.set(cx, A + 0.3, cz - 1 + 0.5 - 0.5); g.add(chest); g.userData.chest = chest;
+  const hl = halo('#ffd04a', 2.2, 2); hl.position.set(cx, A + 0.4, cz - 0.5); g.add(hl); g.userData.halo = hl;
+  return g;
+}
+function updateCastles() { // build what is near, drop what is far
+  const cx = camera.position.x, cz = camera.position.z, want = new Map();
+  for (const st of W.sitesNear(cx, cz, 200)) if (st.kind === 'castle') want.set(st.id, st);
+  for (const isl of W.skyNear(cx, cz, 260)) want.set(isl.id, isl);
+  for (const [id, o] of castleObjs) if (!want.has(id)) { scene.remove(o); castleObjs.delete(id); }
+  for (const [id, st] of want) {
+    let o = castleObjs.get(id);
+    if (!o) { o = id.startsWith('sky:') ? buildSkyIsland(st) : buildGroundCastle(st); castleObjs.set(id, o); scene.add(o); }
+    if (o.userData.chest) o.userData.chest.visible = o.userData.halo.visible = !P.loot.has(id);
+  }
+}
 function updateLair() { // built once you come within sight of it
   const L = W.lair(), x = L.x + 0.5, z = L.y - 10.5;
   if (lairObj || Math.hypot(x - camera.position.x, z - camera.position.z) > 160) return;
@@ -9763,6 +9902,7 @@ addEventListener('blur', () => { for (const k in held) held[k] = false; });
 
 const tmpV = new THREE.Vector3(), fwd = new THREE.Vector3(), head = new THREE.Vector3();
 let sinkS = 0, prevFace = 0, bank = 0, fpBroom = null; // fpBroom: the broom under you in first person (your body isn't drawn there)
+const pGround = (px, pz) => P.sky ? 0 : groundY(px, pz); // on a sky island your height is measured from sea level
 const sinkY = () => sinkS; // eased in syncPlayer: waist-deep wading, chin-deep swimming, no sudden drops
 function blocksCamera(x, y, z) {
   if (P.inside) { // indoors the camera (and the aim ray) stay within the room
@@ -9784,7 +9924,7 @@ function updateCamera(dt) {
     return;
   }
   yaw += ((held.q ? 1 : 0) - (held.e ? 1 : 0)) * dt * 2.2;
-  const px = P.x / TS, pz = P.y / TS, gy = groundY(px, pz), sh = G.shake * 0.02;
+  const px = P.x / TS, pz = P.y / TS, gy = pGround(px, pz), sh = G.shake * 0.02;
   const fov = (fps ? CFG.fov + 12 : mode === 'top' ? 45 : CFG.fov) + (mode === 'top' ? 0 : Math.min(14, Math.max(0, Math.hypot(P.mvx || 0, P.mvy || 0) - 80) / 180 * 14)); // speed widens the view
   if (Math.abs(camera.fov - fov) > 0.1) { camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 8)); camera.updateProjectionMatrix(); }
   if (fps) {
@@ -9816,7 +9956,7 @@ const ray = new THREE.Raycaster(), aimPlane = new THREE.Plane(new THREE.Vector3(
 function aimTop() {
   const px = P.x / TS, pz = P.y / TS;
   ray.setFromCamera({ x: mouse.x / SCR.w * 2 - 1, y: -(mouse.y / VH * 2 - 1) }, camera);
-  aimPlane.constant = -(groundY(px, pz) + 0.75 + P.z + (P.mount ? 0.55 : 0));
+  aimPlane.constant = -(pGround(px, pz) + 0.75 + P.z + (P.mount ? 0.55 : 0));
   if (!ray.ray.intersectPlane(aimPlane, aimHit)) return;
   let tx = aimHit.x, tz = aimHit.z;
   for (const e of G.enemies) { const ex = e.x / TS, ez = e.y / TS; if ((tx - ex) ** 2 + (tz - ez) ** 2 < 0.5) { tx = ex; tz = ez; break; } }
@@ -9829,7 +9969,7 @@ function aimTop() {
 function updateAim() {
   if (mode === 'top') return aimTop();
   camera.getWorldDirection(tmpV);
-  const o = camera.position, px = P.x / TS, pz = P.y / TS, chest = groundY(px, pz) + 0.75 + P.z + (P.mount ? 0.55 : 0);
+  const o = camera.position, px = P.x / TS, pz = P.y / TS, chest = pGround(px, pz) + 0.75 + P.z + (P.mount ? 0.55 : 0);
   let hit = null;
   for (let d = fps ? 0.3 : camDist + 0.6; d < 45 && !hit; d += 0.25) {
     const x = o.x + tmpV.x * d, y = o.y + tmpV.y * d, z = o.z + tmpV.z * d;
@@ -9905,7 +10045,7 @@ function updateLighting(dt) {
 const lerpAngle = (a, b, t) => a + (((b - a + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * t;
 let walkPh = 0, faceAng = 0;
 function syncPlayer(dt) {
-  const px = P.x / TS, pz = P.y / TS, gy = groundY(px, pz), ride = P.mount ? 0.55 : 0;
+  const px = P.x / TS, pz = P.y / TS, gy = pGround(px, pz), ride = P.mount ? 0.55 : 0;
   if (tintSeed !== W.seed) retintMonsters();
   const gear = window.INCANT_GEAR ? window.INCANT_GEAR() : null;
   if (gear && gear.sword !== bladeSeen) { bladeSeen = gear.sword; const [c, e] = BLADE[gear.sword] || BLADE[0]; for (const m of bladeMats) { m.color.set(c); m.emissive.set(c); m.emissiveIntensity = e; } }
@@ -10095,7 +10235,7 @@ function syncWorldObjects(dt) {
     if (e.boss && e.type !== 'dragon') { const c = makeCrown(); c.position.y = e.type === 'brute' ? 1.78 : e.type === 'wisp' ? 0.3 : 0.62; o.g.add(c); } // bosses wear a crown
     return o;
   }, (e, o) => {
-    const x = e.x / TS, z = e.y / TS, gy = groundY(x, z), k = e.scale || 1;
+    const x = e.x / TS, z = e.y / TS, gy = e.sky ? W.SKY_ALT : groundY(x, z), k = e.scale || 1;
     o.g.scale.setScalar(k);
     if (!(e.frozen > 0)) o.g.rotation.y = Math.atan2(P.x / TS - x, P.y / TS - z);
     if (e.type === 'slime') {
@@ -10291,7 +10431,7 @@ window.View = {
     sky.position.copy(camera.position);
     stars.position.copy(camera.position);
     updateClouds();
-    updateLair();
+    updateLair(); updateCastles();
     moon.position.copy(camera.position).add(tmpV.set(-60, 90, -110));
     const px = P.x / TS, pz = P.y / TS;
     for (const rc of rchunks.values()) { const dx = rc.cx * CS + CS / 2 - px, dz = rc.cz * CS + CS / 2 - pz, near = propRange > 0 && dx * dx + dz * dz < (propRange + CS / 2) ** 2; for (const m of rc.small) m.visible = near; }
