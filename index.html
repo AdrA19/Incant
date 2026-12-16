@@ -373,7 +373,7 @@ const TPROP = [];
   [T.GRASS, 0, 0, 0, '#4f9e3e'], [T.FLOWER, 0, 0, 0, '#5aa848'], [T.DIRT, 0, 0, 0, '#a8845a'],
   [T.SAND, 0, 0, 0, '#e3cc8e'], [T.WATER, 1, 0, 0, '#2f6fc0'], [T.DEEP, 1, 0, 0, '#22508f'],
   [T.ICE, 0, 0, 0, '#bfe3f5'], [T.TREE, 1, 1, 1, '#2a6a2e'], [T.PINE, 1, 1, 1, '#2a5a3a'],
-  [T.SNOW, 0, 0, 0, '#eef3f8'], [T.ROCK, 1, 1, 1, '#6b6b78'], [T.WALL, 1, 1, 1, '#4a4a5a'],
+  [T.SNOW, 0, 0, 0, '#eef3f8'], [T.ROCK, 0, 0, 0, '#6b6b78'], [T.WALL, 1, 1, 1, '#4a4a5a'],
   [T.STONE, 0, 0, 0, '#7a7a8a'], [T.BRAMBLE, 1, 1, 1, '#7a3d5e'], [T.BOULDER, 1, 1, 1, '#8c7b6b'],
   [T.VEIL, 1, 1, 1, '#2a1540'], [T.SEAL, 1, 1, 1, '#f5d74a'], [T.ROOF, 1, 1, 1, '#a8402e'],
   [T.HWALL, 1, 1, 1, '#8a6a42'], [T.DOOR, 1, 1, 1, '#4a2e1a'], [T.BRIDGE, 0, 0, 0, '#9a7448'], [T.ASH, 0, 0, 0, '#5a5a4a'], [T.CHEST, 0, 0, 0, '#ffd04a'], [T.TOME, 0, 0, 0, '#ff6aff'], [T.ALTAR, 0, 0, 0, '#7affd0'], [T.WAYSTONE, 1, 0, 0, '#7ab8ff'],
@@ -551,7 +551,7 @@ const World = {
     switch (this.get(x, y)) {
       case T.WALL: { const st = this.siteAt(x, y); if (st && st.kind === 'castle') { const ax = Math.abs(x - st.x), ay = Math.abs(y - st.y); return ax >= 7 && ay >= 7 ? 4.6 : y < st.y && ay >= 4 && ay <= 7 && ax <= 3 ? 5.4 : 2.4; } return 1.6; } // castle walls, towers and keep stand taller
       case T.SEAL: case T.VEIL: return 1.6;
-      case T.ROCK: return 1.1 + v * 0.15;
+      case T.ROCK: return 0.5 + v * 0.15; // a low, smooth rock you can walk over
       case T.HWALL: case T.DOOR: return 2.85; // the wall, under the roof's eaves
       case T.ROOF: return 3.6; // the ridge
       case T.BRAMBLE: return 0.8;
@@ -882,7 +882,7 @@ const World = {
       c.sites.push({ kind, id: k, x, y, r: 5 });
     } else if (kind === 'stones') { // ring of standing stones around a blessing altar
       circle(x, y, 5.5);
-      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; S(Math.round(x + Math.cos(a) * 3.6), Math.round(y + Math.sin(a) * 3.6), T.ROCK); }
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; S(Math.round(x + Math.cos(a) * 3.6), Math.round(y + Math.sin(a) * 3.6), T.WALL); } // standing stones stay standing
       S(x, y, T.ALTAR);
       c.sites.push({ kind, id: k, x, y, r: 5 });
     } else { // lone treasure cache among a few boulders
@@ -8585,6 +8585,10 @@ function groundY(x, z) {
   if (t === T.BRIDGE) return 0.11;
   if (t === T.ICE) return WATER_Y + 0.1;
   const h = terrainH(x, z);
+  if (t === T.ROCK) { // you (and everything else) walk up over a rock: its rounded top is the ground there
+    const tx = Math.floor(x), tz = Math.floor(z), p = W.prop(tx, tz), d = Math.hypot(x - p.cx, z - p.cy) / 0.62;
+    if (d < 1) return h + 0.94 * W.height(tx, tz) * Math.sqrt(1 - d * d);
+  }
   return t === T.WATER || t === T.DEEP ? Math.max(h, WATER_Y) : h;
 }
 const GCOL = {};
@@ -8723,7 +8727,7 @@ const pineBareGeo = (() => { // the same pine without snow, for taiga
   parts.forEach((g) => g.deleteAttribute('uv'));
   return mergeGeometries(parts);
 })();
-const rockGeo = addUV(lumpy(0.75, 1, 0.45, 7));
+const rockGeo = addUV(lumpy(0.75, 2, 0.14, 7)); // smooth, rounded
 const pebbleGeo = addUV(lumpy(0.07, 0, 0.5, 8));
 const boulderGeo = addUV(lumpy(0.55, 2, 0.3, 9));
 const wallGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
@@ -8781,7 +8785,7 @@ function chunkProps(cx, cz) {
       items[W.snowy(x, y) ? 'pine' : 'pineBare'].push({ ...p, rot: r2 * 6.28, s: [sc * 1.45, sc * hs, sc * 1.45] });
     } else if (t === T.ROCK) {
       const H = W.height(x, y), g = lerp(0.8, 1.1, r3), rb = W.biome(x, y), rt = rb === 'mesa' ? [1.25, 0.72, 0.5] : rb === 'ashland' ? [0.45, 0.42, 0.42] : [1, 1, 1];
-      items.rock.push({ x: px0 + (r - 0.5) * 0.2, y: groundY(px0, pz0), z: pz0 + (r2 - 0.5) * 0.2, rot: r3 * 6.28, s: [0.82 + r * 0.08, H / 0.8, 0.82 + r2 * 0.08], c: new THREE.Color(g * rt[0], g * 0.97 * rt[1], g * 0.92 * rt[2]) }); // ~0.6 radius = its hitbox
+      items.rock.push({ x: px0 + (r - 0.5) * 0.2, y: terrainH(px0 + (r - 0.5) * 0.2, pz0 + (r2 - 0.5) * 0.2), z: pz0 + (r2 - 0.5) * 0.2, rot: r3 * 6.28, s: [0.82 + r * 0.08, H / 0.8, 0.82 + r2 * 0.08], c: new THREE.Color(g * rt[0], g * 0.97 * rt[1], g * 0.92 * rt[2]) }); // ~0.6 radius = its hitbox
     } else if (t === T.WALL) {
       const ruin = !!W.darkRectAt(x, y), H = 1.6 * (ruin ? 0.8 + r * 0.35 : 1);
       items.wall.push({ x: px0, y: groundY(px0, pz0) - 0.4, z: pz0, s: [1.001, H + 0.4, 1.001] });
