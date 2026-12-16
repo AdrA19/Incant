@@ -8577,9 +8577,9 @@ function vertexH(x, z) {
 }
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 function rawBig(x, z) { // rolling hills and mountain ranges; they only rise well inland (World elevation), so shores and swamp pools stay at the water line
-  const A = smooth(0.47, 0.78, W.elev(x, z));
+  const A = smooth(0.46, 0.68, W.elev(x, z)); // rises soon after the shore
   if (A <= 0) return 0;
-  const m = smooth(0.42, 0.72, fbm(x / 140, z / 140, W.seed + 914)), ridge = 1 - Math.abs(fbm(x / 28, z / 28, W.seed + 915) * 2 - 1);
+  const m = smooth(0.33, 0.62, fbm(x / 110, z / 110, W.seed + 914)), /* mountain ranges are common */ ridge = 1 - Math.abs(fbm(x / 28, z / 28, W.seed + 915) * 2 - 1);
   return A * (2.4 * fbm(x / 36, z / 36, W.seed + 913) + m * A * (12 + 8 * ridge)); // hills up to ~2, mountains up to ~20
 }
 function bigH(x, z) { // villages, dungeons, shrines, the lair and home sit on level ground carved into the slope
@@ -8817,7 +8817,7 @@ function chunkProps(cx, cz) {
       const H = W.height(x, y), g = lerp(0.8, 1.1, r3), rb = W.biome(x, y), rt = rb === 'mesa' ? [1.25, 0.72, 0.5] : rb === 'ashland' ? [0.45, 0.42, 0.42] : [1, 1, 1];
       items.rock.push({ x: px0 + (r - 0.5) * 0.2, y: terrainH(px0 + (r - 0.5) * 0.2, pz0 + (r2 - 0.5) * 0.2), z: pz0 + (r2 - 0.5) * 0.2, rot: r3 * 6.28, s: [0.82 + r * 0.08, H / 0.8, 0.82 + r2 * 0.08], c: new THREE.Color(g * rt[0], g * 0.97 * rt[1], g * 0.92 * rt[2]) }); // ~0.6 radius = its hitbox
     } else if (t === T.WALL) {
-      const ruin = !!W.darkRectAt(x, y), H = 1.6 * (ruin ? 0.8 + r * 0.35 : 1);
+      const ruin = !!W.darkRectAt(x, y), H = ruin ? 1.6 * (0.8 + r * 0.35) : W.height(x, y); // castle walls, towers and keep get their full height
       items.wall.push({ x: px0, y: groundY(px0, pz0) - 0.4, z: pz0, s: [1.001, H + 0.4, 1.001] });
     } else if (t === T.BRIDGE) {
       items.bridge.push({ x: px0, y: 0.06, z: pz0 });
