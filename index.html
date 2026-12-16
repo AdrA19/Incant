@@ -1794,7 +1794,6 @@ const Voice = {
   const combatLeft = () => G.enemies.some((e) => !e.dead && Math.hypot(e.x - P.x, e.y - P.y) < 8 * TS) ? -1 : Math.max(0, 6 - (G.time - (G.combatT || -99))); // -1: a foe is close; else seconds of combat left (0 = out of combat)
   const inPeace = () => P.inside || (!P.sky && P.z < 8 && World.regionAt(Math.floor(P.x / TS), Math.floor(P.y / TS)) === 2); // villages: no blades, no spells but healing
   const peaceFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Peaceful ground', '#bdb4a2'); };
-  const airFizzle = () => { SFX.fizzle(); floatText(P.x, P.y - 20, 'Land first (B)', '#bdb4a2'); }; // no blades from the broom (spells are fine)
   const buffOn = (k) => (P.buffs[k] || 0) > 0; // effects stack: each kind keeps its own timer
   const ITEMS = {
     heal: { name: 'Healing draught', short: 'Healing', col: '#e0505a', desc: 'Restores half your health.' },
@@ -2548,7 +2547,6 @@ const Voice = {
   // ---------- sword: left click, a short arc in front of you (no mana) ----------
   function swing() {
     if (P.swingCd > 0 || G.deadT > 0 || P.weapon !== 'sword') return;
-    if (P.fly || P.flyDown) { P.swingCd = 0.5; airFizzle(); return; }
     if (inPeace()) { P.swingCd = 0.5; peaceFizzle(); return; }
     P.swingT = 0.25; P.swingCd = 0.5;
     const a = window.View ? View.forward() : P.dir, dmg = (SWORDS[P.gear.sword].dmg + 0.5 * P.stats.blade) * (buffOn('might') ? 1.5 : 1);
@@ -2556,7 +2554,7 @@ const Voice = {
     let hit = 0;
     for (const e of G.enemies) {
       const dx = (e.x - P.x) / TS, dy = (e.y - P.y) / TS, d = Math.hypot(dx, dy);
-      if (e.dead || hit >= 3 || d > 1.6 + (e.scale - 1) * 0.5 || (d > 0.3 && (dx * a.x + dy * a.y) / d < 0.35)) continue; // reach 1.6 tiles, ~140 degree arc, 3 foes max
+      if (e.dead || hit >= 3 || d > 1.6 + (e.scale - 1) * 0.5 || Math.abs(foeBody(e).y - (P.z + 0.6)) > 1.5 || (d > 0.3 && (dx * a.x + dy * a.y) / d < 0.35)) continue; // reach 1.6 tiles, ~140 degree arc, 3 foes max
       damage(e, dmg, a.x * 150, a.y * 150, '#e8f0ff');
       hit++;
     }
@@ -2974,7 +2972,7 @@ const Voice = {
     if (e.type === 'brute') return { y: 0.75 * k, r: 0.6 * k };
     if (e.type === 'wolf') return { y: 0.32 * k, r: 0.32 * k };
     if (e.type === 'archer') return { y: 0.62 * k, r: 0.3 * k };
-    if (e.type === 'bat') return { y: 0.62 + Math.sin(e.t * 4) * 0.08, r: 0.26 * k };
+    if (e.type === 'bat') return { y: 0.62 + (e.fz || 0) + Math.sin(e.t * 4) * 0.08, r: 0.26 * k }; // fz: how high it has climbed after you
     if (e.type === 'dragon') return { y: 1.1 + Math.sin(e.t * 2.2) * 0.18, r: 1.0 };
     return { y: 0.55 + Math.sin(e.t * 3) * 0.08, r: 0.27 * k };
   }
@@ -3032,7 +3030,7 @@ const Voice = {
       const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1, rz = P.z - (e.sky ? World.SKY_ALT : 0); // rz: how far above this foe's ground you are
       if (d > 34 * TS) { e.dead = true; continue; }
       let vx = 0, vy = 0;
-      const chase = G.deadT <= 0 && !(P.veil > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0) && rz < 8 && rz > -4; // veiled, asleep, bound or transfigured: no hunting you; high above or below, you're out of sight
+      const chase = G.deadT <= 0 && !(P.veil > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0) && rz < (e.type === 'bat' ? 45 : 8) && rz > -4; // veiled, asleep, bound or transfigured: no hunting you; high above or below, you're out of sight
       if (e.boss && chase && !P.inside && d < 14 * TS) bossAct(e, dx, dy, d, dt);
       if (e.slamT > 0 && (e.slamT -= dt) <= 0) bossSlam(e);
       if (e.type === 'slime') {
@@ -3066,6 +3064,7 @@ const Voice = {
         } else { vx = Math.cos(e.t * 0.4 + e.seed) * 12; vy = Math.sin(e.t * 0.5 + e.seed) * 12; }
       } else if (e.type === 'bat') { // erratic flight over water and low walls
         const k = chase && d < 9 * TS ? 1 : 0.3;
+        e.fz = (e.fz || 0) + ((chase && d < 14 * TS ? Math.max(0, rz) : 0) - (e.fz || 0)) * Math.min(1, dt * 1.6); // flies up after you on your broom, drops back down when you're gone
         vx = dx / d * e.spd * k + Math.cos(e.t * 7 + e.seed) * 50; vy = dy / d * e.spd * k + Math.sin(e.t * 6.3 + e.seed) * 50;
       } else if (e.type === 'dragon') { // circles you a few tiles out
         if (chase) { const want = d > 6 * TS ? 1 : d < 3 * TS ? -0.7 : 0.15; vx = (dx / d * want - dy / d * 0.6) * e.spd; vy = (dy / d * want + dx / d * 0.6) * e.spd; }
@@ -10314,7 +10313,7 @@ function syncWorldObjects(dt) {
       for (const m of o.skin) m.material = e.flash > 0 ? M.flash : o.mat;
     } else if (e.type === 'bat') { // flapping
       const f = e.frozen > 0 ? 0 : Math.sin(e.t * 24);
-      o.g.position.set(x, gy + 0.62 + Math.sin(e.t * 4) * 0.08, z);
+      o.g.position.set(x, gy + 0.62 + (e.fz || 0) + Math.sin(e.t * 4) * 0.08, z);
       o.wings[0].rotation.z = f * 0.8; o.wings[1].rotation.z = -f * 0.8;
       for (const m of o.skin) m.material = e.flash > 0 ? M.flash : o.mat;
     } else if (e.type === 'dragon') { // hovering wingbeats, swaying tail, flame from the jaws while it breathes
