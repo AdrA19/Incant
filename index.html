@@ -79,6 +79,14 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
 #dlgText { margin: .45em 0 .75em; color: #ece4d4; line-height: 1.5; }
 #dlgOpts { font-size: .76em; color: #bdb4a2; }
 #book .panel { width: min(40em, 90%); }
+/* the spellbook looks like a spell book: parchment pages in a purple binding (as in the reader) */
+.spellbk { background: linear-gradient(90deg, #ece4d2, #f8f4ea 4%, #f8f4ea 96%, #ece4d2) !important; border: .6em solid #5a2a9a !important; border-radius: .35em; box-shadow: inset 0 0 0 1px #c8b8e0, 0 10px 30px rgba(0, 0, 0, .6); color: #2a2230; }
+.spellbk h3 { color: #5a2a9a !important; border-bottom-color: #c8b8e0 !important; }
+.spellbk .spell { border-bottom-color: #ddd2ec; border-left: .3em solid var(--c); padding-left: .7em; }
+.spellbk .spell .sn { color: #3a1a6a; } .spellbk .spell .ss { color: #5a4a6a; } .spellbk .spell .sd { color: #2a2230; } .spellbk .spell .sm { color: #6a5a7a; } .spellbk .spell .sm span:nth-child(2) { color: #7a4ab0; }
+.spellbk .sh, .spellbk .hint { color: #5a5068; }
+.spellbk .bookf .chip { color: #5a4a6a; border-color: #b8a8d0; } .spellbk .bookf .chip.on { background: #e8e0f0; color: #3a1a6a; border-color: #7a4ab0; }
+#bookSearch { width: min(40em, 90%); box-sizing: border-box; margin: .6em 0 0; font: inherit; font-size: .85em; color: #2a2230; background: #fffdf8; border: 2px solid #7a4ab0; border-radius: .3em; padding: .45em .7em; outline: none; }
 .spell { --c: #fff; padding: .65em 0; border-bottom: 1px solid rgba(236, 228, 212, .1); }
 .spell .sn { font-weight: 600; font-size: 1.3em; color: var(--c); }
 .spell .ss { font-style: italic; color: #bdb4a2; font-size: .9em; }
@@ -319,7 +327,8 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
   </div>
   <div id="book" class="overlay hide">
     <div class="logo small">Spellbook</div>
-    <div class="panel" id="bookList"></div>
+    <input id="bookSearch" autocomplete="off" spellcheck="false" placeholder="Search your spells: name, plain words or what it does">
+    <div class="panel spellbk" id="bookList"></div>
     <div class="box"><p>Speak an incantation, or press Enter and type it. Tab / Esc: close</p></div>
   </div>
   <div id="reader" class="overlay hide">
@@ -3581,7 +3590,8 @@ const Voice = {
   function buildBook() {
     const keep = $('bookList').scrollTop; requestAnimationFrame(() => { $('bookList').scrollTop = keep; });
     const CATS = [['Jinx', 'Jinxes'], ['Hex', 'Hexes'], ['Curse', 'Curses'], ['Forbidden curse', 'Forbidden curses'], ['Charm', 'Charms'], ['Transfiguration', 'Transfigurations'], ['Protection', 'Protection'], ['Healing', 'Healing']];
-    const known = ORDER.filter((id) => P.known.has(id)), byRank = (a, b) => SPELLS[a].rank - SPELLS[b].rank || SPELLS[a].name.localeCompare(SPELLS[b].name);
+    const q = (BOOKF.q || '').trim().toLowerCase(), hit = (sp) => !q || [sp.name, sp.plain, sp.desc, sp.say].some((t) => String(t).toLowerCase().includes(q)); // the search box: name, plain words, description
+    const known = ORDER.filter((id) => P.known.has(id) && hit(SPELLS[id])), byRank = (a, b) => SPELLS[a].rank - SPELLS[b].rank || SPELLS[a].name.localeCompare(SPELLS[b].name);
     const card = (id) => {
       const sp = SPELLS[id], lv = masteryLvl(id);
       return `<div class="spell" style="--c:${sp.col}"><div class="sn">${sp.name}</div><div class="ss">“${sp.say}” · or simply “${sp.plain}”</div>
@@ -3594,8 +3604,10 @@ const Voice = {
     $('bookList').innerHTML = bar + CATS.filter(([c]) => BOOKF.cats.has(c)).map(([c, title]) => { // one section per category, weakest first inside it
       const ids = known.filter((id) => catLabel(SPELLS[id]) === c && BOOKF.ranks.has(SPELLS[id].rank)).sort(byRank);
       return ids.length ? `<h3>${title} <small>${ids.length}</small></h3>` + ids.map(card).join('') : '';
-    }).join('') + `<p class="sh">${known.length} of ${ORDER.length} spells learned. ${nextHint()}</p>`;
+    }).join('') + `<p class="sh">${q ? known.length + ' match' + (known.length === 1 ? '' : 'es') + '. ' : ''}${P.known.size} of ${ORDER.length} spells learned. ${nextHint()}</p>`;
   }
+  $('bookSearch').addEventListener('input', () => { BOOKF.q = $('bookSearch').value; buildBook(); });
+  $('bookSearch').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); $('bookSearch').blur(); toggleBook(); } }); // typing here never moves you or casts
   function toggleBook() {
     const el = $('book'), show = el.classList.contains('hide');
     if (show) { buildBook(); if (document.pointerLockElement) document.exitPointerLock(); }
