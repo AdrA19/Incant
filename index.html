@@ -220,6 +220,8 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
 .ic.pot { width: 1.05em; height: 1.05em; margin-top: .3em; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c); }
 .ic.pot::before { content: ''; position: absolute; left: 50%; top: -.38em; width: .34em; height: .42em; transform: translateX(-50%); background: #cfc6b4; }
 .ic.wand { width: .18em; height: 1.9em; background: #8a5a32; transform: rotate(35deg); }
+.ic.axe { width: .16em; height: 1.7em; background: #8a5a32; transform: rotate(-30deg); }
+.ic.axe::after { content: ''; position: absolute; left: .1em; top: 0; width: .6em; height: .5em; background: #c0c4cc; border-radius: 0 .5em .5em 0; }
 .ic.broom { width: .15em; height: 1.5em; margin-bottom: .45em; background: #8a5a32; transform: rotate(-30deg); }
 .ic.broom::after { content: ''; position: absolute; left: 50%; top: 100%; width: .75em; height: .6em; transform: translateX(-50%); background: #d9b25a; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
 .ic.wand::after { content: ''; position: absolute; left: 50%; top: -.22em; width: .42em; height: .42em; border-radius: 50%; transform: translateX(-50%); background: var(--c); box-shadow: 0 0 8px var(--c); }
@@ -295,7 +297,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
       <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
-      <p>1: wand (spells) &middot; 2: sword &middot; 3-6: hold a potion &middot; 7: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; B or 8: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
+      <p>1: wand (spells) &middot; 2: sword &middot; 3-6: hold a potion &middot; 7: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; B or 8: broomstick (Space up, C down) &middot; 9: axe &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
     </details>
     <p id="voicenote" class="hint"></p>
   </div>
@@ -332,6 +334,11 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     <div class="logo small" id="shopName">Shop</div>
     <div class="panel" id="shopList"></div>
     <div class="btnrow"><button id="shopClose" class="btn">Leave (T)</button></div>
+  </div>
+  <div id="respawn" class="overlay hide">
+    <div class="logo small">You fainted</div>
+    <p class="hint">Where do you wake?</p>
+    <div class="panel" id="respawnList"></div>
   </div>
   <div id="inv" class="overlay hide">
     <div class="logo small">Inventory</div>
@@ -972,6 +979,16 @@ const World = {
       out.push(...this.cell(gx, gy).houses.filter(near));
     return out;
   },
+  placeHouse(x, y, dir, style) { // a house the player raised from logs: its tiles are saved like any change; it joins the home houses list
+    const S = (tx, ty, t) => this.set(tx, ty, t), rect = (x0, y0, x1, y1, t) => { for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) S(tx, ty, t); };
+    if (dir === 's') { rect(x, y, x + 4, y + 2, T.ROOF); rect(x, y + 3, x + 4, y + 3, T.HWALL); S(x + 2, y + 3, T.DOOR); }
+    else if (dir === 'n') { rect(x, y + 1, x + 4, y + 3, T.ROOF); rect(x, y, x + 4, y, T.HWALL); S(x + 2, y, T.DOOR); }
+    else if (dir === 'e') { rect(x, y, x + 2, y + 4, T.ROOF); rect(x + 3, y, x + 3, y + 4, T.HWALL); S(x + 3, y + 2, T.DOOR); }
+    else { rect(x + 1, y, x + 3, y + 4, T.ROOF); rect(x, y, x, y + 4, T.HWALL); S(x, y + 2, T.DOOR); }
+    const h = { x, y, dir, style, built: true };
+    this.houses.push(h);
+    return h;
+  },
   housesIn(cx, cy) {
     const x0 = cx * CS, y0 = cy * CS, inChunk = (h) => h.x >= x0 && h.x < x0 + CS && h.y >= y0 && h.y < y0 + CS;
     return [...this.houses.filter(inChunk), ...this.cellAt(x0, y0).houses.filter(inChunk)];
@@ -1485,6 +1502,7 @@ const Voice = {
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (ptt && i < this.pressFinal) continue; // finished before V went down
           const res = e.results[i];
+          if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /\btimber\W+rise\b/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onBuild) this.onBuild(); continue; } // the house spell
           if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /silver\W+ravens\W+guard\W+the\W+hollow\W+moon\W+at\W+midnight/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onSecret) this.onSecret(); continue; } // testing code: toggles god mode
           // the top guess often mangles an invented word that a lower-ranked guess got right
           let text = res[0].transcript, found = matchPhrase(text, ptt);
@@ -1667,7 +1685,7 @@ const Voice = {
     x: World.spawn.x, y: World.spawn.y, dir: { x: 0, y: 1 }, face: 'down', moving: false, anim: 0,
     hp: 10, maxHp: 10, mana: 20, maxMana: 20, level: 1, xp: 0, inv: 0, kbx: 0, kby: 0,
     known: new Set(), casts: {}, cd: {}, glow: 0, castT: -9, castCol: '#fff', z: 0, vz: 0, // z = jump height in tiles
-    mount: null, sky: null, lairKnown: false, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
+    mount: null, sky: null, hasAxe: false, logs: 0, built: [], lairKnown: false, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
     swingT: 0, swingCd: 0, zapT: 0, stamina: 100, staminaT: 0, breath: 100, wade: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], gear: { sword: 0, wand: 0 }, points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
   };
   const FLY_H = 16, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
@@ -1821,7 +1839,62 @@ const Voice = {
   function useHand() { // click: swing the sword, drink the potion, open the book (the wand answers only to words)
     if (P.weapon === 'sword') swing();
     else if (ITEM_KEYS.includes(P.weapon)) drink(P.weapon);
+    else if (P.weapon === 'axe') chop();
     else if (P.weapon === 'book') { const id = P.books.includes(P.bookSel) ? P.bookSel : P.books[0]; if (id) openReader(id); }
+  }
+  const HOUSE_LOGS = 30; // logs a house takes
+  function showRespawn() { // after fainting: wake at any waystone you've woken, or at a house you built
+    const opts = P.waypoints.map((w) => ({ name: w.id === 'home' ? 'Home village' : villageName(w), x: (w.x + 0.5) * TS, y: (w.y + 5.5) * TS }));
+    World.houses.filter((h) => h.built).forEach((h, i) => { const [dx, dy] = World.houseToWorld(h, 2.5, 4.55); opts.push({ name: 'Your house' + (i ? ' ' + (i + 1) : ''), x: dx * TS, y: dy * TS }); });
+    G.rsOpts = opts;
+    $('respawnList').innerHTML = opts.map((o, i) => `<div class="invrow" data-rs="${i}"><span><b>${o.name}</b></span><span>Wake here</span></div>`).join('');
+    $('respawn').classList.remove('hide'); G.paused = true;
+    if (document.pointerLockElement) document.exitPointerLock();
+  }
+  $('respawnList').addEventListener('click', (e) => {
+    const r = e.target.closest('[data-rs]'), o = r && G.rsOpts[+r.dataset.rs];
+    if (!o) return;
+    P.x = o.x; P.y = o.y; $('respawn').classList.add('hide'); G.paused = false; save();
+  });
+  function chop() { // the axe: three blows fell the tree in front of you; it gives logs
+    if (P.swingCd > 0 || G.deadT > 0 || P.inside) return;
+    P.swingT = 0.25; P.swingCd = 0.55;
+    const a = window.View ? View.forward() : P.dir, px = P.x / TS, py = P.y / TS;
+    let best = null, bd = 1.6;
+    for (let ty = Math.floor(py) - 2; ty <= Math.floor(py) + 2; ty++) for (let tx = Math.floor(px) - 2; tx <= Math.floor(px) + 2; tx++) {
+      const t = World.get(tx, ty); if (t !== T.TREE && t !== T.PINE) continue;
+      const pr = World.prop(tx, ty), dx = pr.cx - px, dy = pr.cy - py, d = Math.hypot(dx, dy);
+      if (d < bd && (d < 0.4 || (dx * a.x + dy * a.y) / d > 0.2)) { bd = d; best = [tx, ty, t]; }
+    }
+    tone(170, 0.09, 'square', 0.05, 90); noise(0.08, 0.05, 600, 1);
+    if (!best) return;
+    const [tx, ty, t] = best, key = tx + ',' + ty;
+    G.chops = G.chops || {}; G.chops[key] = (G.chops[key] || 0) + 1;
+    burst(tx * TS + 8, ty * TS + 8, ['#8a5a32', '#c9a05a'], 6, 30, 0.4);
+    if (G.chops[key] < 3) return;
+    delete G.chops[key];
+    const b = World.biome(tx, ty), cactus = t === T.TREE && (b === 'desert' || b === 'mesa');
+    World.set(tx, ty, b === 'desert' || b === 'mesa' ? T.SAND : b === 'ashland' ? T.ASH : World.snowy(tx, ty) ? T.SNOW : T.GRASS);
+    const n = cactus ? 1 : t === T.PINE ? 2 + ((Math.random() * 3) | 0) : 3 + ((Math.random() * 3) | 0);
+    P.logs += n; floatText(tx * TS + 8, ty * TS - 4, `+${n} logs`, '#c9a05a'); tone(90, 0.3, 'triangle', 0.06, 50);
+    if (P.logs >= HOUSE_LOGS && P.logs - n < HOUSE_LOGS) toast(`You have ${HOUSE_LOGS} logs. Face open ground and say (or type) "timber rise" to raise a house.`, 6000);
+  }
+  function buildHouse() { // the house spell: raise a log house on clear ground in front of you, its door facing you
+    if (P.inside || P.fly || P.flyDown || P.sky || G.deadT > 0) { SFX.fizzle(); return; }
+    if (P.logs < HOUSE_LOGS) { toast(`A house takes ${HOUSE_LOGS} logs; you have ${P.logs}. Chop trees with an axe (sold by blacksmiths).`, 4000); SFX.fizzle(); return; }
+    const a = window.View ? View.forward() : P.dir, tx = Math.floor(P.x / TS), ty = Math.floor(P.y / TS);
+    let hx, hy, dir, w, d, path;
+    if (Math.abs(a.y) >= Math.abs(a.x)) { if (a.y < 0) { hx = tx - 2; hy = ty - 5; dir = 's'; path = [tx, ty - 1]; } else { hx = tx - 2; hy = ty + 2; dir = 'n'; path = [tx, ty + 1]; } w = 4; d = 3; }
+    else { if (a.x > 0) { hx = tx + 2; hy = ty - 2; dir = 'w'; path = [tx + 1, ty]; } else { hx = tx - 5; hy = ty - 2; dir = 'e'; path = [tx - 1, ty]; } w = 3; d = 4; }
+    const OPEN = new Set([T.GRASS, T.FLOWER, T.SAND, T.SNOW, T.DIRT, T.ASH]);
+    for (let y = hy; y <= hy + d; y++) for (let x = hx; x <= hx + w; x++) if (!OPEN.has(World.get(x, y)) || World.siteAt(x, y)) { toast('Not enough clear ground here: face open land (no trees, water, walls or other buildings).', 4000); SFX.fizzle(); return; }
+    if (!OPEN.has(World.get(...path))) { toast('The way to the door is blocked.', 3000); SFX.fizzle(); return; }
+    const style = World.realmAt(tx, ty).type.kind, h = World.placeHouse(hx, hy, dir, style);
+    P.built.push({ x: hx, y: hy, dir, style }); P.logs -= HOUSE_LOGS;
+    if (window.View && View.reloadAt) View.reloadAt(hx, hy);
+    burst(P.x, P.y - 8, ['#c9a05a', '#8a5a32', '#ffffff'], 60, 90, 1, -20);
+    banner('Your house stands', 'Logs rise and lock together. You can wake here after fainting, and rest in its bed.'); SFX.level(); save();
+    return h;
   }
   function drink(k) {
     if (!k || !(P.items[k] > 0) || G.deadT > 0) return;
@@ -2742,7 +2815,7 @@ const Voice = {
     if (G.deadT > 0) {
       G.deadT -= dt;
       if (G.deadT <= 0) {
-        P.x = World.spawn.x; P.y = World.spawn.y; P.hp = P.maxHp; P.mana = P.maxMana;
+        P.x = World.spawn.x; P.y = World.spawn.y; P.hp = P.maxHp; P.mana = P.maxMana; showRespawn(); // you choose where to wake
         P.kbx = P.kby = 0; P.inv = 2; G.enemies = []; G.shots = []; P.mount = null; P.z = P.vz = 0; P.fly = P.flyDown = false; P.sky = null; P.mvx = P.mvy = 0;
       }
     } else updatePlayer(dt);
@@ -2927,7 +3000,7 @@ const Voice = {
     else { const fz = P.sky ? World.SKY_ALT : 0; if (P.z > fz || P.vz > 0) { P.vz -= 22 * dt; P.z = Math.max(fz, P.z + P.vz * dt); if (P.z === fz) P.vz = 0; } } // the ground, or the cloud you stand on
     P.mana = Math.min(P.maxMana, P.mana + (2 + 0.25 * P.level) * (buffOn('arcana') ? 2.5 : 1) * dt);
     if (buffOn('vigor')) P.hp = Math.min(P.maxHp, P.hp + 0.8 * dt);
-    if (G.god) { P.hp = P.maxHp; P.mana = P.maxMana; P.stamina = 100; }
+    if (G.god) { P.hp = P.maxHp; P.mana = P.maxMana; P.stamina = 100; for (const k of ITEM_KEYS) P.items[k] = Math.max(P.items[k] || 0, 99); P.coins = Math.max(P.coins, 99999); } // god mode: potions and coins never run out
     P.breath = P.wade === 2 && !P.mount ? Math.max(0, P.breath - 12 * dt) : Math.min(100, P.breath + 40 * dt); // about 8 s of air in deep water
     if (P.mount && (P.mount.hp ?? HORSE_HP) < HORSE_HP) P.mount.hp = Math.min(HORSE_HP, P.mount.hp + 0.4 * dt); // the horse recovers slowly
     if (P.wade === 2 && !P.mount && !P.breath) hurtPlayer(Math.max(1, Math.ceil(P.maxHp * 0.15)), P.x, P.y); // drowning: a hit every second (the hurt timer) until you reach the shallows
@@ -3274,7 +3347,8 @@ const Voice = {
       $('shopList').innerHTML = `<h3>${SHOP.kind === 'smith' ? 'Swords' : 'Wands'} <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>`
         + list.map((w, i) => i === 0 ? '' : `<div class="invrow${i <= have ? ' on' : i > SHOP.tier || P.coins < w.price ? ' dim' : ''}" data-gear="${i}"><span><b>${w.name}</b>${SHOP.kind === 'smith' ? ` <small>${w.dmg} damage</small>` : ''}<br><i>${w.d}</i></span><span>${i <= have ? 'Owned' : i > SHOP.tier ? 'Not sold here' : w.price + ' coins'}</span></div>`).join('')
         + `<p class="hint">You carry: ${list[have].name}. Finer work is sold in more dangerous regions.</p>`
-        + (SHOP.kind === 'wand' ? broomRow() : '');
+        + (SHOP.kind === 'wand' ? broomRow() : '')
+        + (SHOP.kind === 'smith' ? `<div class="invrow${P.hasAxe ? ' on' : P.coins < 40 ? ' dim' : ''}" data-axe="1"><span><b>Woodsman's axe</b><br><i>Chop trees for logs (key 9). ${HOUSE_LOGS} logs and the words "timber rise" raise a house.</i></span><span>${P.hasAxe ? 'Owned' : '40 coins'}</span></div>` : '');
       return;
     }
     $('shopList').innerHTML = `<h3>Potions <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>` + ITEM_KEYS.map((k) =>
@@ -3291,6 +3365,11 @@ const Voice = {
   }
   function closeShop() { SHOP.open = false; $('shop').classList.add('hide'); G.paused = false; }
   $('shopList').addEventListener('click', (e) => {
+    if (e.target.closest('[data-axe]')) {
+      if (P.hasAxe || P.coins < 40) { SFX.fizzle(); return; }
+      P.coins -= 40; P.hasAxe = true; SFX.learn(); toast('You bought an axe. Press 9 to hold it, click by a tree to chop.', 4000); buildShop(); save();
+      return;
+    }
     if (e.target.closest('[data-broom]')) {
       if (P.hasBroom || P.coins < BROOM_PRICE) { SFX.fizzle(); return; }
       P.coins -= BROOM_PRICE; P.hasBroom = true; SFX.learn(); toast('You bought a broomstick. Press B to fly.', 4000); buildShop(); save();
@@ -3320,6 +3399,8 @@ const Voice = {
     const known = ORDER.filter((id) => P.known.has(id)).length;
     $('invList').innerHTML = `<h3>Training <span style="float:right">${P.points || 0} point${P.points === 1 ? '' : 's'} to spend</span></h3>` + Object.entries(TRAIN).map(([k, [name, eff]]) => row('t:' + k, `<b>${name}</b> <small>${P.stats[k]}</small><br><i>${eff} per point</i>`, P.points > 0 ? '+1' : '', P.points > 0 ? '' : 'dim')).join('')
       + `<h3>Purse</h3>` + row('', '<i class="ic coin"></i> <b>Coins</b><br><i>From monsters, chests and quests. Spend them at village shops.</i>', `${P.coins}`)
+      + row('', `<b>Logs</b><br><i>Chop trees with an axe. ${HOUSE_LOGS} logs and the words "timber rise" raise a house.</i>`, `${P.logs}`)
+      + (P.hasAxe ? row('w:axe', `<b>Woodsman's axe</b> <small>9</small><br><i>Click by a tree: three blows fell it.</i>`, P.weapon === 'axe' ? 'In hand' : 'Equip', P.weapon === 'axe' ? 'on' : '') : '')
       + '<h3>Weapons</h3>'
       + row('w:wand', `<i class="ic wand" style="--c:${LOOK.orb}"></i> <b>${WANDS[P.gear.wand].name}</b> <small>1</small><br><i>Casts the spells you speak or type.</i>`, P.weapon === 'wand' ? 'In hand' : 'Equip', P.weapon === 'wand' ? 'on' : '')
       + row('w:sword', `<i class="ic sword"></i> <b>${SWORDS[P.gear.sword].name}</b> <small>2</small><br><i>Click to swing: ${SWORDS[P.gear.sword].dmg} damage, up to 3 foes.</i>`, P.weapon === 'sword' ? 'In hand' : 'Equip', P.weapon === 'sword' ? 'on' : '')
@@ -3491,6 +3572,7 @@ const Voice = {
       + ITEM_KEYS.map((k, i) => `<div class="slot${P.weapon === k ? ' on' : ''}${P.items[k] ? '' : ' dim'}"><kbd>${i + 3}</kbd><i class="ic pot" style="--c:${ITEMS[k].col}"></i><b>${P.items[k] || 0}</b><em>${ITEMS[k].short}</em></div>`).join('')
       + `<div class="slot${P.weapon === 'book' ? ' on' : ''}${P.books.length ? '' : ' dim'}"><kbd>7</kbd><i class="ic book"></i><b>${P.books.length}</b><em>Book</em></div>`
       + (P.hasBroom ? `<div class="slot${P.fly ? ' on' : ''}"><kbd>8</kbd><i class="ic broom"></i><em>Broom</em></div>` : '')
+      + (P.hasAxe ? `<div class="slot${P.weapon === 'axe' ? ' on' : ''}"><kbd>9</kbd><i class="ic axe"></i><b>${P.logs}</b><em>Axe</em></div>` : '')
       + `<div class="purse"><i class="ic coin"></i>${P.coins}</div>`;
     if (it !== lastItems) { $('items').innerHTML = it; lastItems = it; }
     if ($('quest').textContent !== ql) $('quest').textContent = ql;
@@ -3536,7 +3618,7 @@ const Voice = {
         v: 4, seed: World.seed, known: [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
         x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // outside the door (the fallback)
         inside: P.inside ? { x: P.inside.x, y: P.inside.y, px: P.x, py: P.y } : null, // ...and where you stood indoors
-        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, lairMap: P.lairKnown, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
+        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, lairMap: P.lairKnown, axe: P.hasAxe, logs: P.logs, built: P.built, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
         god: !!G.god, godSnap: G.godSnap || null, // god mode carries over a refresh; turning it off still gives your own things back
         mana: P.mana, stamina: P.stamina, breath: P.breath, shield: P.shield, shieldT: P.shieldT, regen: P.regen || 0, veil: P.veil || 0, cd: P.cd, combatT: G.combatT ?? null, mvx: P.mvx || 0, mvy: P.mvy || 0,
         pickups: G.pickups.filter((q) => q.life > 0 && Math.hypot(q.x - P.x, q.y - P.y) < 40 * TS).map(({ type, spell, kind, col, x, y, life }) => ({ type, spell, kind, col, x, y, life })), mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
@@ -3551,7 +3633,8 @@ const Voice = {
       if (!d || d.v !== 4) return false;
       World.gen(d.seed); // same seed -> same world and spells, then replay the saved tile changes
       genSpells(d.seed); genSpecies(d.seed);
-      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
+      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', 'axe', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.hasAxe = !!d.axe; P.logs = d.logs || 0; P.built = d.built || [];
+      for (const b of P.built) World.houses.push({ x: b.x, y: b.y, dir: b.dir, style: b.style, built: true }); // houses you raised (their tiles come back with the saved changes) P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
       syncSpellWords();
       applyStats(); P.hp = Math.max(1, Math.min(P.maxHp, d.hp || P.maxHp)); P.mana = Math.min(P.maxMana, Number.isFinite(d.mana) ? d.mana : P.maxMana);
       if (Number.isFinite(d.stamina)) P.stamina = d.stamina; if (Number.isFinite(d.breath)) P.breath = d.breath;
@@ -3594,6 +3677,7 @@ const Voice = {
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (!$('settings').classList.contains('hide')) { if (k === 'escape') closeSettings(); return; }
+    if (!$('respawn').classList.contains('hide')) return; // choose where to wake first
     if (document.activeElement === typeIn || !G.started) return;
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].includes(k)) e.preventDefault();
     if (dialogOpen()) { if (k === 'y' || k === 'enter') closeDialog(true); else if (k === 'n' || k === 't' || k === 'escape') closeDialog(false); return; }
@@ -3612,6 +3696,7 @@ const Voice = {
     if (k >= '3' && k <= '6' && !e.repeat) { holdItem(ITEM_KEYS[+k - 3]); return; }
     if (k === '7' && !e.repeat) { holdBook(); return; }
     if (k === '8' && !e.repeat) { if (!P.inside) toggleBroom(); return; }
+    if (k === '9' && !e.repeat) { if (P.hasAxe) setWeapon('axe'); return; }
     if (k === 'i' && !e.repeat) { toggleInv(); return; }
     keys[k] = true;
     if (k === 'enter') { e.preventDefault(); if (P.weapon !== 'wand') setWeapon('wand'); openType(); } // typing a spell takes up the wand, whatever you held
@@ -3631,6 +3716,7 @@ const Voice = {
       const text = typeIn.value, found = matchPhrase(text);
       closeType();
       if (/silver\W+ravens\W+guard\W+the\W+hollow\W+moon\W+at\W+midnight/i.test(text)) { Voice.onSecret(); return; } // testing code: god mode
+      if (/\btimber\W+rise\b/i.test(text)) { buildHouse(); return; } // the house spell
       if (!found.length && text.trim()) { toast('Nothing happens...'); SFX.fizzle(); }
       found.forEach((m) => cast(m.id));
     } else if (e.key === 'Escape') closeType();
@@ -3739,6 +3825,7 @@ const Voice = {
     G.lastVoice[id] = G.time;
     cast(id);
   };
+  Voice.onBuild = () => { if (G.started && !G.paused) buildHouse(); };
   Voice.onSecret = () => { // testing: everything while it lasts; turning it off (or reloading) gives your own things back, and saves never keep the gifts
     G.god = !G.god;
     if (G.god) {
@@ -9307,6 +9394,12 @@ const fpv = new THREE.Group(), fpvSword = new THREE.Group();
   fpvSword.traverse((o) => { o.castShadow = false; });
   fpv.add(fpvSword);
 }
+const fpvAxe = new THREE.Group(); // held like the sword, swung the same way
+{
+  part(fpvAxe, new THREE.CylinderGeometry(0.02, 0.024, 0.7, 8).translate(0, 0.3, 0), std({ color: '#7a5232', roughness: 0.8 }), 0, 0, 0);
+  part(fpvAxe, new THREE.BoxGeometry(0.16, 0.13, 0.03), std({ color: '#c0c4cc', metalness: 0.8, roughness: 0.35 }), 0.08, 0.6, 0);
+  fpv.add(fpvAxe);
+}
 const fpvSlash = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.5, 32, 1, Math.PI * 0.15, Math.PI * 0.7),
   new THREE.MeshBasicMaterial({ color: new THREE.Color(1.1, 1.15, 1.4), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, side: THREE.DoubleSide }));
 fpvSlash.position.set(0, -0.12, -1.3);
@@ -10171,10 +10264,12 @@ function syncPlayer(dt) {
     wiz.slash.material.opacity = 0;
   }
   const held = P.weapon, wand = held === 'wand', potion = held in POTION_COL, book = held === 'book';
+  if (!wiz.axe) { wiz.axe = new THREE.Group(); const hd = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.62, 6).translate(0, 0.31, 0), std({ color: '#7a5232' })), hb = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.12, 0.03), std({ color: '#c0c4cc', metalness: 0.8, roughness: 0.35 })); hb.position.set(0.07, 0.56, 0); wiz.axe.add(hd, hb); wiz.sword.parent.add(wiz.axe); }
+  wiz.axe.position.copy(wiz.sword.position); wiz.axe.rotation.copy(wiz.sword.rotation); wiz.axe.visible = held === 'axe';
   wiz.sword.visible = held === 'sword'; wiz.handPotion.g.visible = potion; wiz.handBook.visible = book;
   if (potion) { wiz.handPotion.liquid.color.set(POTION_COL[held]).multiplyScalar(1.6); fpvPotion.liquid.color.copy(wiz.handPotion.liquid.color); }
   fpv.visible = fps && G.deadT <= 0 && !previewOn();
-  fpvSword.visible = held === 'sword'; fpvWand.visible = wand; fpvPotion.g.visible = potion; fpvBook.visible = book;
+  fpvSword.visible = held === 'sword'; fpvAxe.visible = held === 'axe'; fpvWand.visible = wand; fpvPotion.g.visible = potion; fpvBook.visible = book;
   if (fpv.visible && (potion || book)) { // held low-right; a potion tips up as you drink
     const kk = P.zapT / 0.3, bob = P.moving ? Math.sin(walkPh) * 0.012 : 0, o = potion ? fpvPotion.g : fpvBook;
     o.position.set(0.26, -0.3 + bob + kk * 0.1, -0.6); o.rotation.set(potion ? -kk * 1.1 : -1.0, 0.3, potion ? 0.1 : 0.15);
@@ -10187,6 +10282,7 @@ function syncPlayer(dt) {
     const k = swinging ? 1 - P.swingT / 0.25 : 0, e = swinging ? Math.sin(k * Math.PI) : 0, bob = P.moving ? Math.sin(walkPh) * 0.012 : 0;
     if (swinging) { fpvSword.position.set(lerp(0.4, -0.4, k), -0.3 + e * 0.08, -0.75); fpvSword.rotation.set(-1.0, 0, lerp(-1.2, 1.2, k)); }
     else { fpvSword.position.set(-0.34, -0.4 + bob, -0.72); fpvSword.rotation.set(-0.7, 0, 0.3); }
+    fpvAxe.position.copy(fpvSword.position); fpvAxe.rotation.copy(fpvSword.rotation);
     fpvSlash.material.opacity = e * 0.45;
     fpvSlash.rotation.z = lerp(-0.5, 0.5, k) - 0.25;
     fpvSlash.scale.setScalar(0.9 + k * 0.3);
@@ -10482,6 +10578,7 @@ window.View = {
   get yaw() { return yaw; },
   get fps() { return true; }, // spells always follow the crosshair
   get firstPerson() { return fps; },
+  reloadAt(x, y) { const k = Math.floor(x / CS) + ',' + Math.floor(y / CS); if (rchunks.has(k)) unloadChunk(k); }, // rebuilt next frame (a new house)
   get look() { return look; },
   get aimPoint() { return aimPointV; },
   get cursor() { return mode === 'top' ? { x: mouse.x, y: mouse.y } : { x: SCR.w / 2, y: VH / 2 }; }, // where the overlay draws the reticle
