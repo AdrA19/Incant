@@ -374,7 +374,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <h3>9. Horses and the broomstick</h3>
       <p>R mounts a village horse; it is fast, swims, and takes half of every blow. The broomstick (B or 9) flies: Space climbs, C sinks, B lands. Hills and treetops that reach your height block you, and bats will chase you into the sky.</p>
       <h3>10. Water and mountains</h3>
-      <p>You can wade into water and swim in deep water, but your air (AIR bar) runs out there, and sea serpents lurk in deep water. Some worlds have wide oceans. The first serpent you defeat leaves Nerevail, a spell that lets you breathe under water; serpent scales brew the same effect. Mountains are climbable; rocks are low and smooth enough to walk over.</p>
+      <p>You can wade into water and swim in deep water, but your air (AIR bar) runs out there, and sea serpents lurk in deep water. Every world has wide oceans, each a region of its own: frozen seas, coral seas, kelp shallows, the open sea and the abyssal deeps, where serpents are many and strong. The first serpent you defeat leaves Nerevail, a spell that lets you breathe under water; serpent scales brew the same effect. Mountains are climbable; rocks are low and smooth enough to walk over.</p>
       <h3>11. Chopping and building</h3>
       <p>Buy an axe from a blacksmith, hold it (3) and click beside a tree: two heavy blows fell it for logs. The axe also strikes foes in front of you. With 30 logs, say or type "timber rise": an outline shows where the house would stand (green when there is room). Turn to move it, click to build, and watch the logs drift into place. Its grounds are safe like a village: monsters keep away, and you can wake there after fainting. Its bookshelf keeps spell books you store there and books you write yourself. A ladder (T) leads to a loft, and G makes furniture from logs and herbs: a table, chair, bed, bookcase, lamp, potted plant or rug, set down wherever there is room (T picks it up again).</p>
       <h3>12. Dungeons and castles</h3>
@@ -611,6 +611,22 @@ const World = {
     if (w >= 1) return bh;
     const raw = this.rawBig(x, y);
     return raw + (bh - raw) * w;
+  },
+  OCEANS: { // kinds of open sea: water colours [shallow, deep], how many more serpents and how much stronger they are
+    frozen: { kind: 'Frozen sea', names: ['Rime', 'Glacier', 'Frost', 'Whiteout', 'Hailstone'], shal: [0.35, 0.55, 0.62], deep: [0.08, 0.16, 0.26], serp: 1, lvl: 1 },
+    coral: { kind: 'Coral sea', names: ['Sunlit', 'Pearl', 'Lagoon', 'Turquoise', 'Shellbright'], shal: [0.12, 0.62, 0.58], deep: [0.02, 0.22, 0.32], serp: 0, lvl: 0 },
+    kelp: { kind: 'Kelp shallows', names: ['Weedwater', 'Greenmere', 'Kelpwood', 'Tanglewave', 'Mossbrine'], shal: [0.1, 0.4, 0.22], deep: [0.03, 0.14, 0.1], serp: 1, lvl: 0 },
+    open: { kind: 'Open sea', names: ['Wanderer\'s', 'Grey', 'Long', 'Whale', 'Windward'], shal: [0.05, 0.38, 0.42], deep: [0.01, 0.07, 0.16], serp: 1, lvl: 1 },
+    abyss: { kind: 'Abyssal deep', names: ['Drowned', 'Black', 'Hollow', 'Leviathan', 'Starless'], shal: [0.04, 0.16, 0.3], deep: [0.0, 0.02, 0.06], serp: 3, lvl: 3 },
+  },
+  oceanAt(x, y) { // the sea region at a tile (or null): its kind follows the climate and the deeps
+    const tr = this.tr(); if (!tr.ocean) return null;
+    const m = this.sm(0.5, 0.72, fbm(x / tr.oceanScale, y / tr.oceanScale, this.seed + 77)) * this.sm(350, 800, Math.hypot(x - 64, y - 64));
+    if (m < 0.35 || this.elev(x, y) >= 0.44) return null;
+    const t = this.temp(x, y), n = fbm(x / 600, y / 600, this.seed + 78);
+    const key = t < 0.36 ? 'frozen' : t > 0.62 ? 'coral' : n > 0.6 ? 'abyss' : n < 0.4 ? 'kelp' : 'open', O = this.OCEANS[key];
+    const gx = Math.floor(x / 700), gy = Math.floor(y / 700), nm = O.names[(hash2(gx, gy, this.seed + 79) * O.names.length) | 0];
+    return { id: 'sea:' + key + ':' + gx + ',' + gy, key, name: nm + ' ' + (key === 'kelp' ? 'Shallows' : key === 'abyss' ? 'Deep' : 'Sea'), kind: O.kind, O };
   },
   elev(x, y) { const s = this.seed, tr = this.tr(); return fbm(x / tr.hills, y / tr.hills, s) * 0.6 + fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - 0.12 - tr.sea - (tr.ocean ? tr.ocean * this.sm(0.5, 0.72, fbm(x / tr.oceanScale, y / tr.oceanScale, s + 77)) * this.sm(350, 800, Math.hypot(x - 64, y - 64)) : 0); }, // continents and local rises; water below 0.44, rock high up
   baseTile(x, y) {
@@ -2402,9 +2418,10 @@ const Voice = {
   }
   function trySpawn() {
     if (P.inside) return;
-    if (Math.random() < 0.25 && G.enemies.filter((e) => e.type === 'serpent' && !e.dead).length < 3) for (let k = 0; k < 12; k++) { // serpents rise in deep water near you, day or night
+    const seaHere = World.oceanAt(Math.floor(P.x / TS), Math.floor(P.y / TS)), serpMax = 3 + (seaHere ? seaHere.O.serp : 0); // the deeps teem with them, coral seas are calm
+    if (Math.random() < (seaHere ? 0.45 : 0.25) && G.enemies.filter((e) => e.type === 'serpent' && !e.dead).length < serpMax) for (let k = 0; k < 12; k++) { // serpents rise in deep water near you, day or night
       const a = Math.random() * Math.PI * 2, dd = (6 + Math.random() * 8) * TS, x = P.x + Math.cos(a) * dd, y = P.y + Math.sin(a) * dd, tx = Math.floor(x / TS), ty = Math.floor(y / TS);
-      if (World.get(tx, ty) === T.DEEP && World.regionAt(tx, ty) !== 2) { spawnEnemy('serpent', tx * TS + 8, ty * TS + 8, 0, monsterLevel(World.realmAt(tx, ty).lvl)); return; }
+      if (World.get(tx, ty) === T.DEEP && World.regionAt(tx, ty) !== 2) { const oc = World.oceanAt(tx, ty); spawnEnemy('serpent', tx * TS + 8, ty * TS + 8, 0, monsterLevel(World.realmAt(tx, ty).lvl) + (oc ? oc.O.lvl : 0)); return; }
     }
     const ptx = Math.floor(P.x / TS), pty = Math.floor(P.y / TS);
     if (World.regionAt(ptx, pty) === 1) {
@@ -3190,7 +3207,8 @@ const Voice = {
     if (G.realmT <= 0 && !P.inside) {
       G.realmT = 0.5;
 
-      const rl = World.realmAt(Math.floor(P.x / TS), Math.floor(P.y / TS));
+      const land = World.realmAt(Math.floor(P.x / TS), Math.floor(P.y / TS)), sea = World.oceanAt(Math.floor(P.x / TS), Math.floor(P.y / TS));
+      const rl = sea ? { id: sea.id, name: sea.name, lvl: land.lvl + sea.O.lvl, type: { kind: sea.kind } } : land; // out at sea you're in a sea region of its own
       G.danger = rl.lvl; G.realmName = rl.name;
       if (rl.id !== G.realmId) { G.realmId = rl.id; banner(rl.name, `${rl.type.kind}, danger ${rl.lvl}`); }
       const vn = World.villagesNear(P.x / TS, P.y / TS, 13)[0]; // walking into a village wakes its waystone
@@ -3300,7 +3318,7 @@ const Voice = {
     const wt = P.inside || P.fly || P.flyDown || P.z > 0.2 ? 0 : World.get(Math.floor(P.x / TS), Math.floor(P.y / TS));
     P.wade = wt === T.WATER ? 1 : wt === T.DEEP ? 2 : 0; // 1 wading, 2 swimming in deep water
     if (P.wade === 2 && !P.mount && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
-    const speed = (P.wade === 2 ? 0.45 : P.wade ? 0.6 : 1) * (P.fly ? 260 : P.mount ? 150 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
+    const speed = (P.wade === 2 ? (P.mount ? 0.3 : 0.45) : P.wade ? (P.mount ? 0.5 : 0.6) : 1) /* a horse labours more the deeper it goes */ * (P.fly ? 260 : P.mount ? 150 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     // momentum: speed ramps up steadily (walking ~0.4 s to full, the horse ~1.3 s, the broom ~2.2 s) and bleeds off a little quicker; turning takes time too
     const tUp = P.fly ? 2.2 : P.mount ? 1.3 : 0.4, tDown = P.fly ? 1.6 : P.mount ? 0.8 : 0.22;
     if (G.god && (P.fly || P.mount)) { // god mode: the whole velocity swings slowly, so you slide through turns
@@ -9216,15 +9234,16 @@ function groundColor(x, z, out) {
 }
 
 // ---------- water material (analytic waves, depth tint, shore foam, PBR sky reflections); depth arrives per vertex ----------
+function makeWaterMat(shal, deep) { // shallow and deep colours: lakes and rivers use the default, each kind of sea its own
 const waterMat = std({ color: '#0e4a6e', roughness: 0.06, metalness: 0, transparent: true });
-waterMat.customProgramCacheKey = () => 'water';
+waterMat.customProgramCacheKey = () => 'water' + shal.join() + deep.join(); // one program per colour pair
 waterMat.onBeforeCompile = (sh) => {
-  sh.uniforms.uTime = uTime;
+  sh.uniforms.uTime = uTime; sh.uniforms.uShal = { value: new THREE.Vector3(...shal) }; sh.uniforms.uDeep = { value: new THREE.Vector3(...deep) };
   sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float depth;\nvarying float vDepth;\nvarying vec3 vWp;\nvoid main() {')
     .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDepth = depth;');
-  sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uTime;\nvarying float vDepth;\nvarying vec3 vWp;\nvoid main() {')
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uTime;\nuniform vec3 uShal, uDeep;\nvarying float vDepth;\nvarying vec3 vWp;\nvoid main() {')
     .replace('#include <color_fragment>', `#include <color_fragment>
-      diffuseColor.rgb = mix(vec3(0.05, 0.38, 0.42), vec3(0.01, 0.07, 0.16), smoothstep(0.0, 1.4, vDepth));
+      diffuseColor.rgb = mix(uShal, uDeep, smoothstep(0.0, 1.4, vDepth));
       diffuseColor.a = mix(0.55, 0.94, smoothstep(0.0, 0.9, vDepth));`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       vec2 wp = vWp.xz;
@@ -9238,6 +9257,10 @@ waterMat.onBeforeCompile = (sh) => {
       diffuseColor.a = max(diffuseColor.a, foam);
       #include <opaque_fragment>`);
 };
+return waterMat;
+}
+const waterMat = makeWaterMat([0.05, 0.38, 0.42], [0.01, 0.07, 0.16]), seaMats = {};
+const waterMatAt = (x, z) => { const oc = W.oceanAt(Math.floor(x), Math.floor(z)); if (!oc) return waterMat; return seaMats[oc.key] || (seaMats[oc.key] = makeWaterMat(oc.O.shal, oc.O.deep)); };
 
 // ---------- props (one InstancedMesh per prop type per streamed chunk) ----------
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -9721,7 +9744,7 @@ function buildChunk(cx, cz) {
     const wp = wg.attributes.position, depth = new Float32Array(wp.count);
     for (let i = 0; i < wp.count; i++) depth[i] = clamp(WATER_Y - terrainH(wp.getX(i), wp.getZ(i)), 0, 2);
     wg.setAttribute('depth', new THREE.BufferAttribute(depth, 1));
-    const water = new THREE.Mesh(wg, waterMat);
+    const water = new THREE.Mesh(wg, waterMatAt(x0 + CS / 2, z0 + CS / 2)); // the sea's own colour
     water.receiveShadow = true;
     g.add(water);
   }
@@ -9747,7 +9770,7 @@ function unloadChunk(k) {
   const rc = rchunks.get(k);
   scene.remove(rc.g);
   rc.geo.dispose();
-  rc.g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && o.material === waterMat) o.geometry.dispose(); });
+  rc.g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh && o.geometry && o.geometry.attributes.depth) o.geometry.dispose(); });
   for (const i of rc.dyn) { const o = dyn.get(i); if (o) { scene.remove(o); dyn.delete(i); } }
   rchunks.delete(k);
   hcache.delete(k);
