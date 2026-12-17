@@ -9138,6 +9138,7 @@ const PROP_KINDS = [ // [items key, geometry, material, casts shadow, small (dis
 // ---------- village: houses + lanterns ----------
 const houseGroups = new Map(); // "x,y" -> exterior group (hidden while you are inside)
 // furnished room built on the house footprint; low cutaway walls so the overhead camera sees in
+const solidMats = new Map(), solidCopy = (m) => { if (!solidMats.has(m)) { const c = m.clone(); delete c.onBeforeCompile; delete c.customProgramCacheKey; solidMats.set(m, c); } return solidMats.get(m); };
 function buildInterior(h) {
   const g = new THREE.Group(), [cx, cz] = W.houseToWorld(h, 2.5, 2);
   g.position.set(cx, groundY(cx, cz) - 0.05, cz); g.rotation.y = W.houseAngle(h);
@@ -9203,6 +9204,7 @@ function buildInterior(h) {
   const candle = new THREE.PointLight('#ffc070', 1.5, 4, 1.5);
   candle.position.set(0, 1.2, -0.2);
   g.add(candle);
+  g.traverse((o) => { if (o.isMesh && o.material && Object.prototype.hasOwnProperty.call(o.material, 'onBeforeCompile')) o.material = solidCopy(o.material); }); // indoors nothing dithers away (the camera stays inside the room)
   return { g, chest, walls, lintel, ceiling, door };
 }
 let interior = null, interiorOf = null;
