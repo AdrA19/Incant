@@ -605,7 +605,13 @@ const World = {
       const r0 = (st.r || 6) + 5, k = 1 - this.sm(r0, r0 + 12, Math.hypot(x - st.x - 0.5, y - st.y - 0.5));
       if (k > w) { w = k; bh = st.bh ?? (st.bh = this.rawBig(st.x + 0.5, st.y + 0.5)); }
     }
-    for (const h of this.houses) if (h.built) { const k = 1 - this.sm(5, 12, Math.hypot(x - h.x - 2.5, y - h.y - 2.5)); if (k > w) { w = k; bh = h.bh ?? (h.bh = this.rawBig(h.x + 2.5, h.y + 2.5)); } } // a house you built levels its ground
+    for (const h of this.houses) if (h.built) {
+      const [hx, hy] = this.houseToWorld(h, 2.5, 2), k = 1 - this.sm(4, 9, Math.hypot(x - hx, y - hy));
+      if (k > w) {
+        w = k;
+        bh = h.bh ?? (h.bh = [-2, 0, 2].reduce((sum, dy) => sum + [-2, 0, 2].reduce((row, dx) => row + this.rawBig(hx + dx, hy + dy), 0), 0) / 9);
+      }
+    } // flatten a small pad around a house, blending back into the original terrain nearby
     const kh = 1 - this.sm(18, 32, Math.hypot(x - 64.5, y - 64.5));
     if (kh > w) { w = kh; bh = this.rawBig(64.5, 64.5); }
     if (w >= 1) return bh;
@@ -1955,7 +1961,10 @@ const Voice = {
     else if (P.weapon === 'book') { const id = P.books.includes(P.bookSel) ? P.bookSel : P.books[0]; if (id) openReader(id); }
   }
   const HOUSE_LOGS = 30; // logs a house takes
-  function showRespawn() { // after fainting: wake at any waystone you've woken, or at a house you built
+  function showRespawn() { // after fainting: the map opens; click a waystone you've woken or a house you built to wake there
+    G.respawning = true; if (!MAP.open) toggleMap(); toast('You fainted. Choose where to wake: click a waystone (blue) or your house (gold).', 6000);
+  }
+  function showRespawnList() { // (the old list, kept unused)
     const opts = P.waypoints.map((w) => ({ name: w.id === 'home' ? 'Home village' : villageName(w), x: (w.x + 0.5) * TS, y: (w.y + 5.5) * TS }));
     World.houses.filter((h) => h.built).forEach((h, i) => { const [dx, dy] = World.houseToWorld(h, 2.5, 4.55); opts.push({ name: 'Your house' + (i ? ' ' + (i + 1) : ''), x: dx * TS, y: dy * TS }); });
     G.rsOpts = opts;
@@ -2065,8 +2074,8 @@ const Voice = {
   function housePlan() { // where a house would stand: in front of you, door toward you; ok, or why not
     const a = window.View ? View.forward() : P.dir, tx = Math.floor(P.x / TS), ty = Math.floor(P.y / TS);
     let hx, hy, dir, w, d, path;
-    if (Math.abs(a.y) >= Math.abs(a.x)) { if (a.y < 0) { hx = tx - 2; hy = ty - 5; dir = 's'; path = [tx, ty - 1]; } else { hx = tx - 2; hy = ty + 2; dir = 'n'; path = [tx, ty + 1]; } w = 4; d = 3; }
-    else { if (a.x > 0) { hx = tx + 2; hy = ty - 2; dir = 'w'; path = [tx + 1, ty]; } else { hx = tx - 5; hy = ty - 2; dir = 'e'; path = [tx - 1, ty]; } w = 3; d = 4; }
+    if (Math.abs(a.y) >= Math.abs(a.x)) { if (a.y < 0) { hx = tx - 2; hy = ty - 6; dir = 's'; path = [[tx, ty - 2], [tx, ty - 1]]; } else { hx = tx - 2; hy = ty + 3; dir = 'n'; path = [[tx, ty + 2], [tx, ty + 1]]; } w = 4; d = 3; }
+    else { if (a.x > 0) { hx = tx + 3; hy = ty - 2; dir = 'w'; path = [[tx + 2, ty], [tx + 1, ty]]; } else { hx = tx - 6; hy = ty - 2; dir = 'e'; path = [[tx - 2, ty], [tx - 1, ty]]; } w = 3; d = 4; }
     const OPEN = new Set([T.GRASS, T.FLOWER, T.SAND, T.SNOW, T.DIRT, T.ASH]);
     let why = P.inside || P.fly || P.flyDown || P.sky ? 'Stand on open ground first.' : '';
     const HOUSE_T = new Set([T.ROOF, T.HWALL, T.DOOR, T.WAYSTONE, T.CHEST, T.ALTAR, T.TOME]);
@@ -2093,7 +2102,7 @@ const Voice = {
       const t = World.get(x, y); if (t === T.GRASS || t === T.DIRT || t === T.SAND || t === T.SNOW || t === T.ASH || t === T.FLOWER || t === T.BRIDGE) continue;
       const bi = World.biome(x, y); World.set(x, y, bi === 'desert' || bi === 'mesa' ? T.SAND : bi === 'ashland' ? T.ASH : World.snowy(x, y) ? T.SNOW : T.GRASS);
     }
-    World.placeHouse(b.hx, b.hy, b.dir, style); World.set(...b.path, T.DIRT);
+    World.placeHouse(b.hx, b.hy, b.dir, style); for (const [x, y] of b.path) World.set(x, y, T.DIRT);
     P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style }); P.loot.add(b.hx + ',' + b.hy); // your own house has no treasure chest (it would be free coins)
     if (window.View && View.reloadAt) View.reloadAt(b.hx, b.hy);
     banner('Your house stands', 'Its grounds are safe like a village. You can wake here after fainting, and rest in its bed.'); SFX.level(); save();
@@ -3320,7 +3329,7 @@ const Voice = {
     P.wade = wt === T.WATER ? 1 : wt === T.DEEP ? 2 : 0; // 1 wading, 2 swimming in deep water
     if (P.wade === 2 && !P.mount && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
     let slopeK = 1; // climbing is slow: the steeper the hill ahead, the slower you go (down is your normal pace)
-    if ((mx || my) && !P.fly && !P.flyDown && !P.inside && !P.sky) { const tx = P.x / TS, ty = P.y / TS, rise = (World.groundH(tx + mx * 0.6, ty + my * 0.6) - World.groundH(tx, ty)) / 0.6; if (rise > 0) slopeK = Math.max(0.4, 1 / (1 + rise * 1.6)); }
+    if ((mx || my) && !P.fly && !P.flyDown && !P.inside && !P.sky) { const tx = P.x / TS, ty = P.y / TS, rise = (World.groundH(tx + mx * 0.6, ty + my * 0.6) - World.groundH(tx, ty)) / 0.6; if (rise > 0) slopeK = Math.max(0.3, 1 / (1 + rise * 4)); }
     const speed = slopeK * (P.wade === 2 ? (P.mount ? 0.3 : 0.45) : P.wade ? (P.mount ? 0.5 : 0.6) : 1) /* a horse labours more the deeper it goes */ * (P.fly ? 260 : P.mount ? 150 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     // momentum: speed ramps up steadily (walking ~0.4 s to full, the horse ~1.3 s, the broom ~2.2 s) and bleeds off a little quicker; turning takes time too
     const tUp = P.fly ? 2.2 : P.mount ? 1.3 : 0.4, tDown = P.fly ? 1.6 : P.mount ? 0.8 : 0.22;
@@ -3330,7 +3339,8 @@ const Voice = {
     } else { // speed ramps up and down; the heading turns to your input quickly with just a little slide
       let sp = Math.hypot(P.mvx || 0, P.mvy || 0), hx = sp > 5 ? P.mvx / sp : mx, hy = sp > 5 ? P.mvy / sp : my;
       const want = mx || my ? speed : 0;
-      sp += Math.sign(want - sp) * Math.min(Math.abs(want - sp), speed / (want > sp ? tUp : tDown) * dt);
+      const slowingUphill = want < sp && slopeK < 1, brakeTime = slowingUphill ? (P.mount ? 0.3 : 0.16) : tDown;
+      sp += Math.sign(want - sp) * Math.min(Math.abs(want - sp), speed / (want > sp ? tUp : brakeTime) * dt);
       if (mx || my) {
         const k = 1 - Math.exp(-(P.fly ? 6 : P.mount ? 9 : 30) * dt);
         hx += (mx - hx) * k; hy += (my - hy) * k;
@@ -3836,6 +3846,7 @@ const Voice = {
   // ---------- world map (M): explored land, regions and places; drag to pan, wheel to zoom ----------
   const MAP = { open: false, cx: 0, cy: 0, z: 3, drag: null }, mapCache = new Map(), mapCv = $('mapc'), mapCtx = mapCv.getContext('2d');
   function toggleMap() {
+    if (MAP.open && G.respawning) { toast('Choose where to wake first: click a waystone or your house.', 2000); return; } // the map stays open until you choose
     MAP.open = !MAP.open;
     if (!MAP.open) MAP.apparate = false;
     $('map').classList.toggle('hide', !MAP.open);
@@ -3931,8 +3942,13 @@ const Voice = {
     if (MAP.apparate) { const m0 = mapTile(e); MAP.apparate = false; apparate(Math.floor(m0.x), Math.floor(m0.y)); return; } // the spell opened the map: click where to appear
     const m = mapTile(e), toScr = (x, y) => [(x - (MAP.cx - mapCv.width / 2 / MAP.z)) * MAP.z, (y - (MAP.cy - mapCv.height / 2 / MAP.z)) * MAP.z];
     const wp = P.waypoints.find((w) => { const [X, Y] = toScr(w.x + 2.5, w.y + 2.5); return Math.hypot(X - m.px, Y - m.py) < 14; });
-    if (wp) { travelTo(wp); return; }
     const hs = World.houses.find((h) => { if (!h.built) return false; const [X, Y] = toScr(h.x + 2.5, h.y + 2); return Math.hypot(X - m.px, Y - m.py) < 14; });
+    if (G.respawning) { // after fainting: the map chooses where you wake
+      if (!wp && !hs) { toast('Click a waystone (blue) or one of your houses (gold) to wake there.', 2500); return; }
+      if (wp) { P.x = (wp.x + 0.5) * TS; P.y = (wp.y + 5.5) * TS; } else { const [dx, dy] = World.houseToWorld(hs, 2.5, 4.55); P.x = dx * TS; P.y = dy * TS; }
+      G.respawning = false; toggleMap(); toast(`You wake ${wp ? 'by the waystone of ' + villageName(wp) : 'at your own door'}.`, 2500); save(); return;
+    }
+    if (wp) { travelTo(wp); return; }
     if (hs) { travelHome(hs); return; }
     if (G.god) apparate(Math.floor(m.x), Math.floor(m.y)); // god mode: click anywhere on the map to go there
   }
