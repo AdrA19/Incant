@@ -9121,7 +9121,7 @@ function buildInterior(h) {
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const at = (lx, ly) => [lx - 2.5, ly - 2]; // house-local tiles -> group-local x, z
   const cloth = (c) => std({ color: c, roughness: 0.9 });
-  add(new THREE.BoxGeometry(5.1, 0.4, 4.1), M.stone, 0, 0, 0);
+  add(new THREE.BoxGeometry(5.1, 0.4, 4.1), floorMat(), 0, 0, 0); // a solid floor: never faded like the walls
   add(new THREE.BoxGeometry(4.6, 0.03, 3.6), M.wood, 0, 0.215, 0);
   // walls are unit-tall boxes stretched to full height (or to a low cutaway in top-down, see syncInterior)
   const walls = [], wall = (w, d, x, z, mat) => { const m = add(new THREE.BoxGeometry(w, 1, d).translate(0, 0.5, 0), mat, x, 0.2, z); walls.push(m); return m; };
@@ -9216,12 +9216,14 @@ function houseMats(style) { // tinted copies of the house materials, with the sa
   }
   return styleMats.get(style);
 }
+let floorM = null;
+const floorMat = () => floorM || (floorM = std({ color: '#a2a2aa', roughness: 0.85, map: groundTex.map, normalMap: groundTex.normalMap })); // like M.stone, without the see-through shader
 function buildHouse(hx, hy, style, dir) {
   const HM = houseMats(style);
   const g = new THREE.Group(), [cx, cz] = W.houseToWorld({ x: hx, y: hy, dir }, 2.5, 2);
   g.position.set(cx, groundY(cx, cz) - 0.05, cz); g.rotation.y = W.houseAngle({ dir });
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-  add(new THREE.BoxGeometry(5.1, 0.4, 4.1), M.stone, 0, 0, 0);
+  add(new THREE.BoxGeometry(5.1, 0.4, 4.1), floorMat(), 0, 0, 0); // a solid floor: never faded like the walls
   add(new THREE.BoxGeometry(4.8, 1.9, 3.8), HM.wall, 0, 1.15, 0);
   const beamV = new THREE.BoxGeometry(0.14, 1.9, 0.14), beamH = new THREE.BoxGeometry(4.9, 0.12, 0.12), beamS = new THREE.BoxGeometry(0.12, 0.12, 3.9);
   for (const sx of [-2.4, 2.4]) for (const sz of [-1.9, 1.9]) add(beamV, M.wood, sx, 1.15, sz);
