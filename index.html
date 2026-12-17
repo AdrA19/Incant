@@ -372,9 +372,9 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <h3>9. Horses and the broomstick</h3>
       <p>R mounts a village horse; it is fast, swims, and takes half of every blow. The broomstick (B or 9) flies: Space climbs, C sinks, B lands. Hills and treetops that reach your height block you, and bats will chase you into the sky.</p>
       <h3>10. Water and mountains</h3>
-      <p>You can wade into water and swim in deep water, but your air (AIR bar) runs out there. Mountains are climbable; rocks are low and smooth enough to walk over.</p>
+      <p>You can wade into water and swim in deep water, but your air (AIR bar) runs out there, and sea serpents lurk in deep water. Some worlds have wide oceans. The first serpent you defeat leaves Nerevail, a spell that lets you breathe under water; serpent scales brew the same effect. Mountains are climbable; rocks are low and smooth enough to walk over.</p>
       <h3>11. Chopping and building</h3>
-      <p>Buy an axe from a blacksmith, hold it (3) and click beside a tree: three blows fell it for logs. The axe also strikes foes in front of you. With 30 logs, say or type "timber rise": an outline shows where the house would stand (green when there is room). Turn to move it, click to build, and watch the logs drift into place. Its grounds are safe like a village: monsters keep away, and you can wake there after fainting. Its bookshelf keeps spell books you store there and books you write yourself. A ladder (T) leads to a loft, and G makes furniture from logs and herbs: a table, chair, bed, bookcase, lamp, potted plant or rug, set down wherever there is room (T picks it up again).</p>
+      <p>Buy an axe from a blacksmith, hold it (3) and click beside a tree: two heavy blows fell it for logs. The axe also strikes foes in front of you. With 30 logs, say or type "timber rise": an outline shows where the house would stand (green when there is room). Turn to move it, click to build, and watch the logs drift into place. Its grounds are safe like a village: monsters keep away, and you can wake there after fainting. Its bookshelf keeps spell books you store there and books you write yourself. A ladder (T) leads to a loft, and G makes furniture from logs and herbs: a table, chair, bed, bookcase, lamp, potted plant or rug, set down wherever there is room (T picks it up again).</p>
       <h3>12. Dungeons and castles</h3>
       <p>Dungeons are dim halls with a guardian and a chest. Castles are walled towns held by a Castellan and guards: defeat the Castellan to free the town and open its hoard. Far away, castles float on clouds: fly up, land with B, and face their lord for the greatest treasure.</p>
       <h3>13. The dragon</h3>
@@ -566,6 +566,7 @@ const World = {
       wet: (R(5) - 0.5) * 0.16, wetScale: 120 + R(6) * 100, sea: (R(7) - 0.5) * 0.06, dense: 0.75 + R(8) * 0.5,
       dry: R(9) < 0.5 ? 'desert' : 'mesa', cool: pick(['forest', 'autumn', 'blossom', 'taiga'], 12), odd: [o1, o2], oddCut: 0.57 + R(13) * 0.08,
       sites: w.map((v, i) => w.slice(0, i + 1).reduce((a, b) => a + b, 0)), rain: 0.48 + R(30) * 0.16,
+      ocean: R(31) < 0.6 ? 0.35 + R(32) * 0.4 : 0, oceanScale: 900 + R(33) * 900, // about 3 worlds in 5 have open oceans (never near home)
     };
   },
   siteKind(roll) { const c = this.tr().sites; return ['village', 'dungeon', 'shrine', 'stones', 'cache'][c.findIndex((v) => roll < v)] || null; },
@@ -609,10 +610,10 @@ const World = {
     const raw = this.rawBig(x, y);
     return raw + (bh - raw) * w;
   },
-  elev(x, y) { const s = this.seed, tr = this.tr(); return fbm(x / tr.hills, y / tr.hills, s) * 0.6 + fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - 0.12 - tr.sea; }, // continents and local rises; water below 0.44, rock high up
+  elev(x, y) { const s = this.seed, tr = this.tr(); return fbm(x / tr.hills, y / tr.hills, s) * 0.6 + fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - 0.12 - tr.sea - (tr.ocean ? tr.ocean * this.sm(0.5, 0.72, fbm(x / tr.oceanScale, y / tr.oceanScale, s + 77)) * this.sm(350, 800, Math.hypot(x - 64, y - 64)) : 0); }, // continents and local rises; water below 0.44, rock high up
   baseTile(x, y) {
     const s = this.seed, tr = this.tr();
-    const e = fbm(x / tr.hills, y / tr.hills, s) * 0.6 + fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - 0.12 - tr.sea; // local hills + continents/oceans
+    const e = this.elev(x, y); // local hills + continents, and (in some worlds) open oceans
     const m = fbm(x / 13, y / 13, s + 99), r = hash2(x, y, s + 7), d = tr.dense * 0.8, realm = this.realmAt(x, y), b = this.biome(x, y, realm);
     if (e < 0.32) return T.DEEP;
     if (e < 0.44) return T.WATER;
@@ -1664,7 +1665,7 @@ const Voice = {
     trans: ['morph', 'petrify', 'reshape'], ward: ['shield', 'mend', 'regen', 'veil', 'dispel'] };
   const CAT_OF = { torment: 'curse', doom: 'curse', thrall: 'curse' };
   for (const [c, l] of Object.entries(SCHOOL)) for (const sh of l) CAT_OF[sh] = c;
-  CAT_OF.befriend = 'charm'; CAT_OF.apparate = 'charm';
+  CAT_OF.befriend = 'charm'; CAT_OF.apparate = 'charm'; CAT_OF.waterbreath = 'ward';
   const DMG_ELS = ['fire', 'ice', 'wind', 'light', 'arcane', 'storm', 'shadow', 'earth', 'poison'];
   const ELS_FOR = { morph: ['arcane', 'life', 'earth', 'poison', 'shadow'], petrify: ['earth', 'ice', 'arcane'], reshape: ['earth', 'ice', 'life', 'arcane', 'fire', 'wind', 'light'],
     calm: ['arcane', 'light', 'life', 'shadow', 'wind'], lure: ['wind', 'arcane', 'light', 'storm'], haste: ['wind', 'storm', 'light', 'fire'], leap: ['wind', 'storm', 'earth', 'arcane'],
@@ -1743,7 +1744,9 @@ const Voice = {
       desc: 'Charms a wolf or bat you aim at into your named companion (one at a time).', rank: 1, special: true };
     SPELLS.apparate = { id: 'apparate', el: 'arcane', shape: 'apparate', mod: 'plain', power: 1, name: 'Vaeltrissa', say: 'vail-TRISS-ah', plain: 'fold the road', col: '#c08aff', book: '#c08aff', cost: 0, cd: 2,
       desc: 'On a full mana bar, out of combat: the map opens, and you vanish and reappear on any land you have charted. Spends all your mana.', rank: 5, special: true };
-    ORDER.push('befriend', 'apparate');
+    SPELLS.nerevail = { id: 'nerevail', el: 'ice', shape: 'waterbreath', mod: 'plain', power: 1, name: 'Nerevail', say: 'neh-reh-VAIL', plain: 'water breath', col: '#7ad0ff', book: '#7ad0ff', cost: 8, cd: 5,
+      desc: 'For 90 seconds you breathe under water like a fish (casting again adds more).', rank: 2, special: true };
+    ORDER.push('befriend', 'apparate', 'nerevail');
   }
   // speech listens only for spells you know: fewer words, far fewer mishearings
   function syncSpellWords() {
@@ -1985,7 +1988,7 @@ const Voice = {
   }
   function chop() { // the axe: three blows fell the tree in front of you; it gives logs
     if (P.swingCd > 0 || G.deadT > 0 || P.inside) return;
-    P.swingT = 0.25; P.swingCd = 0.55;
+    P.swingT = 0.25; P.swingCd = 0.85; // a heavy, slow swing
     const a = window.View ? View.forward() : P.dir, px = P.x / TS, py = P.y / TS;
     let best = null, bd = 1.6;
     for (let ty = Math.floor(py) - 2; ty <= Math.floor(py) + 2; ty++) for (let tx = Math.floor(px) - 2; tx <= Math.floor(px) + 2; tx++) {
@@ -1993,15 +1996,15 @@ const Voice = {
       const pr = World.prop(tx, ty), dx = pr.cx - px, dy = pr.cy - py, d = Math.hypot(dx, dy);
       if (d < bd && (d < 0.4 || (dx * a.x + dy * a.y) / d > 0.2)) { bd = d; best = [tx, ty, t]; }
     }
-    tone(170, 0.09, 'square', 0.05, 90); noise(0.08, 0.05, 600, 1);
+    tone(110, 0.14, 'square', 0.07, 60); noise(0.12, 0.07, 400, 1); // a heavy thunk
     if (!inPeace()) { // the axe bites foes too: like the sword, a little weaker, two at most
-      const dmg = (SWORDS[P.gear.sword].dmg * 0.8 + 0.4 * P.stats.blade) * (buffOn('might') ? 1.5 : 1); let hit = 0;
+      const dmg = (SWORDS[P.gear.sword].dmg * 1.25 + 0.4 * P.stats.blade) * (buffOn('might') ? 1.5 : 1); let hit = 0;
       for (const e of G.enemies) {
         const dx = (e.x - P.x) / TS, dy = (e.y - P.y) / TS, dd = Math.hypot(dx, dy);
         if (e.dead || e.pet || hit >= 2 || dd > 1.6 + (e.scale - 1) * 0.5 || Math.abs(foeBody(e).y - (P.z + 0.6)) > 1.5 || (dd > 0.3 && (dx * a.x + dy * a.y) / dd < 0.35)) continue;
-        damage(e, dmg, a.x * 150, a.y * 150, '#e8f0ff'); hit++;
+        damage(e, dmg, a.x * 280, a.y * 280, '#e8f0ff'); hit++; // it hits hard and knocks foes back
       }
-      if (hit) { G.shake = Math.max(G.shake, 1.5); return; } // a blow at a foe doesn't also chop a tree
+      if (hit) { G.shake = Math.max(G.shake, 3); return; } // a blow at a foe doesn't also chop a tree
     }
     { // a house you built can be chopped down again: six blows, and its logs come back
       const box = (h) => (h.dir === 'e' || h.dir === 'w' ? [h.x, h.y, h.x + 3, h.y + 4] : [h.x, h.y, h.x + 4, h.y + 3]);
@@ -2026,7 +2029,7 @@ const Voice = {
     const [tx, ty, t] = best, key = tx + ',' + ty;
     G.chops = G.chops || {}; G.chops[key] = (G.chops[key] || 0) + 1;
     burst(tx * TS + 8, ty * TS + 8, ['#8a5a32', '#c9a05a'], 6, 30, 0.4);
-    if (G.chops[key] < 3) return;
+    G.shake = Math.max(G.shake, 1.2); if (G.chops[key] < 2) return; // two heavy blows fell a tree
     delete G.chops[key];
     const b = World.biome(tx, ty), cactus = t === T.TREE && (b === 'desert' || b === 'mesa');
     World.set(tx, ty, b === 'desert' || b === 'mesa' ? T.SAND : b === 'ashland' ? T.ASH : World.snowy(tx, ty) ? T.SNOW : T.GRASS);
@@ -2041,8 +2044,8 @@ const Voice = {
     else { if (a.x > 0) { hx = tx + 2; hy = ty - 2; dir = 'w'; path = [tx + 1, ty]; } else { hx = tx - 5; hy = ty - 2; dir = 'e'; path = [tx - 1, ty]; } w = 3; d = 4; }
     const OPEN = new Set([T.GRASS, T.FLOWER, T.SAND, T.SNOW, T.DIRT, T.ASH]);
     let why = P.inside || P.fly || P.flyDown || P.sky ? 'Stand on open ground first.' : '';
-    for (let y = hy; y <= hy + d && !why; y++) for (let x = hx; x <= hx + w && !why; x++) if (!OPEN.has(World.get(x, y)) || World.siteAt(x, y)) why = 'Not enough clear ground there: no trees, water, walls or other buildings.';
-    if (!why && !OPEN.has(World.get(...path))) why = 'The way to the door is blocked.';
+    const HOUSE_T = new Set([T.ROOF, T.HWALL, T.DOOR, T.WAYSTONE, T.CHEST, T.ALTAR, T.TOME]);
+    for (let y = hy - 1; y <= hy + d + 1 && !why; y++) for (let x = hx - 1; x <= hx + w + 1 && !why; x++) if (HOUSE_T.has(World.get(x, y)) || World.siteAt(x, y) || World.regionAt(x, y) === 2) why = 'Not here: too close to a village, castle, dungeon or another house.'; // anywhere else: whatever stands there is cleared away
     return { hx, hy, dir, w, d, path, ok: !why, why };
   }
   function buildHouse() { // "timber rise": an outline shows where the house would stand; click to raise it, say it again or Esc to cancel
@@ -2061,6 +2064,10 @@ const Voice = {
   function finishHouse() {
     const b = G.building; G.building = null;
     const style = World.realmAt(Math.floor(P.x / TS), Math.floor(P.y / TS)).type.kind;
+    for (let y = b.hy - 2; y <= b.hy + b.d + 2; y++) for (let x = b.hx - 2; x <= b.hx + b.w + 2; x++) { // clear the plot: trees, rocks, water and thorns give way to plain ground
+      const t = World.get(x, y); if (t === T.GRASS || t === T.DIRT || t === T.SAND || t === T.SNOW || t === T.ASH || t === T.FLOWER || t === T.BRIDGE) continue;
+      const bi = World.biome(x, y); World.set(x, y, bi === 'desert' || bi === 'mesa' ? T.SAND : bi === 'ashland' ? T.ASH : World.snowy(x, y) ? T.SNOW : T.GRASS);
+    }
     World.placeHouse(b.hx, b.hy, b.dir, style); World.set(...b.path, T.DIRT);
     P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style }); P.loot.add(b.hx + ',' + b.hy); // your own house has no treasure chest (it would be free coins)
     if (window.View && View.reloadAt) View.reloadAt(b.hx, b.hy);
@@ -2090,7 +2097,7 @@ const Voice = {
     if (!P.known.has(id)) { toast(`You don't know ${sp.name} (${sp.plain}) yet.`); SFX.fizzle(); return; }
     if (G.time < (P.cd[id] || 0)) return;
     if (sp.shape === 'apparate') { P.cd[id] = G.time + 1; startApparate(); return; } // its cost is your whole mana bar, taken on arrival
-    if (inPeace() && sp.shape !== 'mend' && sp.shape !== 'regen' && sp.shape !== 'befriend') { P.cd[id] = G.time + 0.5; peaceFizzle(); return; }
+    if (inPeace() && sp.shape !== 'mend' && sp.shape !== 'regen' && sp.shape !== 'befriend' && sp.shape !== 'waterbreath') { P.cd[id] = G.time + 0.5; peaceFizzle(); return; }
     const cost = spellCost(id);
     if (P.mana < cost) { toast('Not enough mana...'); SFX.fizzle(); return; }
     P.mana -= cost; P.cd[id] = G.time + (G.god ? 0.15 : sp.cd * WANDS[P.gear.wand].cd);
@@ -2136,6 +2143,7 @@ const Voice = {
         break;
       case 'shield': P.shield = Math.round(3 + 3 * m); P.shieldT = 12; burst(bx, by, [sp.col, '#ffffff'], 26, 50, 0.7); break;
       case 'befriend': befriend(a); break;
+      case 'waterbreath': P.buffs.waterbreath = (P.buffs.waterbreath || 0) + 90; P.breath = 100; floatText(P.x, P.y - 22, 'water breath', sp.col); burst(P.x, P.y - 8, ['#7ad0ff', '#ffffff'], 24, 40, 0.6); break;
       case 'morph': case 'calm': case 'thrall': shoot(sp, a, 190, 1.2, 0, 7, { fx: sp.shape, fm: m, shape: 'seeker', homing: true }); break; // no harm: the spell itself is the effect
       case 'petrify': shoot(sp, a, 200, 1.1, 1.5 * m, 7, { fx: 'petrify', fm: m, shape: 'bolt' }); break;
       case 'torment': shoot(sp, a, 170, 1.4, 3 * m, 8, { fx: 'torment', fm: m, shape: 'seeker', homing: true }); break;
@@ -2181,9 +2189,10 @@ const Voice = {
     }
   }
   // transfigurations, sleeps, bindings and forbidden curses on a foe a spell touched
-  const INGR = { herb: ['Garden herb', '#8ad06a'], gel: ['Slime gel', '#7ad87a'], dust: ['Wisp dust', '#9ac8ff'], horn: ['Brute horn', '#c8b08a'], fang: ['Wolf fang', '#e8e0cf'], bone: ['Old bone', '#d8d0c0'], wing: ['Bat wing', '#a08ab0'] };
-  const DROP_OF = { slime: 'gel', wisp: 'dust', brute: 'horn', wolf: 'fang', archer: 'bone', bat: 'wing' };
+  const INGR = { scale: ['Serpent scale', '#5ab8b8'], herb: ['Garden herb', '#8ad06a'], gel: ['Slime gel', '#7ad87a'], dust: ['Wisp dust', '#9ac8ff'], horn: ['Brute horn', '#c8b08a'], fang: ['Wolf fang', '#e8e0cf'], bone: ['Old bone', '#d8d0c0'], wing: ['Bat wing', '#a08ab0'] };
+  const DROP_OF = { serpent: 'scale', slime: 'gel', wisp: 'dust', brute: 'horn', wolf: 'fang', archer: 'bone', bat: 'wing' };
   const RECIPES = [ // brewed in the cauldron of a house you built
+    { name: "Seafarer's draught (breathe under water for 90 s)", need: { scale: 2 }, make: () => { P.buffs.waterbreath = (P.buffs.waterbreath || 0) + 90; toast('Your lungs feel strange and deep.', 2500); } },
     { name: 'Three healing potions', need: { herb: 2, gel: 1 }, make: () => giveItem('heal', 3) },
     { name: 'Herbal remedy (vigor for 90 s: wounds close by themselves)', need: { herb: 3 }, make: () => { P.buffs.vigor = (P.buffs.vigor || 0) + 90; toast('Warmth spreads through you.', 2500); } },
     { name: 'Two healing potions', need: { gel: 2 }, make: () => giveItem('heal', 2) },
@@ -2349,7 +2358,7 @@ const Voice = {
 
   // ---------- enemies ----------
   const KIND = { slime: { hp: 4, spd: 38, xp: 3, dmg: 0 }, wisp: { hp: 3, spd: 46, xp: 4, dmg: 0 }, brute: { hp: 14, spd: 24, xp: 12, dmg: 1 },
-    wolf: { hp: 5, spd: 62, xp: 5, dmg: 1 }, archer: { hp: 4, spd: 30, xp: 6, dmg: 0 }, bat: { hp: 2, spd: 70, xp: 3, dmg: 0 }, dragon: { hp: 40, spd: 55, xp: 80, dmg: 2 } };
+    wolf: { hp: 5, spd: 62, xp: 5, dmg: 1 }, serpent: { hp: 7, spd: 50, xp: 7, dmg: 1 }, archer: { hp: 4, spd: 30, xp: 6, dmg: 0 }, bat: { hp: 2, spd: 70, xp: 3, dmg: 0 }, dragon: { hp: 40, spd: 55, xp: 80, dmg: 2 } };
   const AFFIX = [['Giant', { scale: 1.6, hp: 2.5, dmg: 1 }], ['Swift', { spd: 1.6 }], ['Brutal', { dmg: 2, hp: 1.3 }], ['Ancient', { scale: 1.25, hp: 1.8, spd: 1.15 }]];
   const SEASONS = [['Spring', 0.1], ['Summer', 0.3], ['Autumn', -0.15], ['Winter', -0.3]], SEASON_DAYS = 4; // a 6-minute day; 4 days a season
   const season = () => SEASONS[Math.floor(G.time / 360 / SEASON_DAYS) % 4];
@@ -2385,6 +2394,10 @@ const Voice = {
   }
   function trySpawn() {
     if (P.inside) return;
+    if (Math.random() < 0.25 && G.enemies.filter((e) => e.type === 'serpent' && !e.dead).length < 3) for (let k = 0; k < 12; k++) { // serpents rise in deep water near you, day or night
+      const a = Math.random() * Math.PI * 2, dd = (6 + Math.random() * 8) * TS, x = P.x + Math.cos(a) * dd, y = P.y + Math.sin(a) * dd, tx = Math.floor(x / TS), ty = Math.floor(y / TS);
+      if (World.get(tx, ty) === T.DEEP && World.regionAt(tx, ty) !== 2) { spawnEnemy('serpent', tx * TS + 8, ty * TS + 8, 0, monsterLevel(World.realmAt(tx, ty).lvl)); return; }
+    }
     const ptx = Math.floor(P.x / TS), pty = Math.floor(P.y / TS);
     if (World.regionAt(ptx, pty) === 1) {
       const st = World.siteAt(ptx, pty);
@@ -2504,7 +2517,7 @@ const Voice = {
     const tx0 = Math.floor(e.x / TS), ty0 = Math.floor(e.y / TS);
     if (!P.known.size && e.type === 'slime' && !P.books.length && !G.pickups.some((q) => q.type === 'book')) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, 0, ORDER[0]), 'The slime dropped a spell book. Walk over it.'), 600);
     else if (P.known.size && Math.random() < 0.45) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, rankFor(e.lvl)), `The level ${e.lvl} ${SPECIES[e.type].toLowerCase()} dropped a spell book.`), 600); // 45%; the book's rank follows the foe's level (rankFor), so weak foes drop weak spells
-    const cols = { slime: ['#5cc95c', '#9ef09e', '#ffffff'], brute: ['#6a7a5a', '#9a9a8a', '#ffffff'], wolf: ['#8a8a8a', '#cfcfcf', '#ffffff'], archer: ['#e8dcc0', '#ffffff', '#bdb4a2'], bat: ['#4a3a4a', '#8a6a8a', '#ffffff'], dragon: ['#ff7a20', '#ffd27a', '#7a1e16'] }[e.type] || ['#7fb2ff', '#e8f4ff', '#ffffff'];
+    const cols = { slime: ['#5cc95c', '#9ef09e', '#ffffff'], brute: ['#6a7a5a', '#9a9a8a', '#ffffff'], wolf: ['#8a8a8a', '#cfcfcf', '#ffffff'], archer: ['#e8dcc0', '#ffffff', '#bdb4a2'], bat: ['#4a3a4a', '#8a6a8a', '#ffffff'], serpent: ['#2a6a6a', '#7ad0c0', '#ffffff'], dragon: ['#ff7a20', '#ffd27a', '#7a1e16'] }[e.type] || ['#7fb2ff', '#e8f4ff', '#ffffff'];
     burst(e.x, e.y - 6, cols, 18, 55, 0.6);
     SFX.kill(); gainXp(e.xp);
     const gold = Math.round((1 + e.lvl * 1.5) * (e.boss ? 10 : e.elite ? 3 : 1) * (0.6 + Math.random() * 0.8));
@@ -2523,6 +2536,7 @@ const Voice = {
     if (!P.lairKnown && !P.dragon && e.lvl >= 12 && !G.pickups.some((q) => q.type === 'lairmap') && Math.random() < (e.boss ? 0.6 : e.elite ? 0.2 : 0.08)) { // the way to the dragon
       G.pickups.push({ type: 'lairmap', x: e.x, y: e.y, life: 900 }); floatText(e.x, e.y - 24, 'A scorched map!', '#ff9a7a');
     }
+    if (e.type === 'serpent' && !P.known.has('nerevail') && !P.books.includes('nerevail') && !G.pickups.some((q) => q.spell === 'nerevail')) setTimeout(() => dropBook(Math.floor(P.x / TS), Math.floor(P.y / TS), 'nerevail', 'The serpent left a spell book behind: Nerevail, breathing water.'), 600);
     const ing = DROP_OF[e.type];
     if (ing && Math.random() < (e.boss ? 1 : 0.45)) { const n = e.boss ? 3 : 1; P.ingr[ing] = (P.ingr[ing] || 0) + n; floatText(e.x, e.y - 30, `+${n} ${INGR[ing][0].toLowerCase()}`, INGR[ing][1]); } // brewing ingredients
     const rolls = 1 + Math.floor((e.lvl - 1) / 4) + (e.elite || e.boss ? 1 : 0); // stronger foes carry more: one more 50% potion roll every 4 levels, and for elites and bosses
@@ -2719,6 +2733,7 @@ const Voice = {
     'mund', 'vin', 'is', 'ett', 'an', 'ys', 'tha', 'mer', 'gan', 'lo'];
   const personName = (r) => NA[(r * NA.length) | 0] + NB[((r * 7919) % 1 * NB.length) | 0];
   const SPECIES_PARTS = {
+    serpent: [['Mere', 'Reed', 'Deep', 'Tide', 'Brine', 'Kelp', 'Drown', 'Murk', 'Silt'], ['coil', 'eel', 'fang', 'serpent', 'lurker', 'wyrm']],
     slime: [['Bog', 'Mire', 'Gloop', 'Ooze', 'Murk', 'Sludge', 'Jelly', 'Fen', 'Silt'], ['ling', 'let', 'spawn', 'maw', 'kin', 'blob']],
     wisp: [['Glim', 'Shade', 'Flicker', 'Gloam', 'Ember', 'Haze', 'Will', 'Dusk', 'Pale'], ['wisp', 'light', 'spark', 'mote', 'shade', 'flit']],
     brute: [['Crag', 'Stone', 'Moss', 'Grave', 'Iron', 'Rubble', 'Slate', 'Root', 'Flint'], ['born', 'hulk', 'golem', 'fist', 'back', 'troll']],
@@ -2806,6 +2821,10 @@ const Voice = {
       wander(h, dt, 18, 6);
       h.speed = h.moving ? 0.35 : 0;
     }
+  }
+  function swimMove(o, dx, dy) { // a serpent never leaves the water
+    const wet = (x, y) => { const t = World.get(Math.floor(x / TS), Math.floor(y / TS)); return t === T.WATER || t === T.DEEP; };
+    if (wet(o.x + dx, o.y)) o.x += dx; if (wet(o.x, o.y + dy)) o.y += dy;
   }
   function skyMove(o, dx, dy, isl) { // walking on a sky island: its walls block, and so does its edge (leave by broom)
     const hw = PHW / TS, n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
@@ -3154,7 +3173,7 @@ const Voice = {
       const live = G.enemies.filter((e) => !e.dead && !e.boss && !e.sunBurn && !e.thrall && !e.gar && !e.pet), cap = foeCap(), day = dayK() > 0.5;
       if (live.length > cap) live.sort((a, b) => Math.hypot(b.x - P.x, b.y - P.y) - Math.hypot(a.x - P.x, a.y - P.y)).slice(0, live.length - cap).forEach((e) => { e.extra = true; });
       for (const e of G.enemies) {
-        if (e.dead || e.boss || e.pet || (e.gar && !World.freed(e.gar)) || !(e.extra || e.sunBurn || (!e.sky && World.regionAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) === 2) || (day && e.type !== 'slime' && e.type !== 'wolf'))) continue; // foes left inside a village (or a freed castle town) burn away
+        if (e.dead || e.boss || e.pet || (e.gar && !World.freed(e.gar)) || !(e.extra || e.sunBurn || (!e.sky && World.regionAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) === 2) || (day && e.type !== 'slime' && e.type !== 'wolf' && e.type !== 'serpent'))) continue; // foes left inside a village (or a freed castle town) burn away
         e.sunBurn = (e.sunBurn || 0) + 0.3; e.burn = 1; e.flash = 0.1;
         if (e.sunBurn > 1.5) { e.dead = true; burst(e.x, e.y - 6, ['#ff8a2a', '#ffd27a', '#5a5048'], 24, 50, 0.8, -30); }
       }
@@ -3322,7 +3341,7 @@ const Voice = {
     updateFishing(); updateSnow(dt);
     if (G.building && G.time - G.building.t0 > 1.5) finishHouse();
     if (G.god) { P.hp = P.maxHp; P.mana = P.maxMana; P.stamina = 100; for (const k of ITEM_KEYS) P.items[k] = Math.max(P.items[k] || 0, 99); P.coins = Math.max(P.coins, 99999); } // god mode: potions and coins never run out
-    P.breath = P.wade === 2 && !P.mount ? Math.max(0, P.breath - 12 * dt) : Math.min(100, P.breath + 40 * dt); // about 8 s of air in deep water
+    P.breath = P.wade === 2 && !P.mount && !buffOn('waterbreath') ? Math.max(0, P.breath - 12 * dt) : Math.min(100, P.breath + 40 * dt); // about 8 s of air in deep water
     if (P.mount && (P.mount.hp ?? HORSE_HP) < HORSE_HP) P.mount.hp = Math.min(HORSE_HP, P.mount.hp + 0.4 * dt); // the horse recovers slowly
     if (P.wade === 2 && !P.mount && !P.breath) hurtPlayer(Math.max(1, Math.ceil(P.maxHp * 0.15)), P.x, P.y); // drowning: a hit every second (the hurt timer) until you reach the shallows
     for (const k in P.buffs) { P.buffs[k] -= dt; if (P.buffs[k] <= 0) { delete P.buffs[k]; toast(`${k[0].toUpperCase() + k.slice(1)} fades.`); } }
@@ -3379,6 +3398,7 @@ const Voice = {
     if (e.type === 'brute') return { y: 0.75 * k, r: 0.6 * k };
     if (e.type === 'wolf') return { y: 0.32 * k, r: 0.32 * k };
     if (e.type === 'archer') return { y: 0.62 * k, r: 0.3 * k };
+    if (e.type === 'serpent') return { y: 0.15, r: 0.42 * k }; // half under the water
     if (e.type === 'bat') return { y: 0.62 + (e.fz || 0) + Math.sin(e.t * 4) * 0.08, r: 0.26 * k }; // fz: how high it has climbed after you
     if (e.type === 'dragon') return { y: 1.1 + Math.sin(e.t * 2.2) * 0.18, r: 1.0 };
     return { y: 0.55 + Math.sin(e.t * 3) * 0.08, r: 0.27 * k };
@@ -3475,6 +3495,8 @@ const Voice = {
         const k = chase && d < 9 * TS ? 1 : 0.3;
         e.fz = (e.fz || 0) + ((chase && d < 14 * TS ? Math.max(0, rz) : 0) - (e.fz || 0)) * Math.min(1, dt * 1.6); // flies up after you on your broom, drops back down when you're gone
         vx = dx / d * e.spd * k + Math.cos(e.t * 7 + e.seed) * 50; vy = dy / d * e.spd * k + Math.sin(e.t * 6.3 + e.seed) * 50;
+      } else if (e.type === 'serpent') { // lurks in the water and lunges at anyone in it or on its bank
+        if (chase && d < 10 * TS) { vx = dx / d * e.spd; vy = dy / d * e.spd; } else { vx = Math.cos(e.t * 0.5 + e.seed) * 25; vy = Math.sin(e.t * 0.6 + e.seed) * 25; }
       } else if (e.type === 'dragon') { // circles you a few tiles out
         if (chase) { const want = d > 6 * TS ? 1 : d < 3 * TS ? -0.7 : 0.15; vx = (dx / d * want - dy / d * 0.6) * e.spd; vy = (dy / d * want + dx / d * 0.6) * e.spd; }
       } else if (chase && d < 7 * TS) {
@@ -3504,7 +3526,7 @@ const Voice = {
       if (e.charge > 0) { e.charge -= dt; vx = e.cvx; vy = e.cvy; }
       if (vx || vy) e.hd = Math.atan2(vx, vy); // heading, for the view
       const ox = e.x, oy = e.y, outside = !e.sky && !e.pet && World.regionAt(Math.floor(ox / TS), Math.floor(oy / TS)) !== 2;
-      if (e.skyIsl) skyMove(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, e.skyIsl); else moveEnt(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, PHW * Math.min(e.scale, 1.5), /* player-sized body against the world: foes slip between trees like you do */ e.type === 'wisp' || e.type === 'bat' || e.type === 'dragon'); // big bosses still fit between pillars
+      if (e.type === 'serpent') swimMove(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt); else if (e.skyIsl) skyMove(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, e.skyIsl); else moveEnt(e, (vx * sm + e.kbx) * dt, (vy * sm + e.kby) * dt, PHW * Math.min(e.scale, 1.5), /* player-sized body against the world: foes slip between trees like you do */ e.type === 'wisp' || e.type === 'bat' || e.type === 'dragon'); // big bosses still fit between pillars
       if (outside && World.regionAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) === 2) { e.x = ox; e.y = oy; e.kbx = e.kby = 0; e.charge = 0; } // villages are safe ground: monsters stop at the edge
       const decay = Math.pow(0.002, dt);
       e.kbx *= decay; e.kby *= decay;
@@ -10051,6 +10073,15 @@ function makeArcher(tier) { // a skeleton with a bow
   return { g, body, legs, armL, armR, skin: [skull], mat };
 }
 const BATC = ['#3a2a3a', '#4a2a2a', '#1a1a22'].map((c) => std({ color: c, roughness: 0.8 })), BAT_EYE = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.6, 0.5) });
+const SERP = [std({ color: '#2a5a5a', roughness: 0.4, metalness: 0.2 }), std({ color: '#2a4a6a', roughness: 0.4, metalness: 0.2 }), std({ color: '#3a2a5a', roughness: 0.4, metalness: 0.2 })];
+function makeSerpent(tier) { // a sea serpent: a head and a few coils breaking the water
+  const g = new THREE.Group(), body = new THREE.Group(), mat = SERP[tier] || SERP[0], segs = [];
+  g.add(body);
+  for (let i = 0; i < 5; i++) { const m = part(body, new THREE.SphereGeometry(0.22 - i * 0.025, 12, 8), mat, 0, 0, -0.3 * i); m.scale.set(1, 0.8, 1.3); segs.push(m); }
+  const head = part(body, new THREE.SphereGeometry(0.2, 12, 8), mat, 0, 0.18, 0.28); head.scale.set(0.9, 0.8, 1.4);
+  for (const sd of [-1, 1]) part(head, new THREE.SphereGeometry(0.035, 6, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(2, 1.6, 0.3) }), sd * 0.1, 0.07, 0.12);
+  return { g, body, segs, skin: [...segs, head], mat };
+}
 function makeBat(tier) {
   const g = new THREE.Group(), body = new THREE.Group(), mat = BATC[tier];
   g.add(body);
@@ -10815,6 +10846,13 @@ function syncPlayer(dt) {
     fpvSlash.scale.setScalar(0.9 + k * 0.3);
   }
   wiz.armR.rotation.x = casting ? -1.4 : -sw * 0.6;
+  const swim = P.wade === 2 && !P.mount && !P.fly; // swimming: stretched out, arms stroking
+  P.idleT = !P.moving && !P.z && !P.mount && !P.fly && !P.wade && !P.inside && !casting && !swinging ? (P.idleT || 0) + dt : 0;
+  const rest = P.idleT > 8, saddle = P.mount || P.fly || P.flyDown; // standing still a while you sit down; in the saddle or on the broom you sit too
+  wiz.body.rotation.x = swim ? 1.15 : rest ? -0.12 : 0;
+  if (swim) { const st = G.time * 5; wiz.armL.rotation.x = Math.sin(st) * 1.6 - 1.2; wiz.armR.rotation.x = Math.sin(st + Math.PI) * 1.6 - 1.2; wiz.armL.rotation.z = 0; }
+  if (rest) { wiz.body.position.y -= 0.32; wiz.armL.rotation.x = wiz.armR.rotation.x = -0.45; }
+  else if (saddle) wiz.body.position.y -= 0.1;
   const k = casting ? 1 - (G.time - P.castT) / 0.35 : 0;
   wiz.orbMat.color.set(casting ? P.castCol : window.INCANT.look.orb).multiplyScalar(1.5 + k * 5); // your staff light, flashing the spell's colour while casting
   wiz.orbHalo.material.color.copy(wiz.orbMat.color).multiplyScalar(0.5);
@@ -10929,7 +10967,7 @@ function syncWorldObjects(dt) {
   });
   syncPrints();
   track(enemyObjs, G.enemies, (e) => {
-    const o = ({ slime: makeSlime, wisp: makeWisp, brute: makeBrute, wolf: makeWolf, archer: makeArcher, bat: makeBat, dragon: makeDragon }[e.type] || makeWisp)(e.tier);
+    const o = ({ serpent: makeSerpent, slime: makeSlime, wisp: makeWisp, brute: makeBrute, wolf: makeWolf, archer: makeArcher, bat: makeBat, dragon: makeDragon }[e.type] || makeWisp)(e.tier);
     if (e.elite) { const h = halo('#ff3040', 1.8, 1.3); h.position.y = 0.15; o.g.add(h); } // elites glow red underfoot
     if (e.boss && e.type !== 'dragon') { const c = makeCrown(); c.position.y = e.type === 'brute' ? 1.78 : e.type === 'wisp' ? 0.3 : 0.62; o.g.add(c); } // bosses wear a crown
     return o;
@@ -10965,6 +11003,10 @@ function syncWorldObjects(dt) {
       const f = e.frozen > 0 ? 0 : Math.sin(e.t * 24);
       o.g.position.set(x, gy + 0.62 + (e.fz || 0) + Math.sin(e.t * 4) * 0.08, z);
       o.wings[0].rotation.z = f * 0.8; o.wings[1].rotation.z = -f * 0.8;
+      for (const m of o.skin) m.material = e.flash > 0 ? M.flash : o.mat;
+    } else if (e.type === 'serpent') { // coils rolling through the water
+      o.g.position.set(x, groundY(x, z) - 0.08, z);
+      o.segs.forEach((sg, i) => { sg.position.y = Math.sin(e.t * 4 - i * 0.9) * 0.12; sg.position.x = Math.sin(e.t * 2 - i * 0.7) * 0.12; });
       for (const m of o.skin) m.material = e.flash > 0 ? M.flash : o.mat;
     } else if (e.type === 'dragon') { // hovering wingbeats, swaying tail, flame from the jaws while it breathes
       const f = e.frozen > 0 ? 0 : Math.sin(e.t * 4.5);
