@@ -137,6 +137,8 @@ body.flying #tDown { display: block; }
 #tStick { position: absolute; left: var(--e); bottom: var(--e); width: clamp(120px, 34vmin, 240px); height: clamp(120px, 34vmin, 240px); border-radius: 50%; background: rgba(16, 14, 12, .28); border: 2px solid rgba(236, 228, 212, .3); pointer-events: none; }
 #tStick.live { background: rgba(16, 14, 12, .4); }
 #tKnob { position: absolute; left: 29%; top: 29%; width: 42%; height: 42%; border-radius: 50%; background: rgba(236, 228, 212, .5); }
+#tutorial .panel { width: min(46em, 90%); max-height: 70%; }
+#tutorial .panel p { margin: .2em 0 .5em; color: #d8cfbd; line-height: 1.55; }
 #tTop { position: absolute; right: 13em; top: 1em; display: flex; gap: clamp(4px, 1.4vmin, 10px); }
 #tTop button { border-radius: .5em !important; padding: clamp(6px, 1.8vmin, 12px) clamp(9px, 2.6vmin, 16px); }
 body.touch #items { font-size: 1.15em; }
@@ -289,6 +291,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     <div class="sub">a voice-cast adventure</div>
     <div class="home">
       <button id="homePlay" class="btn big">Play</button>
+      <button id="titleTut" class="btn">Tutorial</button>
       <button id="titleLook" class="btn">Wizard</button>
       <button id="titleSettings" class="btn">Settings</button>
       <button id="homeNew" class="btn danger">New world</button>
@@ -309,7 +312,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Speak a spell &middot; Enter: type it &middot; Tab: spellbook &middot; Space: jump &middot; Shift: dodge &middot; Click: sword &middot; T: talk / enter / use &middot; R: ride &middot; B: broom</p>
       <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3: axe &middot; 4-7: potions &middot; 8: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; V: hold to speak &middot; H / Esc: close</p>
     </div>
-    <div class="btnrow"><button id="helpLook" class="btn">Wizard</button><button id="helpSettings" class="btn">Settings</button><button id="resetBtn">New world</button></div>
+    <div class="btnrow"><button id="helpTut" class="btn">Tutorial</button><button id="helpLook" class="btn">Wizard</button><button id="helpSettings" class="btn">Settings</button><button id="resetBtn">New world</button></div>
   </div>
   <div id="book" class="overlay hide">
     <div class="logo small">Spellbook</div>
@@ -334,6 +337,40 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     <div class="logo small" id="shopName">Shop</div>
     <div class="panel" id="shopList"></div>
     <div class="btnrow"><button id="shopClose" class="btn">Leave (T)</button></div>
+  </div>
+  <div id="tutorial" class="overlay hide">
+    <div class="logo small">Tutorial</div>
+    <div class="panel" id="tutList">
+      <h3>1. Getting started</h3>
+      <p>You begin with a sword and no spells. Defeat your first slime: it drops a spell book. Hold V and read both of its words aloud (or type them in the reader) to learn the spell. Every world has its own 400 spells.</p>
+      <h3>2. Moving and looking</h3>
+      <p>WASD moves, the mouse looks and aims (click to lock it), F switches between shoulder, first-person and top-down views, Space jumps and Shift dodges. Q and E turn the camera; the wheel zooms (in first person it switches what you hold).</p>
+      <h3>3. Casting spells</h3>
+      <p>Hold the wand (1), hold V and say a spell's name, or press Enter and type it. Spells go where your crosshair points. Tab opens your spellbook, grouped by kind (jinxes, hexes, curses, charms, transfigurations, protection, healing) with filters by kind and rank.</p>
+      <h3>4. Finding more spells</h3>
+      <p>Monsters drop spell books (stronger foes, stronger spells), and shrines and old bookshelves hide a few. Books wait in your inventory until you read them: hold one (8) and click to open it.</p>
+      <h3>5. Fighting</h3>
+      <p>The sword (2) hits the foes in front of you. Dodge (Shift) costs stamina and gives a moment of safety. Elite foes glow red; bosses wear crowns. While you fight, "In combat" shows and you can't fast-travel.</p>
+      <h3>6. Your hotbar</h3>
+      <p>1 wand, 2 sword, 3 axe, 4-7 potions, 8 books, 9 broomstick. Healing potions mend wounds; mana draughts make your mana bar half again as long for a while; swiftness and might tonics stack (each adds 45 seconds). I opens your inventory, where you also spend training points.</p>
+      <h3>7. Day and night</h3>
+      <p>By day only slimes and wolves roam. From 22:00 the night's monsters creep in, weak ones first and stronger ones as the night goes on, until they burn away at dawn. Sleep in a bed to skip to morning.</p>
+      <h3>8. Villages</h3>
+      <p>Villages are peaceful: no fighting, and foes that stray inside burn away. Talk (T) to villagers for quests; shopkeepers sell potions and broomsticks, blacksmiths sell swords and the axe, wandmakers sell wands. Walk into a village to wake its waystone, then travel to it from the map (M).</p>
+      <h3>9. Horses and the broomstick</h3>
+      <p>R mounts a village horse; it is fast, swims, and takes half of every blow. The broomstick (B or 9) flies: Space climbs, C sinks, B lands. Hills and treetops that reach your height block you, and bats will chase you into the sky.</p>
+      <h3>10. Water and mountains</h3>
+      <p>You can wade into water and swim in deep water, but your air (AIR bar) runs out there. Mountains are climbable; rocks are low and smooth enough to walk over.</p>
+      <h3>11. Chopping and building</h3>
+      <p>Buy an axe from a blacksmith, hold it (3) and click beside a tree: three blows fell it for logs. The axe also strikes foes in front of you. With 30 logs, face open ground and say or type "timber rise" to raise a house, door toward you. You can wake there after fainting.</p>
+      <h3>12. Dungeons and castles</h3>
+      <p>Dungeons are dim halls with a guardian and a chest. Castles are walled towns held by a Castellan and guards: defeat the Castellan to free the town and open its hoard. Far away, castles float on clouds: fly up, land with B, and face their lord for the greatest treasure.</p>
+      <h3>13. The dragon</h3>
+      <p>Your final quest. Its lair is very far away and unmarked until a strong monster (level 12 or more) drops a scorched map. Then follow the red mark on your compass and map.</p>
+      <h3>14. Fainting</h3>
+      <p>If your health runs out you faint, lose some coins and potions, and choose where to wake: home, any waystone you woke, or a house you built.</p>
+    </div>
+    <div class="btnrow"><button id="tutClose" class="btn">Close</button></div>
   </div>
   <div id="respawn" class="overlay hide">
     <div class="logo small">You fainted</div>
@@ -1867,6 +1904,15 @@ const Voice = {
       if (d < bd && (d < 0.4 || (dx * a.x + dy * a.y) / d > 0.2)) { bd = d; best = [tx, ty, t]; }
     }
     tone(170, 0.09, 'square', 0.05, 90); noise(0.08, 0.05, 600, 1);
+    if (!inPeace()) { // the axe bites foes too: like the sword, a little weaker, two at most
+      const dmg = (SWORDS[P.gear.sword].dmg * 0.8 + 0.4 * P.stats.blade) * (buffOn('might') ? 1.5 : 1); let hit = 0;
+      for (const e of G.enemies) {
+        const dx = (e.x - P.x) / TS, dy = (e.y - P.y) / TS, dd = Math.hypot(dx, dy);
+        if (e.dead || hit >= 2 || dd > 1.6 + (e.scale - 1) * 0.5 || Math.abs(foeBody(e).y - (P.z + 0.6)) > 1.5 || (dd > 0.3 && (dx * a.x + dy * a.y) / dd < 0.35)) continue;
+        damage(e, dmg, a.x * 150, a.y * 150, '#e8f0ff'); hit++;
+      }
+      if (hit) { G.shake = Math.max(G.shake, 1.5); return; } // a blow at a foe doesn't also chop a tree
+    }
     if (!best) return;
     const [tx, ty, t] = best, key = tx + ',' + ty;
     G.chops = G.chops || {}; G.chops[key] = (G.chops[key] || 0) + 1;
@@ -3679,6 +3725,7 @@ const Voice = {
     const k = e.key.toLowerCase();
     if (!$('settings').classList.contains('hide')) { if (k === 'escape') closeSettings(); return; }
     if (!$('respawn').classList.contains('hide')) return; // choose where to wake first
+    if (!$('tutorial').classList.contains('hide')) { if (k === 'escape') $('tutorial').classList.add('hide'); return; }
     if (document.activeElement === typeIn || !G.started) return;
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].includes(k)) e.preventDefault();
     if (dialogOpen()) { if (k === 'y' || k === 'enter') closeDialog(true); else if (k === 'n' || k === 't' || k === 'escape') closeDialog(false); return; }
@@ -4049,6 +4096,9 @@ const Voice = {
   $('lookBack').addEventListener('click', closeLook);
   $('titleLook').addEventListener('click', (e) => { e.stopPropagation(); openLook('title'); });
   $('helpLook').addEventListener('click', () => openLook('help'));
+  const openTut = (e) => { if (e) e.stopPropagation(); $('tutorial').classList.remove('hide'); $('tutList').scrollTop = 0; };
+  const closeTut = () => $('tutorial').classList.add('hide');
+  $('titleTut').addEventListener('click', openTut); $('helpTut').addEventListener('click', openTut); $('tutClose').addEventListener('click', closeTut);
   $('look').addEventListener('click', (e) => e.stopPropagation());
 
   // ---------- touch controls (phones and tablets): stick to move, drag to look, buttons press the same keys ----------
