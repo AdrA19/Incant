@@ -370,9 +370,9 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <h3>13. The dragon</h3>
       <p>Your final quest. Its lair is very far away and unmarked until a strong monster (level 12 or more) drops a scorched map. Then follow the red mark on your compass and map.</p>
       <h3>14. Companions, brewing and festivals</h3>
-      <p>Weaken a wolf or bat, then charm it with a calming spell: it becomes your named companion, follows you and bites your foes. Monsters drop ingredients; in a house you built, the cauldron brews potions from them and can hone your sword or tune your wand. Every seventh night a blood moon brings twice the monsters; the first two days of autumn are the harvest festival, when shops are 30% cheaper.</p>
+      <p>Aim your wand at a wolf or bat and say Amicora (or "befriend beast"), a spell you know from the start: it becomes your named companion, follows you and bites your foes. Monsters drop ingredients; in a house you built, the cauldron brews potions from them and can hone your sword or tune your wand. Every seventh night a blood moon brings twice the monsters; the first two days of autumn are the harvest festival, when shops are 30% cheaper.</p>
       <h3>15. Apparition</h3>
-      <p>Defeat a castle's lord to learn it. Then say (or type) "fold the road": the map opens, and clicking any land you've charted makes you vanish and reappear there. It only works out of combat and on a full mana bar, and it spends all of it. Waystones and your own houses are free to travel to from the map.</p>
+      <p>Defeat a castle's lord to learn Vaeltrissa. Then say it (or "fold the road"), wand in hand: the map opens, and clicking any land you've charted makes you vanish and reappear there. It only works out of combat and on a full mana bar, and it spends all of it. Waystones and your own houses are free to travel to from the map.</p>
       <h3>16. Fainting</h3>
       <p>If your health runs out you faint, lose some coins and potions, and choose where to wake: home, any waystone you woke, or a house you built.</p>
     </div>
@@ -1558,7 +1558,6 @@ const Voice = {
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (ptt && i < this.pressFinal) continue; // finished before V went down
           const res = e.results[i];
-          if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /\bfold\W+the\W+road\b/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onApparate) this.onApparate(); continue; } // apparition
           if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /\btimber\W+rise\b/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onBuild) this.onBuild(); continue; } // the house spell
           if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /silver\W+ravens\W+guard\W+the\W+hollow\W+moon\W+at\W+midnight/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onSecret) this.onSecret(); continue; } // testing code: toggles god mode
           // the top guess often mangles an invented word that a lower-ranked guess got right
@@ -1648,6 +1647,7 @@ const Voice = {
     trans: ['morph', 'petrify', 'reshape'], ward: ['shield', 'mend', 'regen', 'veil', 'dispel'] };
   const CAT_OF = { torment: 'curse', doom: 'curse', thrall: 'curse' };
   for (const [c, l] of Object.entries(SCHOOL)) for (const sh of l) CAT_OF[sh] = c;
+  CAT_OF.befriend = 'charm'; CAT_OF.apparate = 'charm';
   const DMG_ELS = ['fire', 'ice', 'wind', 'light', 'arcane', 'storm', 'shadow', 'earth', 'poison'];
   const ELS_FOR = { morph: ['arcane', 'life', 'earth', 'poison', 'shadow'], petrify: ['earth', 'ice', 'arcane'], reshape: ['earth', 'ice', 'life', 'arcane', 'fire', 'wind', 'light'],
     calm: ['arcane', 'light', 'life', 'shadow', 'wind'], lure: ['wind', 'arcane', 'light', 'storm'], haste: ['wind', 'storm', 'light', 'fire'], leap: ['wind', 'storm', 'earth', 'arcane'],
@@ -1721,6 +1721,12 @@ const Voice = {
         rank: forbidden ? 5 : Math.max(1, Math.min(5, MOD_RANK[md] + (SHAPE_RANK[shape] || 0))), forbidden };
       ORDER.push(id);
     });
+    // two spells every world shares: befriend a beast, and apparate (both charms; never dropped as books)
+    SPELLS.befriend = { id: 'befriend', el: 'life', shape: 'befriend', mod: 'plain', power: 1, name: 'Amicora', say: 'ah-mee-KOR-ah', plain: 'befriend beast', col: '#9affb0', book: '#9affb0', cost: 6, cd: 3,
+      desc: 'Charms a wolf or bat you aim at into your named companion (one at a time).', rank: 1, special: true };
+    SPELLS.apparate = { id: 'apparate', el: 'arcane', shape: 'apparate', mod: 'plain', power: 1, name: 'Vaeltrissa', say: 'vail-TRISS-ah', plain: 'fold the road', col: '#c08aff', book: '#c08aff', cost: 0, cd: 2,
+      desc: 'On a full mana bar, out of combat: the map opens, and you vanish and reappear on any land you have charted. Spends all your mana.', rank: 5, special: true };
+    ORDER.push('befriend', 'apparate');
   }
   // speech listens only for spells you know: fewer words, far fewer mishearings
   function syncSpellWords() {
@@ -2020,7 +2026,8 @@ const Voice = {
     if (!sp) return;
     if (!P.known.has(id)) { toast(`You don't know ${sp.name} (${sp.plain}) yet.`); SFX.fizzle(); return; }
     if (G.time < (P.cd[id] || 0)) return;
-    if (inPeace() && sp.shape !== 'mend' && sp.shape !== 'regen') { P.cd[id] = G.time + 0.5; peaceFizzle(); return; }
+    if (sp.shape === 'apparate') { P.cd[id] = G.time + 1; startApparate(); return; } // its cost is your whole mana bar, taken on arrival
+    if (inPeace() && sp.shape !== 'mend' && sp.shape !== 'regen' && sp.shape !== 'befriend') { P.cd[id] = G.time + 0.5; peaceFizzle(); return; }
     const cost = spellCost(id);
     if (P.mana < cost) { toast('Not enough mana...'); SFX.fizzle(); return; }
     P.mana -= cost; P.cd[id] = G.time + (G.god ? 0.15 : sp.cd * WANDS[P.gear.wand].cd);
@@ -2065,6 +2072,7 @@ const Voice = {
         burst(bx, by, [sp.col, '#ffffff'], 30, 60, 0.8);
         break;
       case 'shield': P.shield = Math.round(3 + 3 * m); P.shieldT = 12; burst(bx, by, [sp.col, '#ffffff'], 26, 50, 0.7); break;
+      case 'befriend': befriend(a); break;
       case 'morph': case 'calm': case 'thrall': shoot(sp, a, 190, 1.2, 0, 7, { fx: sp.shape, fm: m, shape: 'seeker', homing: true }); break; // no harm: the spell itself is the effect
       case 'petrify': shoot(sp, a, 200, 1.1, 1.5 * m, 7, { fx: 'petrify', fm: m, shape: 'bolt' }); break;
       case 'torment': shoot(sp, a, 170, 1.4, 3 * m, 8, { fx: 'torment', fm: m, shape: 'seeker', homing: true }); break;
@@ -2138,6 +2146,17 @@ const Voice = {
     r.make(); SFX.learn(); buildCauldron(); save();
   });
   $('caulClose').addEventListener('click', closeCauldron);
+  function befriend(a) { // Amicora: the wolf or bat you aim at becomes your companion, whatever its health
+    if (P.pet && !P.pet.dead) { toast(`You already have a companion: ${P.pet.petName}.`, 2500); SFX.fizzle(); return; }
+    let best = null, bs = 0;
+    for (const e of G.enemies) {
+      if (e.dead || e.pet || e.boss || e.gar || e.sky || (e.type !== 'wolf' && e.type !== 'bat')) continue;
+      const dx = e.x - P.x, dy = e.y - P.y, d = Math.hypot(dx, dy) / TS; if (d > 9) continue;
+      const score = (dx * a.x + dy * a.y) / (d * TS || 1) - d * 0.03; if (score > 0.6 && score > bs) { bs = score; best = e; }
+    }
+    if (!best) { toast('Aim at a wolf or a bat to befriend it.', 2500); SFX.fizzle(); return; }
+    tame(best);
+  }
   function tame(e) { // your companion: follows you, bites your foes, never hurts you
     if (document.pointerLockElement) document.exitPointerLock();
     const nm = ((window.prompt(`You've tamed a ${SPECIES[e.type].toLowerCase()}! Name your companion:`, e.type === 'wolf' ? 'Ash' : 'Pip') || '').trim().slice(0, 16)) || (e.type === 'wolf' ? 'Ash' : 'Pip');
@@ -2427,7 +2446,7 @@ const Voice = {
     if (e.boss) {
       if (e.boss.key) P.bosses.push(e.boss.key);
       const town = e.boss.key && World.sitesNear(e.x / TS, e.y / TS, 30).find((st) => st.id === e.boss.key && st.town);
-      if (town && !P.canApparate) { P.canApparate = true; setTimeout(() => { banner('You learned to apparate', 'Say "fold the road" (or type it) on a full mana bar: the map opens, and you can appear anywhere you have charted.'); SFX.learn(); }, 6000); }
+      if (town && !P.known.has('apparate')) { P.known.add('apparate'); P.canApparate = true; syncSpellWords(); setTimeout(() => { banner('You learned Vaeltrissa', 'Apparition: say "Vaeltrissa" (or "fold the road") on a full mana bar: the map opens, and you can appear anywhere you have charted.'); SFX.learn(); }, 6000); }
       if (town) setTimeout(() => { banner(`${villageName(town)} is free`, 'Its people come out of hiding. Shops open, and its waystone wakes when you walk in.'); SFX.level(); }, 2200);
       if (e.type === 'dragon') setTimeout(() => victory(e), 1800);
       banner(`${e.boss.name} falls`, `+${e.xp} XP`);
@@ -2538,7 +2557,7 @@ const Voice = {
   // choose a not-yet-known spell: forced id, else the asked rank (nearest below, then above), favouring the region's element
   function chooseSpell(x, y, rank, force) {
     if (force && !P.known.has(force) && !P.books.includes(force)) return force;
-    let unknown = ORDER.filter((id) => !P.known.has(id) && !P.books.includes(id));
+    let unknown = ORDER.filter((id) => !SPELLS[id].special && !P.known.has(id) && !P.books.includes(id));
     if (!unknown.length) return null;
     if (rank) {
       let pick = [];
@@ -3735,7 +3754,7 @@ const Voice = {
     if (hs) { travelHome(hs); return; }
   }
   function startApparate() { // "fold the road": open the map to choose where to appear
-    if (!P.canApparate) { toast("You don't know how yet: a castle's lord holds that secret.", 3000); SFX.fizzle(); return; }
+    if (!P.known.has('apparate')) { toast("You don't know how yet: a castle's lord holds that secret.", 3000); SFX.fizzle(); return; }
     if (combatLeft()) { toast("You can't apparate in the middle of a fight.", 2500); SFX.fizzle(); return; }
     if (P.mana < P.maxMana - 0.5) { toast(`Apparition takes a full mana bar (${Math.floor(P.mana)}/${P.maxMana}), and spends all of it.`, 3000); SFX.fizzle(); return; }
     if (!MAP.open) toggleMap();
@@ -3875,7 +3894,7 @@ const Voice = {
       if (!d || d.v !== 4) return false;
       World.gen(d.seed); // same seed -> same world and spells, then replay the saved tile changes
       genSpells(d.seed); genSpecies(d.seed);
-      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', 'axe', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.canApparate = !!d.apparate; P.ingr = d.ingr || {}; P.hasAxe = !!d.axe; P.logs = d.logs || 0; P.built = d.built || [];
+      P.known = new Set(d.known); P.known.add('befriend'); if (d.apparate) P.known.add('apparate'); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', 'axe', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.canApparate = !!d.apparate; P.ingr = d.ingr || {}; P.hasAxe = !!d.axe; P.logs = d.logs || 0; P.built = d.built || [];
       for (const b of P.built) World.houses.push({ x: b.x, y: b.y, dir: b.dir, style: b.style, built: true }); // houses you raised (their tiles come back with the saved changes) P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
       syncSpellWords();
       applyStats(); P.hp = Math.max(1, Math.min(P.maxHp, d.hp || P.maxHp)); P.mana = Math.min(P.maxMana, Number.isFinite(d.mana) ? d.mana : P.maxMana);
@@ -3964,7 +3983,6 @@ const Voice = {
       closeType();
       if (/silver\W+ravens\W+guard\W+the\W+hollow\W+moon\W+at\W+midnight/i.test(text)) { Voice.onSecret(); return; } // testing code: god mode
       if (/\btimber\W+rise\b/i.test(text)) { buildHouse(); return; } // the house spell
-      if (/\bfold\W+the\W+road\b/i.test(text)) { startApparate(); return; } // apparition
       if (!found.length && text.trim()) { toast('Nothing happens...'); SFX.fizzle(); }
       found.forEach((m) => cast(m.id));
     } else if (e.key === 'Escape') closeType();
@@ -4124,7 +4142,7 @@ const Voice = {
     if (typed) seed = /^-?\d+$/.test(typed) ? +typed | 0 : [...typed].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) | 0;
     World.gen(seed);
     genSpells(seed); genSpecies(seed);
-    P.known = new Set(); P.weapon = 'sword'; // no spells yet: your first slime gives the fire spell
+    P.known = new Set(['befriend']); P.weapon = 'sword'; // no attack spells yet: your first slime gives one (befriending you know from the start)
     syncSpellWords();
   }
   $('voicenote').textContent = Voice.supported
