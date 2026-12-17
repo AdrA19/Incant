@@ -139,6 +139,8 @@ body.flying #tDown { display: block; }
 #tKnob { position: absolute; left: 29%; top: 29%; width: 42%; height: 42%; border-radius: 50%; background: rgba(236, 228, 212, .5); }
 #tutorial .panel { width: min(46em, 90%); max-height: 70%; }
 #tutorial .panel p { margin: .2em 0 .5em; color: #d8cfbd; line-height: 1.55; }
+#shelfList input, #shelfList textarea { width: 100%; box-sizing: border-box; font: inherit; color: #f1e7cf; background: rgba(0, 0, 0, .35); border: 1px solid rgba(236, 228, 212, .25); padding: .4em; margin: .3em 0; }
+#shelfList a { color: #c9a66b; cursor: pointer; }
 #tTop { position: absolute; right: 13em; top: 1em; display: flex; gap: clamp(4px, 1.4vmin, 10px); }
 #tTop button { border-radius: .5em !important; padding: clamp(6px, 1.8vmin, 12px) clamp(9px, 2.6vmin, 16px); }
 body.touch #items { font-size: 1.15em; }
@@ -362,7 +364,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <h3>10. Water and mountains</h3>
       <p>You can wade into water and swim in deep water, but your air (AIR bar) runs out there. Mountains are climbable; rocks are low and smooth enough to walk over.</p>
       <h3>11. Chopping and building</h3>
-      <p>Buy an axe from a blacksmith, hold it (3) and click beside a tree: three blows fell it for logs. The axe also strikes foes in front of you. With 30 logs, say or type "timber rise": an outline shows where the house would stand (green when there is room). Turn to move it, click to build, and watch the logs drift into place. Its grounds are safe like a village: monsters keep away, and you can wake there after fainting.</p>
+      <p>Buy an axe from a blacksmith, hold it (3) and click beside a tree: three blows fell it for logs. The axe also strikes foes in front of you. With 30 logs, say or type "timber rise": an outline shows where the house would stand (green when there is room). Turn to move it, click to build, and watch the logs drift into place. Its grounds are safe like a village: monsters keep away, and you can wake there after fainting. Its bookshelf keeps spell books you store there and books you write yourself.</p>
       <h3>12. Dungeons and castles</h3>
       <p>Dungeons are dim halls with a guardian and a chest. Castles are walled towns held by a Castellan and guards: defeat the Castellan to free the town and open its hoard. Far away, castles float on clouds: fly up, land with B, and face their lord for the greatest treasure.</p>
       <h3>13. The dragon</h3>
@@ -371,6 +373,11 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>If your health runs out you faint, lose some coins and potions, and choose where to wake: home, any waystone you woke, or a house you built.</p>
     </div>
     <div class="btnrow"><button id="tutClose" class="btn">Close</button></div>
+  </div>
+  <div id="shelf" class="overlay hide">
+    <div class="logo small">Your bookshelf</div>
+    <div class="panel" id="shelfList"></div>
+    <div class="btnrow"><button id="shelfClose" class="btn">Close</button></div>
   </div>
   <div id="respawn" class="overlay hide">
     <div class="logo small">You fainted</div>
@@ -2784,6 +2791,31 @@ const Voice = {
     P.inside = null; const [ox, oy] = World.houseToWorld(h, 2.5, 4.55); P.x = ox * TS; P.y = oy * TS; P.mvx = P.mvy = 0;
     tone(110, 0.3, 'triangle', 0.05, 140);
   }
+  const SHELF = { open: false, h: null };
+  const escH = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function myShelf(h) { const b = P.built.find((o) => o.x === h.x && o.y === h.y); if (!b.shelf) b.shelf = { spells: [], notes: [] }; return b.shelf; }
+  function openShelf(h) { SHELF.open = true; SHELF.h = h; buildShelf(); $('shelf').classList.remove('hide'); G.paused = true; if (document.pointerLockElement) document.exitPointerLock(); }
+  function closeShelf() { SHELF.open = false; $('shelf').classList.add('hide'); G.paused = false; save(); }
+  function buildShelf() { // your shelf: spell books you stored, books you wrote, and a quill
+    const sh = myShelf(SHELF.h), row = (left, right) => `<div class="invrow"><span>${left}</span><span>${right}</span></div>`;
+    $('shelfList').innerHTML = '<h3>On your shelf</h3>'
+      + (sh.spells.length || sh.notes.length ? sh.spells.map((id, i) => row(`<i class="ic book"></i> <b>${SPELLS[id].name}</b> <small>rank ${SPELLS[id].rank}</small><br><i>A spell book, not yet read.</i>`, `<a data-take="${i}">Take</a>`)).join('')
+        + sh.notes.map((n, i) => row(`<b>${escH(n.title)}</b><br><i>${escH(n.text.slice(0, 90))}${n.text.length > 90 ? '...' : ''}</i>`, `<a data-read="${i}">Read</a> &middot; <a data-del="${i}">Remove</a>`)).join('') : '<p class="hint">Empty for now.</p>')
+      + '<h3>Spell books you carry</h3>' + (P.books.length ? P.books.map((id, i) => row(`<i class="ic book"></i> <b>${SPELLS[id].name}</b> <small>rank ${SPELLS[id].rank}</small>`, `<a data-store="${i}">Store</a>`)).join('') : '<p class="hint">None.</p>')
+      + '<h3>Write a book</h3><input id="shTitle" maxlength="40" placeholder="Title"><textarea id="shText" maxlength="3000" rows="5" placeholder="Anything: notes, maps, your spells and how to say them..."></textarea><p><button id="shSave" class="btn">Put it on the shelf</button></p>';
+  }
+  $('shelfList').addEventListener('click', (e) => {
+    const sh = SHELF.h && myShelf(SHELF.h), t = e.target;
+    if (!sh) return;
+    if (t.dataset.take) { P.books.push(sh.spells.splice(+t.dataset.take, 1)[0]); SFX.pick(); }
+    else if (t.dataset.store) { sh.spells.push(P.books.splice(+t.dataset.store, 1)[0]); SFX.pick(); }
+    else if (t.dataset.del) sh.notes.splice(+t.dataset.del, 1);
+    else if (t.dataset.read) { const n = sh.notes[+t.dataset.read]; banner(n.title, n.text.slice(0, 400)); return; }
+    else if (t.id === 'shSave') { const text = $('shText').value.trim(); if (!text) { SFX.fizzle(); return; } sh.notes.push({ title: $('shTitle').value.trim() || 'Untitled', text }); SFX.learn(); toast('Your book is on the shelf.', 2500); }
+    else return;
+    buildShelf(); save();
+  });
+  $('shelfClose').addEventListener('click', closeShelf);
   function useSpot([what]) {
     const h = P.inside, key = houseKey(h);
     if (what === 'door') return exitHouse();
@@ -2794,9 +2826,10 @@ const Voice = {
       banner('Rested', night ? 'You sleep until morning. Health and mana restored.' : 'Health and mana restored.');
       SFX.mend();
     } else if (what === 'shelf') {
-      if (!P.loot.has('shelf:' + key)) { // one try per house: about 1 in 20 shelves hides a spell
+      if (h.built) { openShelf(h); return; } // your own shelf: store spell books, write your own
+      if (!P.loot.has('shelf:' + key)) { // one try per house: about 1 in 3 village shelves hides a spell
         P.loot.add('shelf:' + key);
-        if (P.known.size && Math.random() < 0.05) { const id = chooseSpell(h.x, h.y, rankFor(World.realmAt(h.x, h.y).lvl)); if (id) { toast('Between the books, a spell book.', 2500); gainBook(id); return; } }
+        if (P.known.size && Math.random() < 0.33) { const id = chooseSpell(h.x, h.y, rankFor(World.realmAt(h.x, h.y).lvl)); if (id) { toast('Between the books, a spell book.', 2500); gainBook(id); return; } }
       }
       const i = (vh(key, P.questsDone, 11) * (LORE.length + 1)) | 0;
       toast(i < LORE.length ? LORE[i] : 'A scribbled map: ' + nextHint(), 6000);
@@ -2808,7 +2841,7 @@ const Voice = {
       const k = ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0];
       giveItem(k); if (Math.random() < 0.5) giveItem('heal');
       const gold = 5 + ((Math.random() * 11) | 0);
-      P.coins += gold;
+      giveCoins(gold); // (village chests hold coins and potions, never spells)
       toast(`Inside: ${ITEMS[k].name.toLowerCase()} and ${gold} coins. +${xp} XP`, 4000);
       SFX.pick();
       save();
@@ -3783,6 +3816,7 @@ const Voice = {
     const k = e.key.toLowerCase();
     if (!$('settings').classList.contains('hide')) { if (k === 'escape') closeSettings(); return; }
     if (!$('respawn').classList.contains('hide')) return; // choose where to wake first
+    if (SHELF.open) { if (k === 'escape') closeShelf(); return; } // typing in your shelf
     if (!$('tutorial').classList.contains('hide')) { if (k === 'escape') $('tutorial').classList.add('hide'); return; }
     if (document.activeElement === typeIn || !G.started) return;
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].includes(k)) e.preventDefault();
