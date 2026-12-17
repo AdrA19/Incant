@@ -2230,6 +2230,7 @@ const Voice = {
     if (q && q.type === 'slay' && !q.done && e.type === q.kind && ++q.have >= q.need) { q.done = true; toast(`Quest done! Return to ${q.giver.name}.`, 4000); }
   }
   function gainXp(n) {
+    if (G.god) return; // god mode is for testing: no levels gained
     P.xp += n;
     while (P.xp >= xpNeed(P.level)) {
       P.xp -= xpNeed(P.level); P.level++; P.points = (P.points || 0) + 1; applyStats();
@@ -2766,7 +2767,7 @@ const Voice = {
       const live = G.enemies.filter((e) => !e.dead && !e.boss && !e.sunBurn && !e.thrall && !e.gar), cap = foeCap(), day = dayK() > 0.5;
       if (live.length > cap) live.sort((a, b) => Math.hypot(b.x - P.x, b.y - P.y) - Math.hypot(a.x - P.x, a.y - P.y)).slice(0, live.length - cap).forEach((e) => { e.extra = true; });
       for (const e of G.enemies) {
-        if (e.dead || e.boss || e.gar || !(e.extra || e.sunBurn || (day && e.type !== 'slime' && e.type !== 'wolf'))) continue;
+        if (e.dead || e.boss || (e.gar && !World.freed(e.gar)) || !(e.extra || e.sunBurn || (!e.sky && World.regionAt(Math.floor(e.x / TS), Math.floor(e.y / TS)) === 2) || (day && e.type !== 'slime' && e.type !== 'wolf'))) continue; // foes left inside a village (or a freed castle town) burn away
         e.sunBurn = (e.sunBurn || 0) + 0.3; e.burn = 1; e.flash = 0.1;
         if (e.sunBurn > 1.5) { e.dead = true; burst(e.x, e.y - 6, ['#ff8a2a', '#ffd27a', '#5a5048'], 24, 50, 0.8, -30); }
       }
@@ -2990,7 +2991,9 @@ const Voice = {
   function updateShots(dt) {
     for (const s of G.shots) {
       s.life -= dt;
-      s.h += s.vh * dt;
+      const sg = World.groundH(s.x / TS, (s.y + 7) / TS);
+      s.abs = (s.abs ?? s.h + sg) + s.vh * dt; // spells fly at a fixed altitude (above sea level), not hugging hills and valleys
+      s.h = s.abs - sg;
       if (s.h < 0) s.life = 0; // hit the ground
       if (s.life <= 0) { s.dead = true; impact(s); continue; }
       if (s.homing) { // steer toward the nearest foe ahead
@@ -2999,7 +3002,7 @@ const Voice = {
         if (best) {
           const sp = Math.hypot(s.vx, s.vy), dx = best.x - s.x, dy = best.y - 6 - s.y, l = Math.hypot(dx, dy) || 1, k = Math.min(1, dt * 4);
           s.vx += (dx / l * sp - s.vx) * k; s.vy += (dy / l * sp - s.vy) * k;
-          s.h += (foeBody(best).y - s.h) * k; // home in on the foe's height (bats in the air, foes on clouds)
+          s.abs += (foeBody(best).y + World.groundH(best.x / TS, best.y / TS) - s.abs) * k; // home in on the foe's height (bats in the air, foes on clouds)
         }
       }
       for (let k = 0; k < 2 && !s.dead; k++) {
