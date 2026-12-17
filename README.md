@@ -10,12 +10,12 @@ The whole game is one file, `index.html`. There is nothing to install and it run
 
 - **Spoken spells.** Hold V and say a spell's incantation (or its plain name, like "fire bolt"). You can also press Enter and type it.
 - **A new world every time.** Terrain, regions, biomes, villages, dungeons and around 100 spells are generated from a seed.
-- **Spells you earn.** You start with only a sword. Your first slime drops a fire spell book. After that, monsters sometimes drop books, and stronger monsters drop stronger spells. To learn a book, read both of its words aloud.
+- **Spells you earn.** You start with only a sword. Your first slime drops a fire spell book. After that, defeated monsters have a 35% chance to drop books, and stronger monsters drop stronger spells. To learn a book, read both of its words aloud.
 - **Spells that change the land.** Fire burns forests, frost freezes water, earth cracks rock, life regrows ash.
 - **10 regions with danger levels.** Higher danger brings tougher monsters and more elites.
 - **Day, night and seasons.** By day only slimes and wolves roam. At night everything comes out. Winter nights are long.
 - **Monsters and bosses.** Slimes, wisps, brutes, wolves, skeleton archers and bats, plus a boss guarding each dungeon.
-- **Villages.** Quests, shops, houses you can enter, horses to ride, and waystones for fast travel.
+- **Villages.** Quests, ingredient stalls that buy and sell crafting goods, houses you can enter, horses to ride, and waystones for fast travel.
 - **Progression.** Levels, training points, potions, coins and spell ranks.
 - **Customization.** Wizard looks, graphics presets down to "Lowest", pixel mode, render distance and fog.
 - **Touch controls** on phones and tablets.

@@ -2242,7 +2242,7 @@ const Voice = {
     $('caulList').innerHTML = '<h3>Brew</h3>' + RECIPES.map((r, i) => {
       const can = Object.entries(r.need).every(([k, n]) => (P.ingr[k] || 0) >= n) && (!r.ok || r.ok());
       return `<div class="invrow${can ? '' : ' dim'}"><span><b>${r.name}</b><br><i>${needText(r.need)}</i></span><span>${r.ok && !r.ok() ? 'At its finest' : `<a data-brew="${i}">Brew</a>`}</span></div>`;
-    }).join('') + '<p class="hint">Monsters drop ingredients: slimes gel, wisps dust, brutes horns, wolves fangs, skeleton archers bones, bats wings.</p>';
+    }).join('') + '<p class="hint">Monsters drop ingredients: slimes gel, wisps dust, brutes horns, wolves fangs, skeleton archers bones, bats wings. Village ingredient traders buy and sell them.</p>';
   }
   function openCauldron() { CAUL.open = true; buildCauldron(); $('cauldron').classList.remove('hide'); G.paused = true; if (document.pointerLockElement) document.exitPointerLock(); }
   function closeCauldron() { CAUL.open = false; $('cauldron').classList.add('hide'); G.paused = false; }
@@ -2560,7 +2560,7 @@ const Voice = {
     e.dead = true;
     const tx0 = Math.floor(e.x / TS), ty0 = Math.floor(e.y / TS);
     if (!P.known.size && e.type === 'slime' && !P.books.length && !G.pickups.some((q) => q.type === 'book')) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, 0, ORDER[0]), 'The slime dropped a spell book. Walk over it.'), 600);
-    else if (P.known.size && Math.random() < 0.45) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, rankFor(e.lvl)), `The level ${e.lvl} ${SPECIES[e.type].toLowerCase()} dropped a spell book.`), 600); // 45%; the book's rank follows the foe's level (rankFor), so weak foes drop weak spells
+    else if (P.known.size && Math.random() < 0.35) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, rankFor(e.lvl)), `The level ${e.lvl} ${SPECIES[e.type].toLowerCase()} dropped a spell book.`), 600); // 35%; the book's rank follows the foe's level (rankFor)
     const cols = { slime: ['#5cc95c', '#9ef09e', '#ffffff'], brute: ['#6a7a5a', '#9a9a8a', '#ffffff'], wolf: ['#8a8a8a', '#cfcfcf', '#ffffff'], archer: ['#e8dcc0', '#ffffff', '#bdb4a2'], bat: ['#4a3a4a', '#8a6a8a', '#ffffff'], serpent: ['#2a6a6a', '#7ad0c0', '#ffffff'], dragon: ['#ff7a20', '#ffd27a', '#7a1e16'] }[e.type] || ['#7fb2ff', '#e8f4ff', '#ffffff'];
     burst(e.x, e.y - 6, cols, 18, 55, 0.6);
     SFX.kill(); gainXp(e.xp);
@@ -2573,7 +2573,7 @@ const Voice = {
       if (e.type === 'dragon') setTimeout(() => victory(e), 1800);
       banner(`${e.boss.name} falls`, `+${e.xp} XP`);
       G.shake = 4;
-      giveItem(ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0], 1, e.x, e.y); giveItem('heal', 1, e.x, e.y);
+      if (Math.random() < 0.2) giveItem(ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0], 1, e.x, e.y);
       const tx = Math.floor(e.x / TS), ty = Math.floor(e.y / TS);
       save();
     }
@@ -2583,8 +2583,8 @@ const Voice = {
     if (e.type === 'serpent' && !P.known.has('nerevail') && !P.books.includes('nerevail') && !G.pickups.some((q) => q.spell === 'nerevail')) setTimeout(() => dropBook(Math.floor(P.x / TS), Math.floor(P.y / TS), 'nerevail', 'The serpent left a spell book behind: Nerevail, breathing water.'), 600);
     const ing = DROP_OF[e.type];
     if (ing && Math.random() < (e.boss ? 1 : 0.45)) { const n = e.boss ? 3 : 1; P.ingr[ing] = (P.ingr[ing] || 0) + n; floatText(e.x, e.y - 30, `+${n} ${INGR[ing][0].toLowerCase()}`, INGR[ing][1]); } // brewing ingredients
-    const rolls = 1 + Math.floor((e.lvl - 1) / 4) + (e.elite || e.boss ? 1 : 0); // stronger foes carry more: one more 50% potion roll every 4 levels, and for elites and bosses
-    for (let i = 0; i < rolls; i++) if (Math.random() < 0.5) G.pickups.push({ type: 'potion', kind: i ? ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0] : Math.random() < 0.6 ? 'heal' : 'mana', x: e.x + (i % 3 - 1) * 6, y: e.y + ((i / 3) | 0) * 6, life: 40 });
+    const rolls = 1 + Math.floor((e.lvl - 1) / 4) + (e.elite || e.boss ? 1 : 0);
+    for (let i = 0; i < rolls; i++) if (Math.random() < 0.08) G.pickups.push({ type: 'potion', kind: i ? ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0] : Math.random() < 0.6 ? 'heal' : 'mana', x: e.x + (i % 3 - 1) * 6, y: e.y + ((i / 3) | 0) * 6, life: 40 });
 
     const q = P.quest;
     giveCoins(gold, e.x, e.y); // stronger foes carry more
@@ -2644,12 +2644,12 @@ const Voice = {
     P.loot.add(isl.id);
     const gold = 1500 + ((Math.random() * 1000) | 0), tx = Math.floor(P.x / TS), ty = Math.floor(P.y / TS);
     giveCoins(gold, P.x, P.y);
-    for (const k of ITEM_KEYS) P.items[k] = (P.items[k] || 0) + 5;
+    for (const k of ITEM_KEYS) P.items[k] = (P.items[k] || 0) + 4;
     P.gear = { sword: Math.max(P.gear.sword, SWORDS.length - 1), wand: Math.max(P.gear.wand, WANDS.length - 1) };
     for (let i = 0; i < 2; i++) { const id = chooseSpell(tx, ty, 5); if (id) gainBook(id); }
     gainXp(300 + P.level * 40); P.hp = P.maxHp; P.mana = P.maxMana;
     burst(P.x, P.y - 8, ['#ffd04a', '#fff3a0', '#ffffff', '#9ad8ff'], 90, 120, 1.4, -30);
-    banner('The sky hoard', `${gold} coins, 5 of every potion, two rank 5 spell books, and the finest sword and wand.`);
+    banner('The sky hoard', `${gold} coins, 4 of every potion, two rank 5 spell books, and the finest sword and wand.`);
     SFX.level(); save();
   }
   function muster(st, sky) { // a castle's garrison gathers in the yard when you come near: guards and their lord; the sky ones are far stronger
@@ -2675,7 +2675,7 @@ const Voice = {
     burst(cx, cy, ['#ffd04a', '#fff3a0', '#ffffff'], 50, 90, 1.1, -30);
     for (let i = 0; i < 3; i++) G.pickups.push({ type: i ? 'orb' : 'heart', x: cx + (Math.random() - 0.5) * 30, y: cy + 10 + Math.random() * 10, life: 20 });
     const castle = st && st.kind === 'castle', rl = World.realmAt(x, y).lvl, gold = castle ? 150 + 40 * rl : 20 + 10 * rl; // a castle hoard is far richer
-    if (castle) { for (const k of ITEM_KEYS) G.pickups.push({ type: 'potion', kind: k, x: cx + (Math.random() - 0.5) * 40, y: cy + 10 + Math.random() * 16, life: 120 }); setTimeout(() => { const id = chooseSpell(x, y, rankFor(lvlRange(World.realmAt(x, y).lvl)[1] + 3)); if (id) dropBook(x, y + 1, id, 'The castle hoard held a spell book.'); }, 500); }
+    if (castle) { for (const k of ITEM_KEYS) if (Math.random() < 0.75) G.pickups.push({ type: 'potion', kind: k, x: cx + (Math.random() - 0.5) * 40, y: cy + 10 + Math.random() * 16, life: 120 }); setTimeout(() => { const id = chooseSpell(x, y, rankFor(lvlRange(World.realmAt(x, y).lvl)[1] + 3)); if (id) dropBook(x, y + 1, id, 'The castle hoard held a spell book.'); }, 500); }
     giveCoins(gold, cx, cy);
     banner('Treasure', `+${xp} XP and ${gold} coins. Health and mana restored.`);
     SFX.learn();
@@ -3104,11 +3104,11 @@ const Voice = {
       P.loot.add(key);
       const xp = 10 + P.level * 4;
       gainXp(xp);
-      const k = ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0];
-      giveItem(k); if (Math.random() < 0.5) giveItem('heal');
+      if (Math.random() < 0.8) giveItem(ITEM_KEYS[(Math.random() * ITEM_KEYS.length) | 0]);
+      if (Math.random() < 0.25) giveItem('heal');
       const gold = 5 + ((Math.random() * 11) | 0);
-      giveCoins(gold); // (village chests hold coins and potions, never spells)
-      toast(`Inside: ${ITEMS[k].name.toLowerCase()} and ${gold} coins. +${xp} XP`, 4000);
+      giveCoins(gold);
+      toast(`Inside: treasure and ${gold} coins. +${xp} XP`, 4000);
       SFX.pick();
       save();
     }
@@ -3172,7 +3172,7 @@ const Voice = {
     let text, offer = null;
     if (q && q.type === 'deliver' && n.vid === q.target.id) { text = 'A letter for me? Thank you, traveller!'; finishQuest('Letter delivered.'); }
     else if (q && q.done && mine) { text = 'You did it! Take this, with my thanks.'; finishQuest(`${n.name} thanks you.`); }
-    else if (n.merchant || n.smith || n.wandmaker) { openShop(n, n.smith ? 'smith' : n.wandmaker ? 'wand' : 'potion'); return; }
+    else if (n.merchant || n.smith || n.wandmaker) { openShop(n, n.smith ? 'smith' : n.wandmaker ? 'wand' : 'ingredients'); return; }
     else if (q) text = (mine ? 'How goes it? ' : chatter()[(vh(n.vid, n.idx, 9) * 7) | 0] + ' ') + 'Your task: ' + questLine() + '.';
     else { offer = makeQuest(n); text = (n.elder ? nextHint() + ' Also... ' : '') + offer.text; }
     dlgOffer = offer;
@@ -3649,7 +3649,7 @@ const Voice = {
       const pet = !P.inside && !n && P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS ? P.pet : null;
       if (sp && !(sp[0] === 'chest' && P.loot.has(houseKey(P.inside)))) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 0.5); /* an emptied chest shows no prompt */ if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
       if (door && !n && !pet) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
-      if (n) { const s = pr(n.x, n.y, 1.15); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (potions)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
+      if (n) { const s = pr(n.x, n.y, 1.15); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (ingredients)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
       if (pet) { const fb = foeBody(pet), s = pr(pet.x, pet.y, fb.y + fb.r + 1.05); if (s.vis) drawText(`[T] ${pet.stay ? 'Follow' : 'Stay'}`, s.x, s.y, '#ffe9a8'); }
       const h = P.mount || P.inside ? null : nearestHorse();
       if (h) { const s = pr(h.x, h.y, 1.2); if (s.vis) drawText('[R] Ride', s.x, s.y, '#ffe9a8'); }
@@ -3744,8 +3744,8 @@ const Voice = {
     save();
   }
 
-  // ---------- village shops: one merchant per village sells potions ----------
-  const PRICES = { heal: 15, mana: 12, swift: 20, might: 25 }, SHOP = { open: false, kind: 'potion', tier: 1 };
+  // ---------- village shops: one merchant per village buys and sells ingredients ----------
+  const INGR_PRICES = { scale: 16, herb: 12, gel: 8, dust: 12, horn: 14, fang: 10, bone: 8, wing: 10 }, SHOP = { open: false, kind: 'ingredients', tier: 1 };
   const SWORDS = [{ name: 'Iron sword', dmg: 2, price: 0, d: 'Your first blade.' }, { name: 'Steel sword', dmg: 3, price: 60, d: 'Keener and heavier.' },
     { name: 'Runed blade', dmg: 4.5, price: 160, d: 'Old letters glow along the steel.' }, { name: 'Dragonbone sword', dmg: 6.5, price: 400, d: 'Carved from something enormous.' }];
   function gearName(kind, i) { // every world names its own blades and wands
@@ -3764,24 +3764,28 @@ const Voice = {
   const broomRow = () => `<div class="invrow${P.hasBroom ? ' on' : P.coins < price(BROOM_PRICE) ? ' dim' : ''}" data-broom="1"><span><b>Broomstick</b><br><i>Fly over forests, water and walls. B to take off or land, Space to climb, C to sink.</i></span><span>${P.hasBroom ? 'Owned' : price(BROOM_PRICE) + ' coins'}</span></div>`;
   function buildShop() {
     const keep = $('shopList').scrollTop; requestAnimationFrame(() => { $('shopList').scrollTop = keep; });
-    if (SHOP.kind !== 'potion') { // weapons: better pieces only in more dangerous regions
-      const list = SHOP.kind === 'smith' ? SWORDS : WANDS, have = P.gear[SHOP.kind === 'smith' ? 'sword' : 'wand'];
-      $('shopList').innerHTML = `<h3>${SHOP.kind === 'smith' ? 'Swords' : 'Wands'} <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>`
-        + list.map((w, i) => i === 0 ? '' : `<div class="invrow${i <= have ? ' on' : i > SHOP.tier || P.coins < price(w.price) ? ' dim' : ''}" data-gear="${i}"><span><b>${w.name}</b>${SHOP.kind === 'smith' ? ` <small>${w.dmg} damage</small>` : ''}<br><i>${w.d}</i></span><span>${i <= have ? 'Owned' : i > SHOP.tier ? 'Not sold here' : price(w.price) + ' coins'}</span></div>`).join('')
-        + `<p class="hint">You carry: ${list[have].name}. Finer work is sold in more dangerous regions.</p>`
-        + (SHOP.kind === 'wand' ? broomRow() : '')
-        + (SHOP.kind === 'smith' ? `<div class="invrow${P.hasAxe ? ' on' : P.coins < price(40) ? ' dim' : ''}" data-axe="1"><span><b>Woodsman's axe</b><br><i>Chop trees for logs (key 3). ${HOUSE_LOGS} logs and the words "timber rise" raise a house.</i></span><span>${P.hasAxe ? 'Owned' : price(40) + ' coins'}</span></div>` : '');
+    if (SHOP.kind === 'ingredients') {
+      const ingredients = Object.entries(INGR).map(([k, [name, col]]) => {
+        const count = P.ingr[k] || 0, buy = price(INGR_PRICES[k]), sell = Math.max(1, Math.floor(INGR_PRICES[k] / 2));
+        return `<div class="invrow${P.coins < buy ? ' dim' : ''}" data-buy-ingredient="${k}"><span><b style="color:${col}">${name}</b> <small>you have ${count}</small><br><i>Buy 1 for your house cauldron</i></span><span>${buy} coins</span></div>`
+          + `<div class="invrow${count ? '' : ' dim'}" data-sell-ingredient="${k}"><span><b>Sell 1 ${name}</b> <small>you have ${count}</small></span><span>${sell} coins</span></div>`;
+      }).join('');
+      $('shopList').innerHTML = `<h3>Ingredients <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3><p class="hint">Buy ingredients for your house cauldron, or sell one you carry.</p>` + ingredients + broomRow()
+        + `<div class="invrow${P.hasRod ? ' on' : P.coins < price(25) ? ' dim' : ''}" data-rod="1"><span><b>Fishing rod</b><br><i>Key 0. Face water, click to cast, click again when it bites.</i></span><span>${P.hasRod ? 'Owned' : price(25) + ' coins'}</span></div>`
+        + (P.fish ? `<div class="invrow" data-sellfish="1"><span><b>Sell your fish</b><br><i>${P.fish} fish, 6 coins each.</i></span><span>${P.fish * 6} coins</span></div>` : '');
       return;
     }
-    $('shopList').innerHTML = `<h3>Potions <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>` + ITEM_KEYS.map((k) =>
-      `<div class="invrow${P.coins < price(PRICES[k]) ? ' dim' : ''}" data-buy="${k}"><span><i class="ic pot" style="--c:${ITEMS[k].col}"></i> <b>${ITEMS[k].name}</b> <small>you have ${P.items[k] || 0}</small><br><i>${ITEMS[k].desc}</i></span><span>${price(PRICES[k])} coins</span></div>`).join('') + broomRow()
-      + `<div class="invrow${P.hasRod ? ' on' : P.coins < price(25) ? ' dim' : ''}" data-rod="1"><span><b>Fishing rod</b><br><i>Key 0. Face water, click to cast, click again when it bites.</i></span><span>${P.hasRod ? 'Owned' : price(25) + ' coins'}</span></div>`
-      + (P.fish ? `<div class="invrow" data-sellfish="1"><span><b>Sell your fish</b><br><i>${P.fish} fish, 6 coins each.</i></span><span>${P.fish * 6} coins</span></div>` : '');
+    const list = SHOP.kind === 'smith' ? SWORDS : WANDS, have = P.gear[SHOP.kind === 'smith' ? 'sword' : 'wand'];
+    $('shopList').innerHTML = `<h3>${SHOP.kind === 'smith' ? 'Swords' : 'Wands'} <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>`
+      + list.map((w, i) => i === 0 ? '' : `<div class="invrow${i <= have ? ' on' : i > SHOP.tier || P.coins < price(w.price) ? ' dim' : ''}" data-gear="${i}"><span><b>${w.name}</b>${SHOP.kind === 'smith' ? ` <small>${w.dmg} damage</small>` : ''}<br><i>${w.d}</i></span><span>${i <= have ? 'Owned' : i > SHOP.tier ? 'Not sold here' : price(w.price) + ' coins'}</span></div>`).join('')
+      + `<p class="hint">You carry: ${list[have].name}. Finer work is sold in more dangerous regions.</p>`
+      + (SHOP.kind === 'wand' ? broomRow() : '')
+      + (SHOP.kind === 'smith' ? `<div class="invrow${P.hasAxe ? ' on' : P.coins < price(40) ? ' dim' : ''}" data-axe="1"><span><b>Woodsman's axe</b><br><i>Chop trees for logs (key 3). ${HOUSE_LOGS} logs and the words "timber rise" raise a house.</i></span><span>${P.hasAxe ? 'Owned' : price(40) + ' coins'}</span></div>` : '');
   }
-  function openShop(n, kind = 'potion') {
+  function openShop(n, kind = 'ingredients') {
     SHOP.open = true; SHOP.kind = kind;
     SHOP.tier = Math.min(3, 1 + Math.floor(World.realmAt(Math.floor(n.home.x), Math.floor(n.home.y)).lvl / 2)); // danger 1: tier 1, 2-3: tier 2, 4+: tier 3
-    $('shopName').textContent = `${n.name}'s ${kind === 'smith' ? 'forge' : kind === 'wand' ? 'wand shop' : 'shop'}`;
+    $('shopName').textContent = `${n.name}'s ${kind === 'smith' ? 'forge' : kind === 'wand' ? 'wand shop' : 'ingredient stall'}`;
     buildShop();
     $('shop').classList.remove('hide');
     G.paused = true;
@@ -3789,6 +3793,18 @@ const Voice = {
   }
   function closeShop() { SHOP.open = false; $('shop').classList.add('hide'); G.paused = false; }
   $('shopList').addEventListener('click', (e) => {
+    const buyIngredient = e.target.closest('[data-buy-ingredient]');
+    if (buyIngredient) {
+      const k = buyIngredient.dataset.buyIngredient, cost = INGR_PRICES[k];
+      if (!Object.prototype.hasOwnProperty.call(INGR, k) || P.coins < price(cost)) { SFX.fizzle(); return; }
+      P.coins -= price(cost); P.ingr[k] = (P.ingr[k] || 0) + 1; SFX.pick(); buildShop(); save(); return;
+    }
+    const sellIngredient = e.target.closest('[data-sell-ingredient]');
+    if (sellIngredient) {
+      const k = sellIngredient.dataset.sellIngredient;
+      if (!Object.prototype.hasOwnProperty.call(INGR, k) || !(P.ingr[k] > 0)) { SFX.fizzle(); return; }
+      P.ingr[k]--; giveCoins(Math.max(1, Math.floor(INGR_PRICES[k] / 2))); SFX.pick(); buildShop(); save(); return;
+    }
     if (e.target.closest('[data-rod]')) { if (P.hasRod || P.coins < price(25)) { SFX.fizzle(); return; } P.coins -= price(25); P.hasRod = true; SFX.learn(); toast('You bought a fishing rod. Press 0 to hold it.', 3500); buildShop(); save(); return; }
     if (e.target.closest('[data-sellfish]')) { giveCoins(P.fish * 6); P.fish = 0; SFX.pick(); buildShop(); save(); return; }
     if (e.target.closest('[data-axe]')) {
@@ -3808,12 +3824,6 @@ const Voice = {
       P.coins -= price(w.price); P.gear[slot] = i; SFX.learn(); toast(`You bought the ${w.name}.`); buildShop(); save();
       return;
     }
-    const r = e.target.closest('[data-buy]');
-    if (!r) return;
-    const k = r.dataset.buy;
-    if (P.coins < price(PRICES[k])) { SFX.fizzle(); return; }
-    P.coins -= price(PRICES[k]); P.items[k] = (P.items[k] || 0) + 1;
-    SFX.pick(); buildShop(); save();
   });
   $('shopClose').addEventListener('click', closeShop);
 
@@ -3825,7 +3835,7 @@ const Voice = {
     const known = ORDER.filter((id) => P.known.has(id)).length;
     $('invList').innerHTML = `<h3>Training <span style="float:right">${P.points || 0} point${P.points === 1 ? '' : 's'} to spend</span></h3>` + Object.entries(TRAIN).map(([k, [name, eff]]) => row('t:' + k, `<b>${name}</b> <small>${P.stats[k]}</small><br><i>${eff} per point</i>`, P.points > 0 ? '+1' : '', P.points > 0 ? '' : 'dim')).join('')
       + `<h3>Purse</h3>` + row('', '<i class="ic coin"></i> <b>Coins</b><br><i>From monsters, chests and quests. Spend them at village shops.</i>', `${P.coins}`)
-      + (Object.keys(INGR).some((k) => P.ingr[k]) ? '<h3>Ingredients</h3>' + Object.entries(INGR).filter(([k]) => P.ingr[k]).map(([k, [nm, c]]) => row('', `<b style="color:${c}">${nm}</b><br><i>For the cauldron in a house you build.</i>`, `${P.ingr[k]}`)).join('') : '')
+      + (Object.keys(INGR).some((k) => P.ingr[k]) ? '<h3>Ingredients</h3>' + Object.entries(INGR).filter(([k]) => P.ingr[k]).map(([k, [nm, c]]) => row('', `<b style="color:${c}">${nm}</b><br><i>For your house cauldron; trade at a village ingredient stall.</i>`, `${P.ingr[k]}`)).join('') : '')
       + (P.hasRod ? row('w:rod', '<b>Fishing rod</b> <small>0</small><br><i>Face water, click to cast, click when it bites.</i>', P.weapon === 'rod' ? 'In hand' : 'Equip', P.weapon === 'rod' ? 'on' : '') : '')
       + (P.fish ? row('f:eat', `<b>Fish</b><br><i>Click to eat one (heals 30%), or sell them at a village shop.</i>`, `${P.fish}`) : '')
       + row('', `<b>Logs</b><br><i>Chop trees with an axe. ${HOUSE_LOGS} logs and the words "timber rise" raise a house.</i>`, `${P.logs}`)
