@@ -42,6 +42,7 @@ The whole game is one file, `index.html`. There is nothing to install and it run
 | M | World map (click a waystone to travel) |
 | F | Switch view (shoulder, first person, top-down) |
 | H / Esc | Menu |
+| B / 9 | Broomstick (cannot take off while enemies are nearby; the combat timer alone does not block it) |
 
 ## Voice
 

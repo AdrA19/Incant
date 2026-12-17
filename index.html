@@ -313,7 +313,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
       <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
-      <p>1: wand (spells) &middot; 2: sword &middot; 3: axe &middot; 4-7: hold a potion &middot; 8: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use; near your companion, press T to cycle follow / attack / stay &middot; R: ride &middot; B or 9: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
+      <p>1: wand (spells) &middot; 2: sword &middot; 3: axe &middot; 4-7: hold a potion &middot; 8: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use; near your companion, press T to cycle follow / attack / stay &middot; R: ride &middot; B or 9: broomstick (unavailable near foes; Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
     </details>
     <p id="voicenote" class="hint"></p>
   </div>
@@ -2890,6 +2890,7 @@ const Voice = {
       if (!World.skyBlocked(isl, o.x / TS - hw, ny / TS - hw, o.x / TS + hw, ny / TS + hw)) o.y = ny;
     }
   }
+  const broomCombatNear = () => G.enemies.some((e) => !e.dead && !e.pet && !e.boss && !e.gar && !e.sky && Math.hypot(e.x - P.x, e.y - P.y) < 8 * TS);
   function toggleBroom() { // B: take off on the broomstick, or land
     if (!P.hasBroom || P.inside || G.deadT > 0 || P.flyDown) return;
     if (P.fly) {
@@ -2901,6 +2902,7 @@ const Voice = {
       if (blocked(P.x, P.y, PHW, false)) { toast('No room to land here.', 2000); return; }
       P.fly = false; P.flyDown = true; return;
     }
+    if (broomCombatNear()) { toast("You can't use the broom while foes are nearby.", 2500); SFX.fizzle(); return; }
     if (dungeonLock()) { toast('The dungeon holds you until its guardian falls.', 2500); return; }
     if (P.mount) toggleRide();
     const g0 = World.groundH(P.x / TS, P.y / TS); P.alt = g0 + P.z; P.flyH = Math.max(g0 + FLY_H, P.alt); // altitude above sea level, not above the ground
