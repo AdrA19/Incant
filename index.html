@@ -10253,7 +10253,8 @@ addEventListener('blur', () => { for (const k in held) held[k] = false; });
 
 const tmpV = new THREE.Vector3(), fwd = new THREE.Vector3(), head = new THREE.Vector3();
 let sinkS = 0, prevFace = 0, bank = 0, fpBroom = null; // fpBroom: the broom under you in first person (your body isn't drawn there)
-const pGround = (px, pz) => P.sky ? 0 : P.fly || P.flyDown ? W.groundH(px, pz) : groundY(px, pz); // on a sky island, from sea level; flying, from the land's broad shape (so small bumps don't jolt you) // on a sky island your height is measured from sea level
+const houseFloor = (h) => { const [cx, cz] = W.houseToWorld(h, 2.5, 2); return groundY(cx, cz) + 0.15; }; // the top of a house's floor
+const pGround = (px, pz) => P.inside ? houseFloor(P.inside) : P.sky ? 0 : P.fly || P.flyDown ? W.groundH(px, pz) : groundY(px, pz); // on a sky island, from sea level; flying, from the land's broad shape (so small bumps don't jolt you) // on a sky island your height is measured from sea level
 const sinkY = () => sinkS; // eased in syncPlayer: waist-deep wading, chin-deep swimming, no sudden drops
 function blocksCamera(x, y, z) {
   if (P.inside) { // indoors the camera (and the aim ray) stay within the room
