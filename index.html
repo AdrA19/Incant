@@ -3348,7 +3348,7 @@ const Voice = {
     ctx.globalAlpha = 1;
     if (G.started && !G.paused) {
       const sp = nearestSpot(), door = P.inside ? null : nearestDoor();
-      if (sp) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 0.5); if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
+      if (sp && !(sp[0] === 'chest' && P.loot.has(houseKey(P.inside)))) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 0.5); /* an emptied chest shows no prompt */ if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
       if (door && !nearestNpc()) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
       const n = P.inside ? null : nearestNpc(), h = P.mount || P.inside ? null : nearestHorse();
       if (n) { const s = pr(n.x, n.y, 1.15); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (potions)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
