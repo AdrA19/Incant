@@ -10726,7 +10726,7 @@ function updateLighting(dt) {
   const px = P.x / TS, pz = P.y / TS, tj = Math.floor((P.y - 4) / TS), ti = Math.floor(px);
   const occ = !P.sky && W.cellAt(ti, tj).sites.find((o) => o.town && !W.freed(o.id) && Math.abs(ti - o.x) <= o.H && Math.abs(tj - o.y) <= o.H); // inside a castle town its lord still holds
   const inDark = W.regionAt(ti, tj) === 1 || !!occ; // dungeons, and occupied castle towns, are dim
-  darkness += ((inDark ? 0.5 : 0) - darkness) * Math.min(1, dt * 3); // dungeons are dim, not pitch dark
+  darkness += ((inDark ? 0.78 : 0) - darkness) * Math.min(1, dt * 3); // dungeons and held castle towns are dark (not quite pitch black)
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - elev), 2.3);
   sky.material.uniforms.sunPosition.value.copy(sunDir);
   const up = clamp(elev / 25, 0, 1);
