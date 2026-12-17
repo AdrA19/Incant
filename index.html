@@ -568,6 +568,7 @@ const World = {
       const r0 = (st.r || 6) + 5, k = 1 - this.sm(r0, r0 + 12, Math.hypot(x - st.x - 0.5, y - st.y - 0.5));
       if (k > w) { w = k; bh = st.bh ?? (st.bh = this.rawBig(st.x + 0.5, st.y + 0.5)); }
     }
+    for (const h of this.houses) if (h.built) { const k = 1 - this.sm(5, 12, Math.hypot(x - h.x - 2.5, y - h.y - 2.5)); if (k > w) { w = k; bh = h.bh ?? (h.bh = this.rawBig(h.x + 2.5, h.y + 2.5)); } } // a house you built levels its ground
     const kh = 1 - this.sm(18, 32, Math.hypot(x - 64.5, y - 64.5));
     if (kh > w) { w = kh; bh = this.rawBig(64.5, 64.5); }
     if (w >= 1) return bh;
@@ -10687,7 +10688,7 @@ window.View = {
   get yaw() { return yaw; },
   get fps() { return true; }, // spells always follow the crosshair
   get firstPerson() { return fps; },
-  reloadAt(x, y) { const k = Math.floor(x / CS) + ',' + Math.floor(y / CS); if (rchunks.has(k)) unloadChunk(k); }, // rebuilt next frame (a new house)
+  reloadAt(x, y) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const k = (Math.floor(x / CS) + dx) + ',' + (Math.floor(y / CS) + dz); if (rchunks.has(k)) unloadChunk(k); } }, // rebuilt next frames (a new house, its levelled ground)
   get look() { return look; },
   get aimPoint() { return aimPointV; },
   get cursor() { return mode === 'top' ? { x: mouse.x, y: mouse.y } : { x: SCR.w / 2, y: VH / 2 }; }, // where the overlay draws the reticle
