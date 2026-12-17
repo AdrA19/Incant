@@ -613,11 +613,11 @@ const World = {
     return raw + (bh - raw) * w;
   },
   OCEANS: { // kinds of open sea: water colours [shallow, deep], how many more serpents and how much stronger they are
-    frozen: { kind: 'Frozen sea', names: ['Rime', 'Glacier', 'Frost', 'Whiteout', 'Hailstone'], shal: [0.35, 0.55, 0.62], deep: [0.08, 0.16, 0.26], serp: 1, lvl: 1 },
-    coral: { kind: 'Coral sea', names: ['Sunlit', 'Pearl', 'Lagoon', 'Turquoise', 'Shellbright'], shal: [0.12, 0.62, 0.58], deep: [0.02, 0.22, 0.32], serp: 0, lvl: 0 },
-    kelp: { kind: 'Kelp shallows', names: ['Weedwater', 'Greenmere', 'Kelpwood', 'Tanglewave', 'Mossbrine'], shal: [0.1, 0.4, 0.22], deep: [0.03, 0.14, 0.1], serp: 1, lvl: 0 },
-    open: { kind: 'Open sea', names: ['Wanderer\'s', 'Grey', 'Long', 'Whale', 'Windward'], shal: [0.05, 0.38, 0.42], deep: [0.01, 0.07, 0.16], serp: 1, lvl: 1 },
-    abyss: { kind: 'Abyssal deep', names: ['Drowned', 'Black', 'Hollow', 'Leviathan', 'Starless'], shal: [0.04, 0.16, 0.3], deep: [0.0, 0.02, 0.06], serp: 3, lvl: 3 },
+    frozen: { kind: 'Frozen sea', words: ['Sea', 'Ice', 'Floe', 'Rime', 'Waters'], shal: [0.35, 0.55, 0.62], deep: [0.08, 0.16, 0.26], serp: 1, lvl: 1 },
+    coral: { kind: 'Coral sea', words: ['Sea', 'Reef', 'Lagoon', 'Waters', 'Atoll'], shal: [0.12, 0.62, 0.58], deep: [0.02, 0.22, 0.32], serp: 0, lvl: 0 },
+    kelp: { kind: 'Kelp shallows', words: ['Shallows', 'Weed', 'Tangle', 'Green', 'Shoals'], shal: [0.1, 0.4, 0.22], deep: [0.03, 0.14, 0.1], serp: 1, lvl: 0 },
+    open: { kind: 'Open sea', words: ['Sea', 'Ocean', 'Main', 'Waters', 'Expanse'], shal: [0.05, 0.38, 0.42], deep: [0.01, 0.07, 0.16], serp: 1, lvl: 1 },
+    abyss: { kind: 'Abyssal deep', words: ['Deep', 'Abyss', 'Trench', 'Dark', 'Depths'], shal: [0.04, 0.16, 0.3], deep: [0.0, 0.02, 0.06], serp: 3, lvl: 3 },
   },
   oceanAt(x, y) { // the sea region at a tile (or null): its kind follows the climate and the deeps
     const tr = this.tr(); if (!tr.ocean) return null;
@@ -625,8 +625,9 @@ const World = {
     if (m < 0.35 || this.elev(x, y) >= 0.44) return null;
     const t = this.temp(x, y), n = fbm(x / 600, y / 600, this.seed + 78);
     const key = t < 0.36 ? 'frozen' : t > 0.62 ? 'coral' : n > 0.6 ? 'abyss' : n < 0.4 ? 'kelp' : 'open', O = this.OCEANS[key];
-    const gx = Math.floor(x / 700), gy = Math.floor(y / 700), nm = O.names[(hash2(gx, gy, this.seed + 79) * O.names.length) | 0];
-    return { id: 'sea:' + key + ':' + gx + ',' + gy, key, name: nm + ' ' + (key === 'kelp' ? 'Shallows' : key === 'abyss' ? 'Deep' : 'Sea'), kind: O.kind, O };
+    const gx = Math.floor(x / 700), gy = Math.floor(y / 700), h = (k) => hash2(gx * 7 + k, gy, this.seed + 79); // named like the lands: random syllables, then a word for its kind
+    const name = RN1[(h(1) * RN1.length) | 0] + RN2[(h(2) * RN2.length) | 0] + ' ' + O.words[(h(3) * O.words.length) | 0];
+    return { id: 'sea:' + key + ':' + gx + ',' + gy, key, name, kind: O.kind, O };
   },
   elev(x, y) { const s = this.seed, tr = this.tr(); return fbm(x / tr.hills, y / tr.hills, s) * 0.6 + fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - 0.12 - tr.sea - (tr.ocean ? tr.ocean * this.sm(0.5, 0.72, fbm(x / tr.oceanScale, y / tr.oceanScale, s + 77)) * this.sm(350, 800, Math.hypot(x - 64, y - 64)) : 0); }, // continents and local rises; water below 0.44, rock high up
   baseTile(x, y) {
@@ -3931,6 +3932,7 @@ const Voice = {
     if (wp) { travelTo(wp); return; }
     const hs = World.houses.find((h) => { if (!h.built) return false; const [X, Y] = toScr(h.x + 2.5, h.y + 2); return Math.hypot(X - m.px, Y - m.py) < 14; });
     if (hs) { travelHome(hs); return; }
+    if (G.god) apparate(Math.floor(m.x), Math.floor(m.y)); // god mode: click anywhere on the map to go there
   }
   function startApparate() { // "fold the road": open the map to choose where to appear
     if (!P.known.has('apparate')) { toast("You don't know how yet: a castle's lord holds that secret.", 3000); SFX.fizzle(); return; }
@@ -3941,10 +3943,11 @@ const Voice = {
     toast("Click any land you've charted to appear there.", 4000);
   }
   function apparate(tx, ty) { // vanish and reappear at a charted place on the map: out of combat, on full mana, which it spends entirely
-    if (!World.isExplored(tx, ty)) { toast("You can only apparate to land you've charted.", 2500); SFX.fizzle(); return; }
-    if (combatLeft()) { toast("You can't apparate in the middle of a fight.", 2500); SFX.fizzle(); return; }
-    if (dungeonLock()) { toast('The dungeon holds you until its guardian falls.', 2500); SFX.fizzle(); return; }
-    if (P.mana < P.maxMana - 0.5) { toast(`Apparition takes all your mana, and a full bar (${Math.floor(P.mana)}/${P.maxMana}).`, 3000); SFX.fizzle(); return; }
+    const free = G.god; // god mode: anywhere, any time, no mana
+    if (!free && !World.isExplored(tx, ty)) { toast("You can only apparate to land you've charted.", 2500); SFX.fizzle(); return; }
+    if (!free && combatLeft()) { toast("You can't apparate in the middle of a fight.", 2500); SFX.fizzle(); return; }
+    if (!free && dungeonLock()) { toast('The dungeon holds you until its guardian falls.', 2500); SFX.fizzle(); return; }
+    if (!free && P.mana < P.maxMana - 0.5) { toast(`Apparition takes all your mana, and a full bar (${Math.floor(P.mana)}/${P.maxMana}).`, 3000); SFX.fizzle(); return; }
     let spot = null; // the nearest open ground to where you pointed
     for (let r = 0; r <= 6 && !spot; r++) for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) {
       if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
@@ -3955,7 +3958,7 @@ const Voice = {
     burst(P.x, P.y - 8, ['#c08aff', '#ffffff'], 40, 80, 0.8, -20);
     if (P.mount) toggleRide();
     P.inside = null; P.x = spot[0]; P.y = spot[1]; P.z = P.vz = 0; P.fly = P.flyDown = false; P.sky = null; P.mvx = P.mvy = 0; P.alt = undefined;
-    P.mana = 0; G.foeShots.length = 0;
+    if (!free) P.mana = 0; G.foeShots.length = 0;
     if (MAP.open) toggleMap();
     burst(P.x, P.y - 8, ['#c08aff', '#ffffff'], 50, 90, 0.9, -20); tone(220, 0.25, 'sine', 0.06, 880); tone(880, 0.3, 'sine', 0.04, 1320, 0.15);
     toast('You apparate with a crack. Your mana is spent.', 2500);
