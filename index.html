@@ -369,7 +369,9 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Dungeons are dim halls with a guardian and a chest. Castles are walled towns held by a Castellan and guards: defeat the Castellan to free the town and open its hoard. Far away, castles float on clouds: fly up, land with B, and face their lord for the greatest treasure.</p>
       <h3>13. The dragon</h3>
       <p>Your final quest. Its lair is very far away and unmarked until a strong monster (level 12 or more) drops a scorched map. Then follow the red mark on your compass and map.</p>
-      <h3>14. Fainting</h3>
+      <h3>14. Apparition</h3>
+      <p>On the map (M), click any land you've charted to apparate there: you vanish and reappear on the spot. It only works out of combat and on a full mana bar, and it spends all of it. Waystones and your own houses are free to travel to.</p>
+      <h3>15. Fainting</h3>
       <p>If your health runs out you faint, lose some coins and potions, and choose where to wake: home, any waystone you woke, or a house you built.</p>
     </div>
     <div class="btnrow"><button id="tutClose" class="btn">Close</button></div>
@@ -3657,7 +3659,28 @@ const Voice = {
     const wp = P.waypoints.find((w) => { const [X, Y] = toScr(w.x + 2.5, w.y + 2.5); return Math.hypot(X - m.px, Y - m.py) < 14; });
     if (wp) { travelTo(wp); return; }
     const hs = World.houses.find((h) => { if (!h.built) return false; const [X, Y] = toScr(h.x + 2.5, h.y + 2); return Math.hypot(X - m.px, Y - m.py) < 14; });
-    if (hs) travelHome(hs);
+    if (hs) { travelHome(hs); return; }
+    apparate(Math.floor(m.x), Math.floor(m.y)); // anywhere else you've charted: apparition
+  }
+  function apparate(tx, ty) { // vanish and reappear at a charted place on the map: out of combat, on full mana, which it spends entirely
+    if (!World.isExplored(tx, ty)) { toast("You can only apparate to land you've charted.", 2500); SFX.fizzle(); return; }
+    if (combatLeft()) { toast("You can't apparate in the middle of a fight.", 2500); SFX.fizzle(); return; }
+    if (dungeonLock()) { toast('The dungeon holds you until its guardian falls.', 2500); SFX.fizzle(); return; }
+    if (P.mana < P.maxMana - 0.5) { toast(`Apparition takes all your mana, and a full bar (${Math.floor(P.mana)}/${P.maxMana}).`, 3000); SFX.fizzle(); return; }
+    let spot = null; // the nearest open ground to where you pointed
+    for (let r = 0; r <= 6 && !spot; r++) for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const x = (tx + dx + 0.5) * TS, y = (ty + dy + 0.5) * TS;
+      if (!blocked(x, y, PHW, false) && World.regionAt(tx + dx, ty + dy) !== 1) spot = [x, y];
+    }
+    if (!spot) { toast('No open ground to appear on there.', 2500); SFX.fizzle(); return; }
+    burst(P.x, P.y - 8, ['#c08aff', '#ffffff'], 40, 80, 0.8, -20);
+    if (P.mount) toggleRide();
+    P.inside = null; P.x = spot[0]; P.y = spot[1]; P.z = P.vz = 0; P.fly = P.flyDown = false; P.sky = null; P.mvx = P.mvy = 0; P.alt = undefined;
+    P.mana = 0; G.foeShots.length = 0;
+    if (MAP.open) toggleMap();
+    burst(P.x, P.y - 8, ['#c08aff', '#ffffff'], 50, 90, 0.9, -20); tone(220, 0.25, 'sine', 0.06, 880); tone(880, 0.3, 'sine', 0.04, 1320, 0.15);
+    toast('You apparate with a crack. Your mana is spent.', 2500);
   }
   function travelHome(h) { // fast travel to a house you built: you step out at its door
     if (dungeonLock()) { toast('The way out is sealed until the guardian falls.', 3000); return; }
