@@ -313,7 +313,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
       <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
-      <p>1: wand (spells) &middot; 2: sword &middot; 3: axe &middot; 4-7: hold a potion &middot; 8: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use; near your companion, press T to make it stay or follow &middot; R: ride &middot; B or 9: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
+      <p>1: wand (spells) &middot; 2: sword &middot; 3: axe &middot; 4-7: hold a potion &middot; 8: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use; near your companion, press T to cycle follow / attack / stay &middot; R: ride &middot; B or 9: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
     </details>
     <p id="voicenote" class="hint"></p>
   </div>
@@ -323,7 +323,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     <div class="box">
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock, or drag) &middot; Wheel: zoom</p>
       <p>Speak a spell &middot; Enter: type it &middot; Tab: spellbook &middot; Space: jump &middot; Shift: dodge &middot; Click: sword &middot; T: talk / enter / use &middot; R: ride &middot; B: broom</p>
-      <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3: axe &middot; 4-7: potions &middot; 8: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; Walk up to your companion and press T to make it stay or follow &middot; V: hold to speak &middot; H / Esc: close</p>
+      <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3: axe &middot; 4-7: potions &middot; 8: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; Walk up to your companion and press T to cycle follow / attack / stay &middot; V: hold to speak &middot; H / Esc: close</p>
     </div>
     <div class="btnrow"><button id="helpTut" class="btn">Tutorial</button><button id="helpLook" class="btn">Wizard</button><button id="helpSettings" class="btn">Settings</button><button id="resetBtn">New world</button></div>
   </div>
@@ -2268,18 +2268,19 @@ const Voice = {
   function tame(e) { // your companion: follows you, bites your foes, never hurts you
     if (document.pointerLockElement) document.exitPointerLock();
     const nm = ((window.prompt(`You've tamed a ${SPECIES[e.type].toLowerCase()}! Name your companion:`, e.type === 'wolf' ? 'Ash' : 'Pip') || '').trim().slice(0, 16)) || (e.type === 'wolf' ? 'Ash' : 'Pip');
-    Object.assign(e, { pet: true, petName: nm, stay: false, calm: 0, thrall: 0, charge: 0, elite: null, extra: false, sunBurn: 0, hp: e.maxHp });
+    Object.assign(e, { pet: true, petName: nm, petMode: 'follow', stay: false, calm: 0, thrall: 0, charge: 0, elite: null, extra: false, sunBurn: 0, hp: e.maxHp });
     P.pet = e; levelPetWithPlayer(); for (const k in keys) keys[k] = false;
     burst(e.x, e.y - 6, ['#9affb0', '#ffffff'], 30, 60, 0.8); SFX.learn();
-    banner(`${nm} is yours`, 'It follows and fights at your side. Its maximum health grows as you level; press T beside it to toggle stay / follow.'); save();
+    banner(`${nm} is yours`, 'It follows and fights at your side. Its maximum health grows as you level; press T beside it to cycle follow / attack / stay.'); save();
   }
   function togglePetStay() {
     const e = P.pet;
     if (!e || e.dead) { toast('You do not have a companion.', 2000); return; }
-    e.stay = !e.stay;
+    e.petMode = e.petMode === 'follow' ? 'attack' : e.petMode === 'attack' ? 'stay' : 'follow';
+    e.stay = e.petMode === 'stay';
     if (e.stay) { e.charge = 0; e.kbx = e.kby = 0; }
-    if (!e.stay && Math.hypot(e.x - P.x, e.y - P.y) > 10 * TS) { e.x = P.x + 16; e.y = P.y; e.fz = 0; }
-    toast(`${e.petName} will ${e.stay ? 'stay here' : 'follow you'}.`, 2000);
+    if (e.petMode !== 'stay' && Math.hypot(e.x - P.x, e.y - P.y) > 10 * TS) { e.x = P.x + 16; e.y = P.y; e.fz = 0; }
+    toast(`${e.petName} is in ${e.petMode} mode.`, 2000);
     save();
   }
   function applyFx(e, fx, m) {
@@ -2549,7 +2550,12 @@ const Voice = {
     if (!P.inside && Math.hypot(P.x - e.x, P.y - e.y) < r * TS && Math.abs(P.z - (e.sky ? World.SKY_ALT : 0)) < 0.3) hurtPlayer(e.dmg, e.x, e.y); // a jump clears it
   }
   function damage(e, dmg, kx, ky, col) {
-    if (e.pet) return; // your companion takes no harm
+    if (e.pet) {
+      e.hp = Math.max(0, e.hp - dmg); e.flash = 0.12; e.kbx += kx; e.kby += ky;
+      floatText(e.x, e.y - 16, Math.max(1, Math.round(dmg)), '#ffffff'); SFX.hit(); burst(e.x, e.y - 6, col, 6, 40, 0.35);
+      if (e.hp <= 0 && !e.dead) { e.dead = true; P.pet = null; toast(`${e.petName} has fallen.`, 3500); save(); }
+      return;
+    }
     G.combatT = G.time; // hitting or being hit keeps you 'in combat' for a few seconds
     e.hp -= dmg; e.flash = 0.12; e.kbx += kx; e.kby += ky; e.calm = 0; // a blow wakes a sleeper
     floatText(e.x, e.y - 16, Math.max(1, Math.round(dmg)), '#ffffff');
@@ -3554,7 +3560,7 @@ const Voice = {
       const rz = P.z - (e.sky ? World.SKY_ALT : 0); // how far above this foe's ground you are
       if (e.pet) {
         if (P.inside) { dx = 0; dy = 0; d = 1; }
-        else if (!e.stay && d > 10 * TS) {
+        else if (e.petMode !== 'stay' && d > 10 * TS) {
           e.x = P.x + 16; e.y = P.y; e.fz = 0;
           dx = P.x - e.x; dy = P.y - e.y; d = Math.hypot(dx, dy) || 1;
         }
@@ -3613,16 +3619,18 @@ const Voice = {
         } else { vx *= 0.2; vy *= 0.2; }
       }
       e.restT = (e.restT == null ? Math.random() * 3 : e.restT) - dt; // run 2-4 s, then slow right down for ~1 s
-      if (e.pet) { // your companion: bites foes near you, otherwise trots at your heel
-        if (P.inside || e.stay) { vx = vy = 0; }
+      if (e.pet) { // your companion: follows, attacks, or stays by mode
+        const mode = e.petMode || (e.stay ? 'stay' : 'follow');
+        if (P.inside || mode === 'stay') { vx = vy = 0; }
         else {
-          let o = null, od = 7 * TS;
-          for (const q of G.enemies) { if (q === e || q.dead || q.pet) continue; const qd = Math.hypot(q.x - e.x, q.y - e.y); if (qd < od && Math.hypot(q.x - P.x, q.y - P.y) < 9 * TS) { od = qd; o = q; } }
+          let o = null, od = mode === 'attack' ? 14 * TS : 7 * TS;
+          for (const q of G.enemies) { if (q === e || q.dead || q.pet) continue; const qd = Math.hypot(q.x - e.x, q.y - e.y); if (qd < od && (mode === 'attack' || Math.hypot(q.x - P.x, q.y - P.y) < 9 * TS)) { od = qd; o = q; } }
           if (o) {
             vx = (o.x - e.x) / (od || 1) * e.spd * 1.4; vy = (o.y - e.y) / (od || 1) * e.spd * 1.4;
             e.biteT = (e.biteT || 0) - dt;
             if (od < 1.3 * TS && e.biteT <= 0) { e.biteT = 0.8; damage(o, 1 + e.dmg * 2 + e.lvl * 0.6 + P.level * 0.3, (o.x - e.x) / (od || 1) * 80, (o.y - e.y) / (od || 1) * 80, '#9affb0'); }
-          } else if (d > 2.2 * TS) { vx = dx / d * e.spd * 1.7; vy = dy / d * e.spd * 1.7; } else { vx *= 0.1; vy *= 0.1; }
+          } else if (mode === 'attack') { vx = vy = 0; }
+          else if (d > 2.2 * TS) { vx = dx / d * e.spd * 1.7; vy = dy / d * e.spd * 1.7; } else { vx *= 0.1; vy *= 0.1; }
           if (e.type === 'bat') e.fz = P.fly || P.flyDown ? Math.max(0, P.alt - World.groundH(e.x / TS, e.y / TS)) : P.sky ? World.SKY_ALT : 0;
         }
       }
@@ -3637,6 +3645,13 @@ const Voice = {
       if (e.slow > 0 && Math.random() < dt * 6) burst(e.x, e.y - 8, '#bfe3f5', 1, 10, 0.4);
       const fb = foeBody(e);
       if (!P.inside && !e.pet && !(e.frozen > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0) && Math.hypot(P.x - e.x, P.y - e.y) < (fb.r + 0.25) * TS && P.z < fb.y + fb.r && P.z + 1.2 > fb.y - fb.r) hurtPlayer(e.dmg, e.x, e.y); // touching, unless jumped over or indoors
+      if (!P.inside && P.pet && !P.pet.dead) {
+        P.pet.petHitT = Math.max(0, (P.pet.petHitT || 0) - dt);
+        if (!e.pet && P.pet.petHitT <= 0 && Math.hypot(P.pet.x - e.x, P.pet.y - e.y) < (fb.r + 0.45) * TS) {
+          P.pet.petHitT = 0.9;
+          damage(P.pet, e.dmg, (P.pet.x - e.x) / (Math.hypot(P.pet.x - e.x, P.pet.y - e.y) || 1) * 60, (P.pet.y - e.y) / (Math.hypot(P.pet.x - e.x, P.pet.y - e.y) || 1) * 60, '#e8404c');
+        }
+      }
     }
     G.enemies = G.enemies.filter((e) => !e.dead);
   }
@@ -3690,7 +3705,7 @@ const Voice = {
       if (sp && !(sp[0] === 'chest' && P.loot.has(houseKey(P.inside)))) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 0.5); /* an emptied chest shows no prompt */ if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
       if (door && !n && !pet) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
       if (n) { const s = pr(n.x, n.y, 1.15); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (ingredients)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
-      if (pet) { const fb = foeBody(pet), s = pr(pet.x, pet.y, fb.y + fb.r + 1.05); if (s.vis) drawText(`[T] ${pet.stay ? 'Follow' : 'Stay'}`, s.x, s.y, '#ffe9a8'); }
+      if (pet) { const fb = foeBody(pet), s = pr(pet.x, pet.y, fb.y + fb.r + 1.05); if (s.vis) drawText(`[T] ${pet.petMode || (pet.stay ? 'stay' : 'follow')}`, s.x, s.y, '#9affb0'); }
       const h = P.mount || P.inside ? null : nearestHorse();
       if (h) { const s = pr(h.x, h.y, 1.2); if (s.vis) drawText('[R] Ride', s.x, s.y, '#ffe9a8'); }
     }
@@ -4157,7 +4172,7 @@ const Voice = {
         x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // outside the door (the fallback)
         inside: P.inside ? { x: P.inside.x, y: P.inside.y, px: P.x, py: P.y } : null, // ...and where you stood indoors
         mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, lairMap: P.lairKnown, apparate: P.canApparate, ingr: P.ingr, rod: P.hasRod, fish: P.fish,
-        pet: P.pet && !P.pet.dead ? { type: P.pet.type, x: P.pet.x, y: P.pet.y, lvl: P.pet.lvl, hp: P.pet.hp, maxHp: P.pet.maxHp, dmg: P.pet.dmg, spd: P.pet.spd, scale: P.pet.scale, name: P.pet.petName, stay: P.pet.stay } : null, petLoft: P.petLoft, petHome: P.petHome, houseStorage: P.houseStorage, axe: P.hasAxe, logs: P.logs, built: P.built, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
+        pet: P.pet && !P.pet.dead ? { type: P.pet.type, x: P.pet.x, y: P.pet.y, lvl: P.pet.lvl, hp: P.pet.hp, maxHp: P.pet.maxHp, dmg: P.pet.dmg, spd: P.pet.spd, scale: P.pet.scale, name: P.pet.petName, stay: P.pet.stay, mode: P.pet.petMode || (P.pet.stay ? 'stay' : 'follow') } : null, petLoft: P.petLoft, petHome: P.petHome, houseStorage: P.houseStorage, axe: P.hasAxe, logs: P.logs, built: P.built, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
         god: !!G.god, godSnap: G.godSnap || null, // god mode carries over a refresh; turning it off still gives your own things back
         mana: P.mana, stamina: P.stamina, breath: P.breath, shield: P.shield, shieldT: P.shieldT, regen: P.regen || 0, veil: P.veil || 0, cd: P.cd, combatT: G.combatT ?? null, mvx: P.mvx || 0, mvy: P.mvy || 0,
         pickups: G.pickups.filter((q) => q.life > 0 && Math.hypot(q.x - P.x, q.y - P.y) < 40 * TS).map(({ type, spell, kind, col, x, y, life }) => ({ type, spell, kind, col, x, y, life })), mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
@@ -4202,7 +4217,7 @@ const Voice = {
       }
       if (d.inside) { const h = World.housesNear(d.inside.x + 2.5, d.inside.y + 2, 6).find((o) => o.x === d.inside.x && o.y === d.inside.y); if (h) { P.inside = h; P.x = d.inside.px; P.y = d.inside.py; } } // back indoors
       G.pickups = (d.pickups || []).filter((q) => q && q.type && Number.isFinite(q.x)); // what was lying on the ground
-      if (d.pet && KIND[d.pet.type]) { spawnEnemy(d.pet.type, P.x + 14, P.y, 0, d.pet.lvl); const pe = G.enemies[G.enemies.length - 1]; Object.assign(pe, d.pet, { x: P.x + 14, y: P.y, pet: true, petName: d.pet.name, stay: !!d.pet.stay, elite: null }); P.pet = pe; levelPetWithPlayer(); } // your companion comes back with you
+      if (d.pet && KIND[d.pet.type]) { spawnEnemy(d.pet.type, P.x + 14, P.y, 0, d.pet.lvl); const pe = G.enemies[G.enemies.length - 1]; const mode = d.pet.mode || (d.pet.stay ? 'stay' : 'follow'); Object.assign(pe, d.pet, { x: P.x + 14, y: P.y, pet: true, petName: d.pet.name, petMode: mode, stay: mode === 'stay', elite: null }); P.pet = pe; levelPetWithPlayer(); } // your companion comes back with you
       for (const f of d.foes || []) if (KIND[f.type]) { spawnEnemy(f.type, f.x, f.y, 0, f.lvl); Object.assign(G.enemies[G.enemies.length - 1], f); } // the foes that were around you
       return true;
     } catch (err) { return false; }
