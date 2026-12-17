@@ -2890,7 +2890,7 @@ const Voice = {
       if (!World.skyBlocked(isl, o.x / TS - hw, ny / TS - hw, o.x / TS + hw, ny / TS + hw)) o.y = ny;
     }
   }
-  const broomCombatNear = () => G.enemies.some((e) => !e.dead && !e.pet && !e.boss && !e.gar && !e.sky && Math.hypot(e.x - P.x, e.y - P.y) < 8 * TS);
+  const broomCombatNear = () => G.enemies.some((e) => !e.dead && !e.pet && Math.hypot(e.x - P.x, e.y - P.y) < 8 * TS);
   function toggleBroom() { // B: take off on the broomstick, or land
     if (!P.hasBroom || P.inside || G.deadT > 0 || P.flyDown) return;
     if (P.fly) {
