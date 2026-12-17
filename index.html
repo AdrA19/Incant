@@ -889,7 +889,7 @@ const World = {
       }
     };
     const house = (x, y, list, dir = 's', path = 2) => { // dir = the side the door faces; s/n houses are 5x4 tiles, e/w ones 4x5; a dirt path runs from the door
-      list.push({ x, y, dir, secondStory: r() < 0.35 });
+      list.push({ x, y, dir, secondStory: hash2(x, y, World.seed + 971) < 0.35 });
       if (dir === 's') { rect(x, y, x + 4, y + 2, T.ROOF); rect(x, y + 3, x + 4, y + 3, T.HWALL); S(x + 2, y + 3, T.DOOR); }
       else if (dir === 'n') { rect(x, y + 1, x + 4, y + 3, T.ROOF); rect(x, y, x + 4, y, T.HWALL); S(x + 2, y, T.DOOR); }
       else if (dir === 'e') { rect(x, y, x + 2, y + 4, T.ROOF); rect(x + 3, y, x + 3, y + 4, T.HWALL); S(x + 3, y + 2, T.DOOR); }
