@@ -370,7 +370,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <h3>13. The dragon</h3>
       <p>Your final quest. Its lair is very far away and unmarked until a strong monster (level 12 or more) drops a scorched map. Then follow the red mark on your compass and map.</p>
       <h3>14. Apparition</h3>
-      <p>On the map (M), click any land you've charted to apparate there: you vanish and reappear on the spot. It only works out of combat and on a full mana bar, and it spends all of it. Waystones and your own houses are free to travel to.</p>
+      <p>Defeat a castle's lord to learn it. Then say (or type) "fold the road": the map opens, and clicking any land you've charted makes you vanish and reappear there. It only works out of combat and on a full mana bar, and it spends all of it. Waystones and your own houses are free to travel to from the map.</p>
       <h3>15. Fainting</h3>
       <p>If your health runs out you faint, lose some coins and potions, and choose where to wake: home, any waystone you woke, or a house you built.</p>
     </div>
@@ -1551,6 +1551,7 @@ const Voice = {
         for (let i = e.resultIndex; i < e.results.length; i++) {
           if (ptt && i < this.pressFinal) continue; // finished before V went down
           const res = e.results[i];
+          if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /\bfold\W+the\W+road\b/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onApparate) this.onApparate(); continue; } // apparition
           if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /\btimber\W+rise\b/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onBuild) this.onBuild(); continue; } // the house spell
           if (res.isFinal && !this.consumed[i] && [...res].some((alt) => /silver\W+ravens\W+guard\W+the\W+hollow\W+moon\W+at\W+midnight/i.test(alt.transcript))) { this.consumed[i] = 1e9; if (this.onSecret) this.onSecret(); continue; } // testing code: toggles god mode
           // the top guess often mangles an invented word that a lower-ranked guess got right
@@ -1734,7 +1735,7 @@ const Voice = {
     x: World.spawn.x, y: World.spawn.y, dir: { x: 0, y: 1 }, face: 'down', moving: false, anim: 0,
     hp: 10, maxHp: 10, mana: 20, maxMana: 20, level: 1, xp: 0, inv: 0, kbx: 0, kby: 0,
     known: new Set(), casts: {}, cd: {}, glow: 0, castT: -9, castCol: '#fff', z: 0, vz: 0, // z = jump height in tiles
-    mount: null, sky: null, hasAxe: false, logs: 0, built: [], lairKnown: false, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
+    mount: null, sky: null, canApparate: false, hasAxe: false, logs: 0, built: [], lairKnown: false, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
     swingT: 0, swingCd: 0, zapT: 0, stamina: 100, staminaT: 0, breath: 100, wade: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], gear: { sword: 0, wand: 0 }, points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
   };
   const FLY_H = 16, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
@@ -2378,6 +2379,7 @@ const Voice = {
     if (e.boss) {
       if (e.boss.key) P.bosses.push(e.boss.key);
       const town = e.boss.key && World.sitesNear(e.x / TS, e.y / TS, 30).find((st) => st.id === e.boss.key && st.town);
+      if (town && !P.canApparate) { P.canApparate = true; setTimeout(() => { banner('You learned to apparate', 'Say "fold the road" (or type it) on a full mana bar: the map opens, and you can appear anywhere you have charted.'); SFX.learn(); }, 6000); }
       if (town) setTimeout(() => { banner(`${villageName(town)} is free`, 'Its people come out of hiding. Shops open, and its waystone wakes when you walk in.'); SFX.level(); }, 2200);
       if (e.type === 'dragon') setTimeout(() => victory(e), 1800);
       banner(`${e.boss.name} falls`, `+${e.xp} XP`);
@@ -3569,6 +3571,7 @@ const Voice = {
   const MAP = { open: false, cx: 0, cy: 0, z: 3, drag: null }, mapCache = new Map(), mapCv = $('mapc'), mapCtx = mapCv.getContext('2d');
   function toggleMap() {
     MAP.open = !MAP.open;
+    if (!MAP.open) MAP.apparate = false;
     $('map').classList.toggle('hide', !MAP.open);
     G.paused = MAP.open;
     if (MAP.open) {
@@ -3659,12 +3662,20 @@ const Voice = {
     return { px, py, x: MAP.cx - mapCv.width / 2 / MAP.z + px / MAP.z, y: MAP.cy - mapCv.height / 2 / MAP.z + py / MAP.z };
   }
   function mapClick(e) {
+    if (MAP.apparate) { const m0 = mapTile(e); MAP.apparate = false; apparate(Math.floor(m0.x), Math.floor(m0.y)); return; } // the spell opened the map: click where to appear
     const m = mapTile(e), toScr = (x, y) => [(x - (MAP.cx - mapCv.width / 2 / MAP.z)) * MAP.z, (y - (MAP.cy - mapCv.height / 2 / MAP.z)) * MAP.z];
     const wp = P.waypoints.find((w) => { const [X, Y] = toScr(w.x + 2.5, w.y + 2.5); return Math.hypot(X - m.px, Y - m.py) < 14; });
     if (wp) { travelTo(wp); return; }
     const hs = World.houses.find((h) => { if (!h.built) return false; const [X, Y] = toScr(h.x + 2.5, h.y + 2); return Math.hypot(X - m.px, Y - m.py) < 14; });
     if (hs) { travelHome(hs); return; }
-    apparate(Math.floor(m.x), Math.floor(m.y)); // anywhere else you've charted: apparition
+  }
+  function startApparate() { // "fold the road": open the map to choose where to appear
+    if (!P.canApparate) { toast("You don't know how yet: a castle's lord holds that secret.", 3000); SFX.fizzle(); return; }
+    if (combatLeft()) { toast("You can't apparate in the middle of a fight.", 2500); SFX.fizzle(); return; }
+    if (P.mana < P.maxMana - 0.5) { toast(`Apparition takes a full mana bar (${Math.floor(P.mana)}/${P.maxMana}), and spends all of it.`, 3000); SFX.fizzle(); return; }
+    if (!MAP.open) toggleMap();
+    MAP.apparate = true; tone(440, 0.3, 'sine', 0.04, 660);
+    toast("Click any land you've charted to appear there.", 4000);
   }
   function apparate(tx, ty) { // vanish and reappear at a charted place on the map: out of combat, on full mana, which it spends entirely
     if (!World.isExplored(tx, ty)) { toast("You can only apparate to land you've charted.", 2500); SFX.fizzle(); return; }
@@ -3783,7 +3794,7 @@ const Voice = {
         v: 4, seed: World.seed, known: [...P.known], casts: P.casts, level: P.level, xp: P.xp, hp: P.hp, loot: [...P.loot],
         x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // outside the door (the fallback)
         inside: P.inside ? { x: P.inside.x, y: P.inside.y, px: P.x, py: P.y } : null, // ...and where you stood indoors
-        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, lairMap: P.lairKnown, axe: P.hasAxe, logs: P.logs, built: P.built, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
+        mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, lairMap: P.lairKnown, apparate: P.canApparate, axe: P.hasAxe, logs: P.logs, built: P.built, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
         god: !!G.god, godSnap: G.godSnap || null, // god mode carries over a refresh; turning it off still gives your own things back
         mana: P.mana, stamina: P.stamina, breath: P.breath, shield: P.shield, shieldT: P.shieldT, regen: P.regen || 0, veil: P.veil || 0, cd: P.cd, combatT: G.combatT ?? null, mvx: P.mvx || 0, mvy: P.mvy || 0,
         pickups: G.pickups.filter((q) => q.life > 0 && Math.hypot(q.x - P.x, q.y - P.y) < 40 * TS).map(({ type, spell, kind, col, x, y, life }) => ({ type, spell, kind, col, x, y, life })), mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
@@ -3798,7 +3809,7 @@ const Voice = {
       if (!d || d.v !== 4) return false;
       World.gen(d.seed); // same seed -> same world and spells, then replay the saved tile changes
       genSpells(d.seed); genSpecies(d.seed);
-      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', 'axe', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.hasAxe = !!d.axe; P.logs = d.logs || 0; P.built = d.built || [];
+      P.known = new Set(d.known); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', 'axe', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.canApparate = !!d.apparate; P.hasAxe = !!d.axe; P.logs = d.logs || 0; P.built = d.built || [];
       for (const b of P.built) World.houses.push({ x: b.x, y: b.y, dir: b.dir, style: b.style, built: true }); // houses you raised (their tiles come back with the saved changes) P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
       syncSpellWords();
       applyStats(); P.hp = Math.max(1, Math.min(P.maxHp, d.hp || P.maxHp)); P.mana = Math.min(P.maxMana, Number.isFinite(d.mana) ? d.mana : P.maxMana);
@@ -3885,6 +3896,7 @@ const Voice = {
       closeType();
       if (/silver\W+ravens\W+guard\W+the\W+hollow\W+moon\W+at\W+midnight/i.test(text)) { Voice.onSecret(); return; } // testing code: god mode
       if (/\btimber\W+rise\b/i.test(text)) { buildHouse(); return; } // the house spell
+      if (/\bfold\W+the\W+road\b/i.test(text)) { startApparate(); return; } // apparition
       if (!found.length && text.trim()) { toast('Nothing happens...'); SFX.fizzle(); }
       found.forEach((m) => cast(m.id));
     } else if (e.key === 'Escape') closeType();
@@ -3994,6 +4006,7 @@ const Voice = {
     G.lastVoice[id] = G.time;
     cast(id);
   };
+  Voice.onApparate = () => { if (G.started && !G.paused) startApparate(); };
   Voice.onBuild = () => { if (G.started && !G.paused) buildHouse(); };
   Voice.onSecret = () => { // testing: everything while it lasts; turning it off (or reloading) gives your own things back, and saves never keep the gifts
     G.god = !G.god;
