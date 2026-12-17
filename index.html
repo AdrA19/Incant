@@ -1701,7 +1701,7 @@ const Voice = {
   const TRAIN = { // one point per level, spent in the inventory
     vit: ['Vitality', '+2 max health'], mind: ['Mind', '+4 max mana'], power: ['Spellpower', '+8% spell damage'], blade: ['Blade', '+0.5 sword damage'], swift: ['Swiftness', '+4% move speed'],
   };
-  function applyStats() { const st = P.stats; P.maxHp = 10 + 2 * (P.level - 1) + 2 * st.vit; P.maxMana = 20 + 3 * (P.level - 1) + 4 * st.mind; }
+  function applyStats() { const st = P.stats; P.maxHp = 10 + 2 * (P.level - 1) + 2 * st.vit; P.maxMana0 = 20 + 3 * (P.level - 1) + 4 * st.mind; P.maxMana = Math.round(P.maxMana0 * ((P.buffs && P.buffs.mana > 0) ? 1.5 : 1)); } // a mana draught lengthens the bar for a while
   function train(k) {
     if (!(P.points > 0) || !(k in TRAIN) || (k === 'swift' && P.stats.swift >= 10)) { SFX.fizzle(); return; }
     P.points--; P.stats[k]++; applyStats();
@@ -1823,7 +1823,7 @@ const Voice = {
   const buffOn = (k) => (P.buffs[k] || 0) > 0; // effects stack: each kind keeps its own timer
   const ITEMS = {
     heal: { name: 'Healing draught', short: 'Healing', col: '#e0505a', desc: 'Restores half your health.' },
-    mana: { name: 'Mana draught', short: 'Mana', col: '#4f8ce0', desc: 'Restores most of your mana.' },
+    mana: { name: 'Mana draught', short: 'Mana', col: '#4f8ce0', desc: 'Your mana bar grows half again as long for 45 s (stacks).' },
     swift: { name: 'Swift tonic', short: 'Swift', col: '#e8d060', desc: 'You move faster for 45 s.' },
     might: { name: 'Might tonic', short: 'Might', col: '#c070ff', desc: 'Spells and sword hit harder for 45 s.' },
   };
@@ -1898,12 +1898,12 @@ const Voice = {
   }
   function drink(k) {
     if (!k || !(P.items[k] > 0) || G.deadT > 0) return;
-    if ((k === 'heal' && P.hp >= P.maxHp) || (k === 'mana' && P.mana >= P.maxMana)) { SFX.fizzle(); return; } // nothing to restore: keep the potion
+    if (k === 'heal' && P.hp >= P.maxHp) { SFX.fizzle(); return; } // nothing to restore: keep the potion
     P.items[k]--; SFX.pick();
     if (k === 'heal') P.hp = Math.min(P.maxHp, P.hp + Math.ceil(P.maxHp * 0.5));
-    else if (k === 'mana') P.mana = Math.min(P.maxMana, P.mana + Math.ceil(P.maxMana * 0.6));
+    else if (k === 'mana') { P.buffs.mana = (P.buffs.mana || 0) + 45; applyStats(); } // a longer bar, not a refill
     else P.buffs[k] = (P.buffs[k] || 0) + 45; // potions stack: each one adds 45 s
-    toast(ITEMS[k].name + (k === 'heal' ? ': your wounds close.' : k === 'mana' ? ': mana flows back.' : ` (${Math.ceil(P.buffs[k])} s).`));
+    toast(ITEMS[k].name + (k === 'heal' ? ': your wounds close.' : k === 'mana' ? `: your mana bar grows (${Math.ceil(P.buffs.mana)} s).` : ` (${Math.ceil(P.buffs[k])} s).`));
     burst(P.x, P.y - 8, [ITEMS[k].col, '#ffffff'], 20, 40, 0.6, -20);
     P.zapT = 0.3;
     if (!(P.items[k] > 0)) setWeapon('wand');
@@ -3000,6 +3000,7 @@ const Voice = {
     else { const fz = P.sky ? World.SKY_ALT : 0; if (P.z > fz || P.vz > 0) { P.vz -= 22 * dt; P.z = Math.max(fz, P.z + P.vz * dt); if (P.z === fz) P.vz = 0; } } // the ground, or the cloud you stand on
     P.mana = Math.min(P.maxMana, P.mana + (2 + 0.25 * P.level) * (buffOn('arcana') ? 2.5 : 1) * dt);
     if (buffOn('vigor')) P.hp = Math.min(P.maxHp, P.hp + 0.8 * dt);
+    if (P.maxMana !== Math.round((P.maxMana0 || P.maxMana) * (P.buffs.mana > 0 ? 1.5 : 1))) { applyStats(); P.mana = Math.min(P.mana, P.maxMana); } // the draught wore off: the bar shrinks back
     if (G.god) { P.hp = P.maxHp; P.mana = P.maxMana; P.stamina = 100; for (const k of ITEM_KEYS) P.items[k] = Math.max(P.items[k] || 0, 99); P.coins = Math.max(P.coins, 99999); } // god mode: potions and coins never run out
     P.breath = P.wade === 2 && !P.mount ? Math.max(0, P.breath - 12 * dt) : Math.min(100, P.breath + 40 * dt); // about 8 s of air in deep water
     if (P.mount && (P.mount.hp ?? HORSE_HP) < HORSE_HP) P.mount.hp = Math.min(HORSE_HP, P.mount.hp + 0.4 * dt); // the horse recovers slowly
