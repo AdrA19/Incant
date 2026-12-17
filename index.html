@@ -3319,7 +3319,9 @@ const Voice = {
     const wt = P.inside || P.fly || P.flyDown || P.z > 0.2 ? 0 : World.get(Math.floor(P.x / TS), Math.floor(P.y / TS));
     P.wade = wt === T.WATER ? 1 : wt === T.DEEP ? 2 : 0; // 1 wading, 2 swimming in deep water
     if (P.wade === 2 && !P.mount && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
-    const speed = (P.wade === 2 ? (P.mount ? 0.3 : 0.45) : P.wade ? (P.mount ? 0.5 : 0.6) : 1) /* a horse labours more the deeper it goes */ * (P.fly ? 260 : P.mount ? 150 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
+    let slopeK = 1; // climbing is slow: the steeper the hill ahead, the slower you go (down is your normal pace)
+    if ((mx || my) && !P.fly && !P.flyDown && !P.inside && !P.sky) { const tx = P.x / TS, ty = P.y / TS, rise = (World.groundH(tx + mx * 0.6, ty + my * 0.6) - World.groundH(tx, ty)) / 0.6; if (rise > 0) slopeK = Math.max(0.4, 1 / (1 + rise * 1.6)); }
+    const speed = slopeK * (P.wade === 2 ? (P.mount ? 0.3 : 0.45) : P.wade ? (P.mount ? 0.5 : 0.6) : 1) /* a horse labours more the deeper it goes */ * (P.fly ? 260 : P.mount ? 150 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     // momentum: speed ramps up steadily (walking ~0.4 s to full, the horse ~1.3 s, the broom ~2.2 s) and bleeds off a little quicker; turning takes time too
     const tUp = P.fly ? 2.2 : P.mount ? 1.3 : 0.4, tDown = P.fly ? 1.6 : P.mount ? 0.8 : 0.22;
     if (G.god && (P.fly || P.mount)) { // god mode: the whole velocity swings slowly, so you slide through turns
@@ -10844,7 +10846,7 @@ function syncPlayer(dt) {
   const strid = P.moving && !P.mount && !P.fly && !P.flyDown; // no walking legs in the saddle or on the broom
   if (strid) walkPh += dt * 11;
   const sw = strid ? Math.sin(walkPh) : 0;
-  wiz.body.position.y = strid ? Math.abs(Math.sin(walkPh)) * 0.035 : 0; // no idle bobbing
+  wiz.body.position.y = strid ? Math.abs(Math.sin(walkPh)) * 0.035 : Math.sin(G.time * 2) * 0.006;
   wiz.body.rotation.z = sw * 0.04;
   if (swinging) { // sweep the sword arm across the front, with a fading slash arc
     const k = 1 - P.swingT / 0.25;
