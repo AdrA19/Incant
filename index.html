@@ -1916,6 +1916,25 @@ const Voice = {
       }
       if (hit) { G.shake = Math.max(G.shake, 1.5); return; } // a blow at a foe doesn't also chop a tree
     }
+    { // a house you built can be chopped down again: six blows, and its logs come back
+      const box = (h) => (h.dir === 'e' || h.dir === 'w' ? [h.x, h.y, h.x + 3, h.y + 4] : [h.x, h.y, h.x + 4, h.y + 3]);
+      const fx = px + a.x * 1.1, fy = py + a.y * 1.1;
+      const h = World.houses.find((o) => { if (!o.built) return false; const [x0, y0, x1, y1] = box(o); return fx >= x0 - 0.3 && fx < x1 + 1.3 && fy >= y0 - 0.3 && fy < y1 + 1.3; });
+      if (h && (!best || Math.hypot(h.x + 2.5 - px, h.y + 2 - py) < 4)) {
+        const hk = 'house:' + h.x + ',' + h.y; G.chops = G.chops || {}; G.chops[hk] = (G.chops[hk] || 0) + 1;
+        burst(fx * TS, fy * TS, ['#8a5a32', '#c9a05a'], 8, 35, 0.4);
+        if (G.chops[hk] < 6) { if (G.chops[hk] === 1) toast('Chopping down your house: six blows, and you get its logs back.', 3000); return; }
+        delete G.chops[hk];
+        const [x0, y0, x1, y1] = box(h);
+        for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const b = World.biome(x, y); World.set(x, y, b === 'desert' || b === 'mesa' ? T.SAND : b === 'ashland' ? T.ASH : World.snowy(x, y) ? T.SNOW : T.GRASS); }
+        World.houses.splice(World.houses.indexOf(h), 1);
+        P.built = P.built.filter((o) => o.x !== h.x || o.y !== h.y);
+        P.logs += HOUSE_LOGS; floatText(P.x, P.y - 20, `+${HOUSE_LOGS} logs`, '#c9a05a');
+        if (window.View && View.reloadAt) View.reloadAt(h.x, h.y);
+        burst(P.x, P.y - 8, ['#8a5a32', '#c9a05a', '#ffffff'], 50, 80, 1, -20); tone(90, 0.4, 'triangle', 0.06, 50); save();
+        return;
+      }
+    }
     if (!best) return;
     const [tx, ty, t] = best, key = tx + ',' + ty;
     G.chops = G.chops || {}; G.chops[key] = (G.chops[key] || 0) + 1;
