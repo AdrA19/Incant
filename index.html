@@ -566,7 +566,7 @@ const World = {
       wet: (R(5) - 0.5) * 0.16, wetScale: 120 + R(6) * 100, sea: (R(7) - 0.5) * 0.06, dense: 0.75 + R(8) * 0.5,
       dry: R(9) < 0.5 ? 'desert' : 'mesa', cool: pick(['forest', 'autumn', 'blossom', 'taiga'], 12), odd: [o1, o2], oddCut: 0.57 + R(13) * 0.08,
       sites: w.map((v, i) => w.slice(0, i + 1).reduce((a, b) => a + b, 0)), rain: 0.48 + R(30) * 0.16,
-      ocean: R(31) < 0.6 ? 0.35 + R(32) * 0.4 : 0, oceanScale: 900 + R(33) * 900, // about 3 worlds in 5 have open oceans (never near home)
+      ocean: 0.5, oceanScale: 900 + R(33) * 900, // every world has open ocean (never near home); its depth is fitted in gen() so about 20% of the world is water
     };
   },
   siteKind(roll) { const c = this.tr().sites; return ['village', 'dungeon', 'shrine', 'stones', 'cache'][c.findIndex((v) => roll < v)] || null; },
@@ -1072,6 +1072,12 @@ const World = {
   gen(seed) {
     this.seed = seed;
     this.traits = this.rollTraits(seed); this.realms.clear();
+    { // fit the ocean so about a fifth of the world is water (sampled over 6000 x 6000 tiles)
+      const wetShare = () => { let w = 0, n = 0; for (let y = -3000; y <= 3000; y += 100) for (let x = -3000; x <= 3000; x += 100) { n++; if (this.elev(x, y) < 0.44) w++; } return w / n; };
+      let lo = 0, hi = 2;
+      for (let i = 0; i < 10; i++) { this.traits.ocean = (lo + hi) / 2; if (wetShare() < 0.2) lo = this.traits.ocean; else hi = this.traits.ocean; }
+      this.traits.ocean = (lo + hi) / 2;
+    }
     this.chunks.clear(); this.stamps.clear(); this.cells.clear(); this.mods = new Map(); this.explored.clear();
     this.ice.clear(); this.burning = []; this.burnSet.clear(); this.propCache.clear();
     this.tomes = []; this.ruins = null;
