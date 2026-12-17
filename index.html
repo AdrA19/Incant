@@ -889,7 +889,7 @@ const World = {
       }
     };
     const house = (x, y, list, dir = 's', path = 2) => { // dir = the side the door faces; s/n houses are 5x4 tiles, e/w ones 4x5; a dirt path runs from the door
-      list.push({ x, y, dir });
+      list.push({ x, y, dir, secondStory: r() < 0.35 });
       if (dir === 's') { rect(x, y, x + 4, y + 2, T.ROOF); rect(x, y + 3, x + 4, y + 3, T.HWALL); S(x + 2, y + 3, T.DOOR); }
       else if (dir === 'n') { rect(x, y + 1, x + 4, y + 3, T.ROOF); rect(x, y, x + 4, y, T.HWALL); S(x + 2, y, T.DOOR); }
       else if (dir === 'e') { rect(x, y, x + 2, y + 4, T.ROOF); rect(x + 3, y, x + 3, y + 4, T.HWALL); S(x + 3, y + 2, T.DOOR); }
@@ -1084,7 +1084,7 @@ const World = {
     else if (dir === 'n') { rect(x, y + 1, x + 4, y + 3, T.ROOF); rect(x, y, x + 4, y, T.HWALL); S(x + 2, y, T.DOOR); }
     else if (dir === 'e') { rect(x, y, x + 2, y + 4, T.ROOF); rect(x + 3, y, x + 3, y + 4, T.HWALL); S(x + 3, y + 2, T.DOOR); }
     else { rect(x + 1, y, x + 3, y + 4, T.ROOF); rect(x, y, x, y + 4, T.HWALL); S(x, y + 2, T.DOOR); }
-    const h = { x, y, dir, style, bh, built: true };
+    const h = { x, y, dir, style, bh, secondStory: false, built: true };
     this.houses.push(h);
     return h;
   },
@@ -1799,7 +1799,7 @@ const Voice = {
     x: World.spawn.x, y: World.spawn.y, dir: { x: 0, y: 1 }, face: 'down', moving: false, anim: 0,
     hp: 10, maxHp: 10, mana: 20, maxMana: 20, level: 1, xp: 0, inv: 0, kbx: 0, kby: 0,
     known: new Set(), casts: {}, cd: {}, glow: 0, castT: -9, castCol: '#fff', z: 0, vz: 0, // z = jump height in tiles
-    mount: null, sky: null, pet: null, ingr: {}, hasRod: false, fish: 0, canApparate: false, hasAxe: false, logs: 0, built: [], lairKnown: false, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
+    mount: null, sky: null, pet: null, petLoft: false, petHome: null, houseStorage: {}, ingr: {}, hasRod: false, fish: 0, canApparate: false, hasAxe: false, logs: 0, built: [], lairKnown: false, hasBroom: false, fly: false, flyDown: false, quest: null, questsDone: 0, aura: null, shield: 0, shieldT: 0, buffs: {}, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, iframe: 0,
     swingT: 0, swingCd: 0, zapT: 0, stamina: 100, staminaT: 0, breath: 100, wade: 0, weapon: 'wand', bosses: [], waypoints: [{ id: 'home', x: 64, y: 64 }], mark: null, coins: 0, books: [], gear: { sword: 0, wand: 0 }, points: 0, stats: { vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, items: { heal: 2, mana: 1, swift: 0, might: 0 }, inside: null, loot: new Set(), // inside = house being visited; loot = house chests already opened
   };
   const FLY_H = 16, BROOM_PRICE = 120, HORSE_HP = 40; // broom altitude in tiles above the ground (over the tallest trees), and its price
@@ -2103,7 +2103,7 @@ const Voice = {
       const bi = World.biome(x, y); World.set(x, y, bi === 'desert' || bi === 'mesa' ? T.SAND : bi === 'ashland' ? T.ASH : World.snowy(x, y) ? T.SNOW : T.GRASS);
     }
     World.placeHouse(b.hx, b.hy, b.dir, style, b.bh); for (const [x, y] of b.path) World.set(x, y, T.DIRT);
-    P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style, bh: b.bh }); P.loot.add(b.hx + ',' + b.hy); // your own house has no treasure chest (it would be free coins)
+    P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style, bh: b.bh, secondStory: false }); P.loot.add(b.hx + ',' + b.hy); // your own house has no treasure chest (it would be free coins)
     if (window.View && View.reloadAt) View.reloadAt(b.hx, b.hy);
     banner('Your house stands', 'Its grounds are safe like a village. You can wake here after fainting, and rest in its bed.'); SFX.level(); save();
   }
@@ -2950,7 +2950,7 @@ const Voice = {
   const FURN_UP = {}; // the loft starts empty: only the ladder and what you place
   const LADDER = [1.5, 0.25, 2.0, 0.6]; // your own house: a ladder to the loft against the back wall
   const FURN = { cauldron: [0.6, 2.75, 1.4, 3.45], bed: [0.25, 0.25, 1.25, 1.85], shelf: [4.35, 0.4, 4.75, 1.8], table: [2.05, 1.5, 2.95, 2.1], fire: [3.0, 0.25, 3.8, 0.55], chest: [3.95, 2.75, 4.45, 3.2] };
-  const SPOTS = [['stairs', 1.75, 0.95, 'Climb the ladder'], ['herbs', 4.2, 2.55, 'Harvest'], ['cauldron', 1.0, 2.4, 'Brew'], ['bed', 0.75, 2.05, 'Rest'], ['shelf', 4.0, 1.1, 'Read'], ['chest', 4.2, 2.55, 'Open'], ['door', 2.5, 3.45, 'Leave']];
+  const SPOTS = [['second', 1.75, 0.95, 'Build second story (30 logs)'], ['stairs', 1.75, 0.95, 'Climb the ladder'], ['coinstore', 4.1, 0.6, 'Coin storage'], ['potionstore', 4.1, 1.8, 'Potion storage'], ['herbs', 4.2, 2.55, 'Harvest'], ['cauldron', 1.0, 2.4, 'Brew'], ['bed', 0.75, 2.05, 'Rest'], ['shelf', 4.0, 1.1, 'Read'], ['chest', 4.2, 2.55, 'Open'], ['door', 2.5, 3.45, 'Leave']];
   const LORE = ['A worn journal: "The old mages spoke their spells. They never wrote them down."', 'A recipe for mushroom stew. Delicious, apparently.',
     '"Say a wind spell like a breath." The margins are full of doodled clouds.', '"Light spells are lamp-words. Shadows cannot bear them."',
     'A child\'s drawing of a horse. Someone has written "BEST HORSE" under it.', '"Storm spells were forbidden in the village after the barn fire."'];
@@ -2990,8 +2990,24 @@ const Voice = {
     const [lx, ly] = World.houseToLocal(P.inside, P.x / TS, P.y / TS);
     const h = P.inside;
     if (h.built) { const fs = furnOf(h), i = fs.findIndex((f) => f.f === (P.floor || 0) && Math.hypot(lx - f.x, ly - f.y) < 0.75); if (i >= 0 && !G.furnPlace) { const f = fs[i]; if (!(Math.hypot(lx - 1.75, ly - 0.95) < 0.6)) return ['pickup', f.x, f.y, 'Pick up ' + FURNI[f.k].name.toLowerCase(), i]; } } // your furniture can be picked up again
-    if (P.floor) return Math.hypot(lx - 1.75, ly - 0.95) < 0.9 ? ['stairs', 1.75, 0.95, 'Climb down'] : null; // the loft: just the ladder down
-    return SPOTS.find(([k, x, y]) => ((k !== 'cauldron' && k !== 'herbs' && k !== 'stairs') || h.built) && (k !== 'chest' || !h.built) && Math.hypot(lx - x, ly - y) < 0.9) || null; // your own house: a cauldron, an herb planter where the chest would be, and a ladder // only your own house has a cauldron
+    if (P.floor) {
+      if (Math.hypot(lx - 1.75, ly - 0.95) < 0.9) return ['stairs', 1.75, 0.95, 'Climb down'];
+      if (Math.hypot(lx - 4.1, ly - 0.6) < 0.9) return ['coinstore', 4.1, 0.6, 'Coin storage'];
+      if (Math.hypot(lx - 4.1, ly - 1.8) < 0.9) return ['potionstore', 4.1, 1.8, 'Potion storage'];
+      return null;
+    }
+    return SPOTS.find((spot) => {
+      const [k, x, y] = spot;
+      let allowed;
+      if (k === 'cauldron' || k === 'herbs') allowed = h.built;
+      else if (k === 'stairs') allowed = h.built && h.secondStory;
+      else if (k === 'second') allowed = h.built && !h.secondStory;
+      else if (k === 'coinstore' || k === 'potionstore') allowed = false;
+      else if (k === 'chest') allowed = !h.built;
+      else if (k === 'door') allowed = true;
+      else allowed = h.built || k === 'bed' || k === 'shelf';
+      return allowed && Math.hypot(lx - x, ly - y) < 0.9;
+    }) || null;
   }
   function enterHouse(h) {
     if (P.fly || P.flyDown) return;
@@ -3077,7 +3093,30 @@ const Voice = {
   function useSpot([what, , , , idx]) {
     const h = P.inside, key = houseKey(h);
     if (what === 'door') return exitHouse();
-    if (what === 'stairs') { P.floor = P.floor ? 0 : 1; const [sx, sy] = World.houseToWorld(h, 1.75, 1.15); P.x = sx * TS; P.y = sy * TS; tone(P.floor ? 520 : 330, 0.15, 'triangle', 0.04); toast(P.floor ? 'The loft. Make furniture with G.' : 'Back downstairs.', 1800); return; }
+    if (what === 'second') {
+      if (P.logs < 30) { toast(`A second story takes 30 logs; you have ${P.logs}.`, 3000); SFX.fizzle(); return; }
+      P.logs -= 30;
+      h.secondStory = true;
+      const built = P.built.find((o) => o.x === h.x && o.y === h.y); if (built) built.secondStory = true;
+      if (window.View && View.reloadAt) View.reloadAt(h.x, h.y);
+      toast('Second story built.', 2500); SFX.learn(); save(); return;
+    }
+    if (what === 'stairs') { P.floor = P.floor ? 0 : 1; const [sx, sy] = World.houseToWorld(h, 1.75, 1.15); P.x = sx * TS; P.y = sy * TS; P.petLoft = !!P.floor; P.petHome = P.floor ? key : null; tone(P.floor ? 520 : 330, 0.15, 'triangle', 0.04); toast(P.floor ? 'The second story. Your pet can stay here.' : 'Back downstairs.', 1800); save(); return; }
+    if (what === 'coinstore') {
+      const storage = P.houseStorage[key] || (P.houseStorage[key] = { coins: 0, potions: {} });
+      storage.potions ||= {};
+      if (P.coins > 0) { storage.coins += P.coins; toast(`${P.coins} coins stored.`, 2500); P.coins = 0; }
+      else { P.coins = storage.coins; storage.coins = 0; toast(`${P.coins} coins withdrawn.`, 2500); }
+      SFX.pick(); save(); return;
+    }
+    if (what === 'potionstore') {
+      const storage = P.houseStorage[key] || (P.houseStorage[key] = { coins: 0, potions: {} });
+      storage.potions ||= {};
+      const carried = ITEM_KEYS.reduce((n, k) => n + (P.items[k] || 0), 0);
+      if (carried) { for (const k of ITEM_KEYS) { storage.potions[k] = (storage.potions[k] || 0) + (P.items[k] || 0); P.items[k] = 0; } toast(`${carried} potions stored.`, 2500); }
+      else { let withdrawn = 0; for (const k of ITEM_KEYS) { withdrawn += storage.potions[k] || 0; P.items[k] = (P.items[k] || 0) + (storage.potions[k] || 0); storage.potions[k] = 0; } toast(`${withdrawn} potions withdrawn.`, 2500); }
+      setWeapon('wand'); SFX.pick(); save(); return;
+    }
     if (what === 'pickup') { const fs = furnOf(h), f = fs.splice(idx, 1)[0]; if (f) { P.logs += FURNI[f.k].logs || 0; P.ingr.herb = (P.ingr.herb || 0) + (FURNI[f.k].herb || 0); G.furnVer = (G.furnVer || 0) + 1; SFX.pick(); save(); } return; }
     if (what === 'cauldron') return openCauldron();
     if (what === 'herbs') { // the planter grows three herbs a day
@@ -3514,7 +3553,8 @@ const Voice = {
       let dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
       const rz = P.z - (e.sky ? World.SKY_ALT : 0); // how far above this foe's ground you are
       if (e.pet) {
-        if (!e.stay && d > 10 * TS) {
+        if (P.inside) { dx = 0; dy = 0; d = 1; }
+        else if (!e.stay && d > 10 * TS) {
           e.x = P.x + 16; e.y = P.y; e.fz = 0;
           dx = P.x - e.x; dy = P.y - e.y; d = Math.hypot(dx, dy) || 1;
         }
@@ -3574,7 +3614,7 @@ const Voice = {
       }
       e.restT = (e.restT == null ? Math.random() * 3 : e.restT) - dt; // run 2-4 s, then slow right down for ~1 s
       if (e.pet) { // your companion: bites foes near you, otherwise trots at your heel
-        if (e.stay) { vx = vy = 0; }
+        if (P.inside || e.stay) { vx = vy = 0; }
         else {
           let o = null, od = 7 * TS;
           for (const q of G.enemies) { if (q === e || q.dead || q.pet) continue; const qd = Math.hypot(q.x - e.x, q.y - e.y); if (qd < od && Math.hypot(q.x - P.x, q.y - P.y) < 9 * TS) { od = qd; o = q; } }
@@ -4117,7 +4157,7 @@ const Voice = {
         x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // outside the door (the fallback)
         inside: P.inside ? { x: P.inside.x, y: P.inside.y, px: P.x, py: P.y } : null, // ...and where you stood indoors
         mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, lairMap: P.lairKnown, apparate: P.canApparate, ingr: P.ingr, rod: P.hasRod, fish: P.fish,
-        pet: P.pet && !P.pet.dead ? { type: P.pet.type, x: P.pet.x, y: P.pet.y, lvl: P.pet.lvl, hp: P.pet.hp, maxHp: P.pet.maxHp, dmg: P.pet.dmg, spd: P.pet.spd, scale: P.pet.scale, name: P.pet.petName, stay: P.pet.stay } : null, axe: P.hasAxe, logs: P.logs, built: P.built, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
+        pet: P.pet && !P.pet.dead ? { type: P.pet.type, x: P.pet.x, y: P.pet.y, lvl: P.pet.lvl, hp: P.pet.hp, maxHp: P.pet.maxHp, dmg: P.pet.dmg, spd: P.pet.spd, scale: P.pet.scale, name: P.pet.petName, stay: P.pet.stay } : null, petLoft: P.petLoft, petHome: P.petHome, houseStorage: P.houseStorage, axe: P.hasAxe, logs: P.logs, built: P.built, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
         god: !!G.god, godSnap: G.godSnap || null, // god mode carries over a refresh; turning it off still gives your own things back
         mana: P.mana, stamina: P.stamina, breath: P.breath, shield: P.shield, shieldT: P.shieldT, regen: P.regen || 0, veil: P.veil || 0, cd: P.cd, combatT: G.combatT ?? null, mvx: P.mvx || 0, mvy: P.mvy || 0,
         pickups: G.pickups.filter((q) => q.life > 0 && Math.hypot(q.x - P.x, q.y - P.y) < 40 * TS).map(({ type, spell, kind, col, x, y, life }) => ({ type, spell, kind, col, x, y, life })), mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
@@ -4134,7 +4174,7 @@ const Voice = {
       genSpells(d.seed); genSpecies(d.seed);
       P.known = new Set(d.known); P.known.add('befriend'); if (d.apparate) P.known.add('apparate'); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', 'axe', 'rod', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.hasRod = !!d.rod; P.fish = d.fish || 0; P.canApparate = !!d.apparate; P.ingr = d.ingr || {}; P.hasAxe = !!d.axe; P.logs = d.logs || 0; P.built = d.built || [];
       for (const b of P.built) {
-        const h = { x: b.x, y: b.y, dir: b.dir, style: b.style, built: true };
+        const h = { x: b.x, y: b.y, dir: b.dir, style: b.style, secondStory: !!b.secondStory, built: true };
         if (Number.isFinite(b.bh)) h.bh = b.bh;
         else { const [x, y] = World.houseToWorld(h, 2.5, 4.55); h.bh = b.bh = World.groundH(x, y); }
         World.houses.push(h);
@@ -4151,7 +4191,7 @@ const Voice = {
       P.quest = d.quest || null; P.questsDone = d.qd || 0; P.loot = new Set(d.loot || []); for (const b of P.built) P.loot.add(b.x + ',' + b.y); // built houses hold no treasure chest
       P.x = d.x; P.y = d.y;
       G.time = Number.isFinite(d.time) ? d.time : 0; // the clock, day and season carry over
-      P.hasBroom = !!d.broom;
+      P.hasBroom = !!d.broom; P.houseStorage = d.houseStorage || {}; P.petLoft = !!d.petLoft; P.petHome = d.petHome || null;
       const isl = d.sky && Number.isFinite(P.x) ? World.skyAt(P.x / TS, P.y / TS) : null;
       if (isl) { P.sky = isl; P.z = World.SKY_ALT; } // standing on a cloud
       else if (d.fly && P.hasBroom && Number.isFinite(P.x)) { P.fly = true; P.flyH = d.flyH || FLY_H; P.alt = d.alt ?? P.flyH; P.z = Math.max(0, P.alt - World.groundH(P.x / TS, P.y / TS)); } // saved in the air: still flying, at the same altitude
@@ -9576,7 +9616,19 @@ function buildInterior(h, up) { // up: the loft of a house you built (same walls
   add(new THREE.BoxGeometry(1.6, 0.02, 1.0), cloth('#6a3a2a'), x, 0.24, z).castShadow = false;
   add(new THREE.BoxGeometry(1.3, 0.025, 0.75), cloth('#a8763a'), x, 0.245, z).castShadow = false;
   } // (end of the ground floor's own furnishings)
-  if (up) { wall(0.95, 0.12, 0, 1.84, M.plaster); const [wx, wz] = at(4.3, 0.3); add(new THREE.BoxGeometry(0.5, 0.5, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.85, 0.6) }), wx, 1.2, wz).castShadow = false; } // the loft: no door, a little window
+  if (up) {
+    wall(0.95, 0.12, 0, 1.84, M.plaster);
+    const [wx, wz] = at(4.3, 0.3); add(new THREE.BoxGeometry(0.5, 0.5, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.85, 0.6) }), wx, 1.2, wz).castShadow = false;
+    const [cx2, cz2] = at(4.1, 0.6); add(new THREE.BoxGeometry(0.7, 0.55, 0.55), M.wood, cx2, 0.55, cz2); add(new THREE.BoxGeometry(0.1, 0.08, 0.08), M.gold, cx2, 0.58, cz2 + 0.29);
+    const [px, pz] = at(4.1, 1.8); add(new THREE.BoxGeometry(0.7, 1.1, 0.35), M.wood, px, 0.75, pz);
+    for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.5, 0.12, 0.38), cloth(['#e0505a', '#4f8ce0', '#e8d060'][i]), px, 0.42 + i * 0.28, pz);
+    if (P.petLoft && P.petHome === `${h.x},${h.y}` && P.pet) {
+      const [px2, pz2] = at(2.7, 2.7), petMat = std({ color: P.pet.type === 'bat' ? '#5a3a4a' : '#77716a', roughness: 0.9 });
+      add(P.pet.type === 'bat' ? new THREE.SphereGeometry(0.22, 8, 6) : new THREE.BoxGeometry(0.55, 0.28, 0.32), petMat, px2, 0.46, pz2);
+      if (P.pet.type === 'bat') { add(new THREE.ConeGeometry(0.22, 0.42, 3).rotateZ(Math.PI / 2), petMat, px2 - 0.22, 0.5, pz2); add(new THREE.ConeGeometry(0.22, 0.42, 3).rotateZ(-Math.PI / 2), petMat, px2 + 0.22, 0.5, pz2); }
+      else { add(new THREE.BoxGeometry(0.24, 0.22, 0.22), petMat, px2 + 0.34, 0.48, pz2); }
+    }
+  } // the loft: no door, a little window, coin and potion storage
   const candle = new THREE.PointLight('#ffc070', 1.5, 4, 1.5);
   candle.position.set(0, 1.2, -0.2);
   g.add(candle);
@@ -9653,21 +9705,28 @@ function houseMats(style) { // tinted copies of the house materials, with the sa
 }
 let floorM = null;
 const floorMat = () => floorM || (floorM = std({ color: '#a2a2aa', roughness: 0.85, map: groundTex.map, normalMap: groundTex.normalMap })); // like M.stone, without the see-through shader
-function buildHouse(hx, hy, style, dir) {
+function buildHouse(hx, hy, style, dir, secondStory = false) {
   const HM = houseMats(style);
   const g = new THREE.Group(), [cx, cz] = W.houseToWorld({ x: hx, y: hy, dir }, 2.5, 2);
   g.position.set(cx, groundY(cx, cz) - 0.05, cz); g.rotation.y = W.houseAngle({ dir });
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   add(new THREE.BoxGeometry(5.1, 0.4, 4.1), floorMat(), 0, 0, 0); // a solid floor: never faded like the walls
   add(new THREE.BoxGeometry(4.8, 1.9, 3.8), HM.wall, 0, 1.15, 0);
+  if (secondStory) add(new THREE.BoxGeometry(4.8, 1.9, 3.8), HM.wall, 0, 3.05, 0);
   const beamV = new THREE.BoxGeometry(0.14, 1.9, 0.14), beamH = new THREE.BoxGeometry(4.9, 0.12, 0.12), beamS = new THREE.BoxGeometry(0.12, 0.12, 3.9);
   for (const sx of [-2.4, 2.4]) for (const sz of [-1.9, 1.9]) add(beamV, M.wood, sx, 1.15, sz);
-  for (const sz of [-1.92, 1.92]) for (const y of [0.26, 1.2, 2.06]) add(beamH, M.wood, 0, y, sz);
-  for (const sx of [-2.42, 2.42]) for (const y of [0.26, 2.06]) add(beamS, M.wood, sx, y, 0);
+  for (const sz of [-1.92, 1.92]) for (const y of [0.26, 1.2, 2.06, ...(secondStory ? [3.05, 3.99] : [])]) add(beamH, M.wood, 0, y, sz);
+  for (const sx of [-2.42, 2.42]) for (const y of [0.26, 2.06, ...(secondStory ? [3.99] : [])]) add(beamS, M.wood, sx, y, 0);
   const gable = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.9, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(0, 1.35)]), { depth: 4.8, bevelEnabled: false });
   add(gable.translate(0, 0, -2.4).rotateY(Math.PI / 2), HM.wall, 0, 2.1, 0);
-  for (const s of [-1, 1]) add(new THREE.BoxGeometry(5.5, 0.12, 2.85), HM.roof, 0, 2.72, s * 1.125).rotation.x = s * 0.633;
-  add(new THREE.BoxGeometry(5.6, 0.14, 0.2), M.wood, 0, 3.52, 0);
+  if (secondStory) {
+    add(gable.clone().translate(0, 0, -2.4).rotateY(Math.PI / 2), HM.wall, 0, 4.0, 0);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(5.5, 0.12, 2.85), HM.roof, 0, 4.62, s * 1.125).rotation.x = s * 0.633;
+    add(new THREE.BoxGeometry(5.6, 0.14, 0.2), M.wood, 0, 5.42, 0);
+  } else {
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(5.5, 0.12, 2.85), HM.roof, 0, 2.72, s * 1.125).rotation.x = s * 0.633;
+    add(new THREE.BoxGeometry(5.6, 0.14, 0.2), M.wood, 0, 3.52, 0);
+  }
   add(new THREE.BoxGeometry(0.85, 1.4, 0.1), M.wood, 0, 0.9, 1.93);
   add(new THREE.SphereGeometry(0.035, 8, 6), M.gold, 0.28, 0.9, 1.99);
   add(new THREE.BoxGeometry(1.3, 0.12, 0.5), M.stone, 0, 0.12, 2.2);
@@ -9822,7 +9881,7 @@ function buildChunk(cx, cz) {
   }
   const rc = { cx, cz, g, geo, col, small, dyn: new Set(), trees, chimneys: [] };
   rchunks.set(cx + ',' + cz, rc);
-  for (const hs of W.housesIn(cx, cz)) { const b = buildHouse(hs.x, hs.y, hs.style, hs.dir); g.add(b.g); rc.chimneys.push(b.chimney); houseGroups.set(hs.x + ',' + hs.y, b.g); }
+  for (const hs of W.housesIn(cx, cz)) { const b = buildHouse(hs.x, hs.y, hs.style, hs.dir, !!hs.secondStory); g.add(b.g); rc.chimneys.push(b.chimney); houseGroups.set(hs.x + ',' + hs.y, b.g); }
   for (let y = z0; y < z0 + CS; y++) for (let x = x0; x < x0 + CS; x++) {
     const t = W.get(x, y);
     if (t === T.BRAMBLE || t === T.BOULDER || t === T.VEIL || t === T.SEAL || t === T.ICE || t === T.CHEST || t === T.TOME || t === T.ALTAR || t === T.WAYSTONE) syncTile(x, y);

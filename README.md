@@ -1,8 +1,8 @@
-# Incant - Opus 5.5
+# Incant
 
 A voice-cast fantasy adventure in your browser. Speak invented incantations to cast spells in an endless 3D world that is different every time you start.
 
-**Play:** https://adra19.github.io/Incant/
+**Play:** `https://<your-username>.github.io/<repo-name>/`
 
 The whole game is one file, `index.html`. There is nothing to install and it runs offline once loaded.
 
@@ -16,6 +16,7 @@ The whole game is one file, `index.html`. There is nothing to install and it run
 - **Day, night and seasons.** By day only slimes and wolves roam. At night everything comes out. Winter nights are long.
 - **Monsters and bosses.** Slimes, wisps, brutes, wolves, skeleton archers and bats, plus a boss guarding each dungeon.
 - **Villages.** Quests, ingredient stalls that buy and sell crafting goods, houses you can enter, horses to ride, and waystones for fast travel.
+- **Player houses.** Built houses can gain a 30-log second story with loft pet space and separate coin/potion storage. Village houses can randomly appear with second floors.
 - **Progression.** Levels, training points, potions, coins and spell ranks.
 - **Customization.** Wizard looks, graphics presets down to "Lowest", pixel mode, render distance and fog.
 - **Touch controls** on phones and tablets.
