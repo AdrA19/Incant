@@ -362,7 +362,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <h3>10. Water and mountains</h3>
       <p>You can wade into water and swim in deep water, but your air (AIR bar) runs out there. Mountains are climbable; rocks are low and smooth enough to walk over.</p>
       <h3>11. Chopping and building</h3>
-      <p>Buy an axe from a blacksmith, hold it (3) and click beside a tree: three blows fell it for logs. The axe also strikes foes in front of you. With 30 logs, face open ground and say or type "timber rise" to raise a house, door toward you. Its grounds are safe like a village: monsters keep away, and you can wake there after fainting.</p>
+      <p>Buy an axe from a blacksmith, hold it (3) and click beside a tree: three blows fell it for logs. The axe also strikes foes in front of you. With 30 logs, say or type "timber rise": an outline shows where the house would stand (green when there is room). Turn to move it, click to build, and watch the logs drift into place. Its grounds are safe like a village: monsters keep away, and you can wake there after fainting.</p>
       <h3>12. Dungeons and castles</h3>
       <p>Dungeons are dim halls with a guardian and a chest. Castles are walled towns held by a Castellan and guards: defeat the Castellan to free the town and open its hoard. Far away, castles float on clouds: fly up, land with B, and face their lord for the greatest treasure.</p>
       <h3>13. The dragon</h3>
@@ -1875,6 +1875,7 @@ const Voice = {
     setWeapon('book');
   }
   function useHand() { // click: swing the sword, drink the potion, open the book (the wand answers only to words)
+    if (G.placing) { raiseHouse(); return; } // placing a house: the click builds it
     if (P.weapon === 'sword') swing();
     else if (ITEM_KEYS.includes(P.weapon)) drink(P.weapon);
     else if (P.weapon === 'axe') chop();
@@ -1926,22 +1927,37 @@ const Voice = {
     P.logs += n; floatText(tx * TS + 8, ty * TS - 4, `+${n} logs`, '#c9a05a'); tone(90, 0.3, 'triangle', 0.06, 50);
     if (P.logs >= HOUSE_LOGS && P.logs - n < HOUSE_LOGS) toast(`You have ${HOUSE_LOGS} logs. Face open ground and say (or type) "timber rise" to raise a house.`, 6000);
   }
-  function buildHouse() { // the house spell: raise a log house on clear ground in front of you, its door facing you
-    if (P.inside || P.fly || P.flyDown || P.sky || G.deadT > 0) { SFX.fizzle(); return; }
-    if (P.logs < HOUSE_LOGS) { toast(`A house takes ${HOUSE_LOGS} logs; you have ${P.logs}. Chop trees with an axe (sold by blacksmiths).`, 4000); SFX.fizzle(); return; }
+  function housePlan() { // where a house would stand: in front of you, door toward you; ok, or why not
     const a = window.View ? View.forward() : P.dir, tx = Math.floor(P.x / TS), ty = Math.floor(P.y / TS);
     let hx, hy, dir, w, d, path;
     if (Math.abs(a.y) >= Math.abs(a.x)) { if (a.y < 0) { hx = tx - 2; hy = ty - 5; dir = 's'; path = [tx, ty - 1]; } else { hx = tx - 2; hy = ty + 2; dir = 'n'; path = [tx, ty + 1]; } w = 4; d = 3; }
     else { if (a.x > 0) { hx = tx + 2; hy = ty - 2; dir = 'w'; path = [tx + 1, ty]; } else { hx = tx - 5; hy = ty - 2; dir = 'e'; path = [tx - 1, ty]; } w = 3; d = 4; }
     const OPEN = new Set([T.GRASS, T.FLOWER, T.SAND, T.SNOW, T.DIRT, T.ASH]);
-    for (let y = hy; y <= hy + d; y++) for (let x = hx; x <= hx + w; x++) if (!OPEN.has(World.get(x, y)) || World.siteAt(x, y)) { toast('Not enough clear ground here: face open land (no trees, water, walls or other buildings).', 4000); SFX.fizzle(); return; }
-    if (!OPEN.has(World.get(...path))) { toast('The way to the door is blocked.', 3000); SFX.fizzle(); return; }
-    const style = World.realmAt(tx, ty).type.kind, h = World.placeHouse(hx, hy, dir, style);
-    P.built.push({ x: hx, y: hy, dir, style }); P.logs -= HOUSE_LOGS;
-    if (window.View && View.reloadAt) View.reloadAt(hx, hy);
-    burst(P.x, P.y - 8, ['#c9a05a', '#8a5a32', '#ffffff'], 60, 90, 1, -20);
-    banner('Your house stands', 'Logs rise and lock together. You can wake here after fainting, and rest in its bed.'); SFX.level(); save();
-    return h;
+    let why = P.inside || P.fly || P.flyDown || P.sky ? 'Stand on open ground first.' : '';
+    for (let y = hy; y <= hy + d && !why; y++) for (let x = hx; x <= hx + w && !why; x++) if (!OPEN.has(World.get(x, y)) || World.siteAt(x, y)) why = 'Not enough clear ground there: no trees, water, walls or other buildings.';
+    if (!why && !OPEN.has(World.get(...path))) why = 'The way to the door is blocked.';
+    return { hx, hy, dir, w, d, path, ok: !why, why };
+  }
+  function buildHouse() { // "timber rise": an outline shows where the house would stand; click to raise it, say it again or Esc to cancel
+    if (G.building || G.deadT > 0) return;
+    if (G.placing) { G.placing = false; toast('Building cancelled.', 2000); return; }
+    if (P.logs < HOUSE_LOGS) { toast(`A house takes ${HOUSE_LOGS} logs; you have ${P.logs}. Chop trees with an axe (sold by blacksmiths).`, 4000); SFX.fizzle(); return; }
+    G.placing = true; G.plan = housePlan(); tone(330, 0.2, 'triangle', 0.04, 440);
+    toast('Turn to move the outline (green = room to build). Click to raise the house; Esc cancels.', 5000);
+  }
+  function raiseHouse() { // the click while placing: the logs drift into place, then the house stands
+    const pl = housePlan();
+    if (!pl.ok) { toast(pl.why, 3000); SFX.fizzle(); return; }
+    G.placing = false; P.logs -= HOUSE_LOGS; G.building = { ...pl, t0: G.time, px: P.x, py: P.y };
+    tone(220, 0.6, 'sine', 0.05, 440);
+  }
+  function finishHouse() {
+    const b = G.building; G.building = null;
+    const style = World.realmAt(Math.floor(P.x / TS), Math.floor(P.y / TS)).type.kind;
+    World.placeHouse(b.hx, b.hy, b.dir, style); World.set(...b.path, T.DIRT);
+    P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style });
+    if (window.View && View.reloadAt) View.reloadAt(b.hx, b.hy);
+    banner('Your house stands', 'Its grounds are safe like a village. You can wake here after fainting, and rest in its bed.'); SFX.level(); save();
   }
   function drink(k) {
     if (!k || !(P.items[k] > 0) || G.deadT > 0) return;
@@ -3048,6 +3064,8 @@ const Voice = {
     P.mana = Math.min(P.maxMana, P.mana + (2 + 0.25 * P.level) * (buffOn('arcana') ? 2.5 : 1) * dt);
     if (buffOn('vigor')) P.hp = Math.min(P.maxHp, P.hp + 0.8 * dt);
     if (P.maxMana !== Math.round((P.maxMana0 || P.maxMana) * (P.buffs.mana > 0 ? 1.5 : 1))) { applyStats(); P.mana = Math.min(P.mana, P.maxMana); } // the draught wore off: the bar shrinks back
+    if (G.placing) G.plan = housePlan(); // the outline follows where you face
+    if (G.building && G.time - G.building.t0 > 1.5) finishHouse();
     if (G.god) { P.hp = P.maxHp; P.mana = P.maxMana; P.stamina = 100; for (const k of ITEM_KEYS) P.items[k] = Math.max(P.items[k] || 0, 99); P.coins = Math.max(P.coins, 99999); } // god mode: potions and coins never run out
     P.breath = P.wade === 2 && !P.mount ? Math.max(0, P.breath - 12 * dt) : Math.min(100, P.breath + 40 * dt); // about 8 s of air in deep water
     if (P.mount && (P.mount.hp ?? HORSE_HP) < HORSE_HP) P.mount.hp = Math.min(HORSE_HP, P.mount.hp + 0.4 * dt); // the horse recovers slowly
@@ -3737,6 +3755,7 @@ const Voice = {
     if (bookOpen) return;
     if (MAP.open) { if (k === 'm' || k === 'escape') toggleMap(); return; }
     if (INV.open) { if (k === 'i' || k === 'escape') toggleInv(); else if (k === 'arrowdown' || k === 'arrowup' || k === 's' || k === 'w') $('invList').scrollTop += (k === 'arrowdown' || k === 's' ? 60 : -60); return; }
+    if (G.placing && k === 'escape') { G.placing = false; toast('Building cancelled.', 2000); return; }
     if (k === 'h' || k === 'escape') { toggleHelp(); return; }
     if (G.paused) return;
     if (k === 'm' && !e.repeat) { toggleMap(); return; }
@@ -9949,6 +9968,44 @@ function buildSkyIsland(isl) {
   const hl = halo('#ffd04a', 2.2, 2); hl.position.set(cx, A + 0.4, cz - 0.5); g.add(hl); g.userData.halo = hl;
   return g;
 }
+let planObj = null, logParts = null; // the house outline while placing, and the logs drifting into place
+const planOk = new THREE.MeshBasicMaterial({ color: '#7aff9a', transparent: true, opacity: 0.18, depthWrite: false }), planBad = new THREE.MeshBasicMaterial({ color: '#ff6a5a', transparent: true, opacity: 0.18, depthWrite: false });
+const planLineOk = new THREE.LineBasicMaterial({ color: '#9affb0' }), planLineBad = new THREE.LineBasicMaterial({ color: '#ff8a7a' });
+const logGeo = new THREE.CylinderGeometry(0.09, 0.09, 1.0, 6).rotateZ(Math.PI / 2), logMat = std({ color: '#7a5232', roughness: 0.9 });
+function updateBuild() {
+  const pl = G.placing && G.plan;
+  if (pl) {
+    if (!planObj) {
+      const box = new THREE.BoxGeometry(1, 1, 1);
+      planObj = new THREE.Group(); planObj.userData.box = new THREE.Mesh(box, planOk); planObj.userData.edge = new THREE.LineSegments(new THREE.EdgesGeometry(box), planLineOk);
+      planObj.userData.door = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.4, 0.8), planOk);
+      planObj.add(planObj.userData.box, planObj.userData.edge, planObj.userData.door); scene.add(planObj);
+    }
+    const w = pl.w + 1, d = pl.d + 1, cx = pl.hx + w / 2, cz = pl.hy + d / 2, gy = groundY(cx, cz), u = planObj.userData;
+    for (const o of [u.box, u.edge]) { o.scale.set(w, 3.6, d); o.position.set(cx, gy + 1.8, cz); }
+    const [dx, dz] = W.houseToWorld({ x: pl.hx, y: pl.hy, dir: pl.dir }, 2.5, 3.5); u.door.position.set(dx, groundY(dx, dz) + 0.7, dz);
+    u.box.material = u.door.material = pl.ok ? planOk : planBad; u.edge.material = pl.ok ? planLineOk : planLineBad;
+    planObj.visible = true;
+  } else if (planObj) planObj.visible = false;
+  const b = G.building;
+  if (b && !logParts) { // 30 logs lift from you and drift into the house's shape
+    logParts = [];
+    const w = b.w + 1, d = b.d + 1, sx = b.px / TS, sz = b.py / TS, sy = groundY(sx, sz) + 1;
+    for (let i = 0; i < 30; i++) {
+      const m = new THREE.Mesh(logGeo, logMat), tx = b.hx + 0.3 + Math.random() * (w - 0.6), tz = b.hy + 0.3 + Math.random() * (d - 0.6);
+      m.castShadow = true; scene.add(m);
+      logParts.push({ m, from: [sx + (Math.random() - 0.5) * 0.6, sy + Math.random() * 0.4, sz + (Math.random() - 0.5) * 0.6], to: [tx, groundY(tx, tz) + 0.2 + (i % 6) * 0.55, tz], delay: i * 0.025, spin: Math.random() * 6 });
+    }
+  }
+  if (logParts) {
+    if (!b) { for (const l of logParts) scene.remove(l.m); logParts = null; return; }
+    for (const l of logParts) {
+      const t = clamp((G.time - b.t0 - l.delay) / 1.2, 0, 1), e = t * t * (3 - 2 * t);
+      l.m.position.set(lerp(l.from[0], l.to[0], e), lerp(l.from[1], l.to[1], e) + Math.sin(t * Math.PI) * 2.2, lerp(l.from[2], l.to[2], e));
+      l.m.rotation.set(0, l.spin + t * 4, Math.sin(t * Math.PI) * 0.8);
+    }
+  }
+}
 function updateCastles() { // build what is near, drop what is far
   const cx = camera.position.x, cz = camera.position.z, want = new Map();
   for (const st of W.sitesNear(cx, cz, 200)) if (st.kind === 'castle') want.set(st.id, st);
@@ -10656,7 +10713,7 @@ window.View = {
     sky.position.copy(camera.position);
     stars.position.copy(camera.position);
     updateClouds();
-    updateLair(); updateCastles();
+    updateLair(); updateCastles(); updateBuild();
     moon.position.copy(camera.position).add(tmpV.set(-60, 90, -110));
     const px = P.x / TS, pz = P.y / TS;
     for (const rc of rchunks.values()) { const dx = rc.cx * CS + CS / 2 - px, dz = rc.cz * CS + CS / 2 - pz, near = propRange > 0 && dx * dx + dz * dz < (propRange + CS / 2) ** 2; for (const m of rc.small) m.visible = near; }
