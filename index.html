@@ -413,6 +413,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <label>Render distance (how far you see) <span><input type="range" data-key="view" min="2" max="6" step="1"><output></output></span></label>
       <label>Fog (haze) <select data-key="fog"><option value="none">None</option><option value="light">Light</option><option value="normal">Normal</option><option value="thick">Thick</option></select></label>
       <label>Pixel mode (retro low-res look) <input type="checkbox" data-key="pixel"></label>
+      <label>Extra detail (thicker grass, more flowers and pebbles, bushes, sharper image and shadows; needs a strong GPU) <input type="checkbox" data-key="detail"></label>
       <h3>Audio &amp; voice</h3>
       <label>Sound volume <span><input type="range" data-key="volume" min="0" max="1" step="0.05"><output></output></span></label>
       <label>Music volume <span><input type="range" data-key="music" min="0" max="1" step="0.05"><output></output></span></label>
@@ -1602,7 +1603,7 @@ const Voice = {
 (() => {
   let VW = 320; // overlay units: always 180 tall, width follows the window's aspect (see fit)
   const VH = 180, TS = 16, SAVE_KEY = 'incant-save-v5', SETTINGS_KEY = 'incant-settings';
-  const SETTINGS = Object.assign({ sens: 1, invertY: false, fov: 60, quality: 'high', volume: 0.8, music: 0.6, fullscreen: true, pixel: false, view: 3, fog: 'normal', ptt: true },
+  const SETTINGS = Object.assign({ sens: 1, invertY: false, fov: 60, quality: 'high', volume: 0.8, music: 0.6, fullscreen: true, pixel: false, detail: false, view: 3, fog: 'normal', ptt: true },
     JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
   const $ = (id) => document.getElementById(id);
   const cv = $('game'), ctx = cv.getContext('2d');
@@ -9075,7 +9076,7 @@ const BIOME_LEAF = {
 const MUSH = [[0.85, 0.25, 0.25], [0.55, 0.35, 0.9], [0.3, 0.75, 0.8], [0.95, 0.6, 0.3]].map((a) => new THREE.Color(...a));
 const WHITE = new THREE.Color(1, 1, 1);
 function chunkProps(cx, cz) {
-  const items = { grass: [], flowerStem: [], petal: [], pebble: [], trunk: [], canopy: [], pine: [], pineTrunk: [], rock: [], wall: [], bridge: [], leafTint: [], cactus: [], shroomStem: [], shroomCap: [], snag: [], pineBare: [] }, trees = [];
+  const items = { bush: [], grass: [], flowerStem: [], petal: [], pebble: [], trunk: [], canopy: [], pine: [], pineTrunk: [], rock: [], wall: [], bridge: [], leafTint: [], cactus: [], shroomStem: [], shroomCap: [], snag: [], pineBare: [] }, trees = [];
   for (let y = cz * CS; y < cz * CS + CS; y++) for (let x = cx * CS; x < cx * CS + CS; x++) {
     const t = W.get(x, y), r = hash2(x, y, 501), r2 = hash2(x, y, 502), r3 = hash2(x, y, 503), px0 = x + 0.5, pz0 = y + 0.5;
     const at = (px, pz) => ({ x: px, y: groundY(px, pz), z: pz });
@@ -9112,24 +9113,28 @@ function chunkProps(cx, cz) {
       items.bridge.push({ x: px0, y: 0.06, z: pz0 });
     } else if (t === T.GRASS || t === T.FLOWER) {
       const gt = BIOME_TINT[W.biome(x, y)];
-      if (r > 0.08) for (let k = 0; k < 2; k++) {
+      const DET = !!CFG.detail;
+      if (r > 0.08) for (let k = 0; k < (DET ? 5 : 2); k++) { // extra detail: a thicker sward
         const p = at(x + 0.15 + hash2(x, y, 510 + k) * 0.7, y + 0.15 + hash2(x, y, 520 + k) * 0.7), sc = 0.8 + hash2(x, y, 530 + k) * 0.4;
         items.grass.push({ ...p, rot: hash2(x, y, 540 + k) * 6.28, s: [sc, sc * (0.8 + r3 * 0.5), sc], c: new THREE.Color(lerp(0.85, 1.15, r2) * gt[0], lerp(0.9, 1.1, r3) * gt[1], lerp(0.8, 1, r) * gt[2]) });
       }
-      const flowers = t === T.FLOWER ? 4 : r3 < 0.06 ? 1 : 0;
+      const flowers = t === T.FLOWER ? (DET ? 7 : 4) : r3 < (DET ? 0.16 : 0.06) ? 1 : 0;
       for (let k = 0; k < flowers; k++) {
         const p = at(x + 0.1 + hash2(x, y, 550 + k) * 0.8, y + 0.1 + hash2(x, y, 560 + k) * 0.8), rot = hash2(x, y, 570 + k) * 6.28;
         items.flowerStem.push({ ...p, rot });
         items.petal.push({ ...p, rot, c: PETALS[(hash2(x, y, 580 + k) * PETALS.length) | 0] });
       }
-      if (r2 < 0.04) items.pebble.push({ ...at(x + r * 0.8 + 0.1, y + r3 * 0.8 + 0.1), rot: r * 6.28, s: [1, 0.7, 1] });
+      if (r2 < (DET ? 0.12 : 0.04)) items.pebble.push({ ...at(x + r * 0.8 + 0.1, y + r3 * 0.8 + 0.1), rot: r * 6.28, s: [1, 0.7, 1] });
+      if (DET && r < 0.07) { const sc = 0.7 + r3 * 0.7; items.bush.push({ ...at(x + 0.2 + r2 * 0.6, y + 0.2 + r3 * 0.6), rot: r2 * 6.28, s: [sc, sc * (0.7 + r * 3), sc], c: new THREE.Color(lerp(0.75, 1.1, r3) * gt[0], lerp(0.85, 1.1, r2) * gt[1], lerp(0.7, 1, r) * gt[2]) }); } // bushes in the meadows
     } else if ((t === T.SAND && r < 0.08) || ((t === T.SNOW || t === T.DIRT) && r < 0.03)) {
       items.pebble.push({ ...at(x + r2 * 0.8 + 0.1, y + r3 * 0.8 + 0.1), rot: r * 6.28, s: [1 + r3, 0.7, 1 + r2] });
     }
   }
   return { items, trees };
 }
+const bushGeo = (() => { const g = mergeGeometries([0, 1, 2, 3].map((k) => lumpy(0.28 - k * 0.03, 1, 0.35, 300 + k).translate([0, 0.18, -0.16, 0.05][k], 0.22 + (k % 2) * 0.08, [0, 0.1, -0.05, -0.18][k]))); return colorize(g, (c, x, y) => c.setRGB(0.06 + y * 0.12, 0.2 + y * 0.32, 0.05 + y * 0.05)); })(); // a low leafy shrub (extra detail)
 const PROP_KINDS = [ // [items key, geometry, material, casts shadow, small (distance-culled by the quality setting)]
+  ['bush', bushGeo, M.leaves, false, true],
   ['grass', grassGeo, M.grass, false, true], ['flowerStem', stemGeo, M.stem, false, true], ['petal', petalGeo, M.petal, false, true],
   ['pebble', pebbleGeo, M.pebble, false, true], ['trunk', trunkGeo, M.bark, true], ['canopy', canopyGeo, M.leaves, true],
   ['pineTrunk', pineTrunkGeo, M.bark, true], ['pine', pineGeo, M.pine, true], ['rock', rockGeo, M.rock, true],
@@ -10212,6 +10217,7 @@ const QUALITY = {
   medium: { pr: 1, shadow: 1024, bloom: true, smaa: true, props: 28 },
   high: { pr: Math.min(devicePixelRatio, 1.5), shadow: 2048, bloom: true, smaa: true, props: 38 },
 };
+let lastDetail = !!CFG.detail; // the chunks first built already used this
 function applySettings() {
   const q = QUALITY[CFG.quality] || QUALITY.high;
   lastW = 0; // force resize() to rebuild targets at the new pixel ratio
@@ -10219,13 +10225,15 @@ function applySettings() {
   document.body.classList.toggle('pixel', !!CFG.pixel); // swaps the UI font (see --font)
   grade.uniforms.uPixel.value = CFG.pixel ? 1 : 0;
   sun.castShadow = q.shadow > 0;
-  if (q.shadow && sun.shadow.mapSize.x !== q.shadow) {
-    sun.shadow.mapSize.set(q.shadow, q.shadow);
+  const shq = q.shadow && CFG.detail ? 4096 : q.shadow; // extra detail: crisper shadows
+  if (shq && sun.shadow.mapSize.x !== shq) {
+    sun.shadow.mapSize.set(shq, shq);
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   }
   bloom.enabled = q.bloom && !CFG.pixel; // at ~240 lines bloom smears over the whole screen
   smaa.enabled = q.smaa && !CFG.pixel;
-  propRange = q.props;
+  propRange = q.props * (CFG.detail ? 1.4 : 1); // extra detail: small plants reach farther
+  if (!!CFG.detail !== lastDetail) { lastDetail = !!CFG.detail; for (const k of [...rchunks.keys()]) unloadChunk(k); } // rebuild the land with (or without) the extra plants
   LOAD_R = Math.max(2, Math.min(6, CFG.view || 3)); UNLOAD_R = LOAD_R + 1; // farther chunks stream in over the next frames
 }
 let lastW = 0, lastH = 0;
@@ -10233,7 +10241,7 @@ function resize() {
   const w = canvas.clientWidth || 1280, h = canvas.clientHeight || 720;
   if (w === lastW && h === lastH) return;
   lastW = w; lastH = h;
-  const pr = CFG.pixel ? Math.min(1, 240 / h) : (QUALITY[CFG.quality] || QUALITY.high).pr; // pixel mode: ~240 lines tall
+  const pr = CFG.pixel ? Math.min(1, 240 / h) : CFG.detail ? Math.min(devicePixelRatio, 2) : (QUALITY[CFG.quality] || QUALITY.high).pr; // extra detail: full sharpness // pixel mode: ~240 lines tall
   renderer.setPixelRatio(pr);
   composer.setPixelRatio(pr);
   renderer.setSize(w, h, false);
