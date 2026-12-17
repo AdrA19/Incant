@@ -1810,7 +1810,7 @@ const Voice = {
     might: { name: 'Might tonic', short: 'Might', col: '#c070ff', desc: 'Spells and sword hit harder for 45 s.' },
   };
   const ITEM_KEYS = ['heal', 'mana', 'swift', 'might'];
-  function giveCoins(n, x = P.x, y = P.y) { if (n > 0 && !G.god) { // god mode earns no coins P.coins += n; floatText(x, y - 20, `+${n} coins`, '#f0c040'); tone(1320, 0.06, 'square', 0.02); tone(1760, 0.12, 'square', 0.02, null, 0.06); } }
+  function giveCoins(n, x = P.x, y = P.y) { if (n > 0 && !G.god) { /* god mode earns no coins */ P.coins += n; floatText(x, y - 20, `+${n} coins`, '#f0c040'); tone(1320, 0.06, 'square', 0.02); tone(1760, 0.12, 'square', 0.02, null, 0.06); } }
   function giveItem(k, n = 1, x = P.x, y = P.y) { P.items[k] = (P.items[k] || 0) + n; floatText(x, y - 14, `+${n} ${ITEMS[k].name}`, ITEMS[k].col); }
   function holdItem(k) { if (P.items[k] > 0) setWeapon(k); else SFX.fizzle(); }
   function holdBook(id) {
