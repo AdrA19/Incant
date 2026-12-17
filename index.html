@@ -2569,11 +2569,12 @@ const Voice = {
   function kill(e) {
     e.dead = true;
     const tx0 = Math.floor(e.x / TS), ty0 = Math.floor(e.y / TS);
-    const hasDamagingSpell = () => [...P.known].some((id) => SPELLS[id] && !SPELLS[id].special && CAT_OF[id] === 'curse');
-    if (!hasDamagingSpell() && e.type === 'slime' && !P.books.length && !G.pickups.some((q) => q.type === 'book')) {
-      const first = ORDER.filter((id) => !SPELLS[id].special && SPELLS[id].rank === 2 && CAT_OF[id] === 'curse');
+    const hasDamagingSpell = () => [...P.known].some((id) => SPELLS[id] && !SPELLS[id].special && CAT_OF[SPELLS[id].shape] === 'curse');
+    const hasPendingDamagingBook = () => P.books.some((id) => SPELLS[id] && !SPELLS[id].special && SPELLS[id].rank === 2 && CAT_OF[SPELLS[id].shape] === 'curse');
+    if (!hasDamagingSpell() && !hasPendingDamagingBook() && e.type === 'slime') {
+      const first = ORDER.filter((id) => !SPELLS[id].special && SPELLS[id].rank === 2 && CAT_OF[SPELLS[id].shape] === 'curse');
       const id = first[(Math.random() * first.length) | 0];
-      if (id) setTimeout(() => dropBook(tx0, ty0, id, 'The slime dropped a rank 2 damaging spell book. Walk over it.'), 600);
+      if (id && !G.pickups.some((q) => q.type === 'book' && q.spell === id)) setTimeout(() => dropBook(tx0, ty0, id, 'The slime dropped a rank 2 damaging spell book. Walk over it.'), 600);
     } else if (hasDamagingSpell() && Math.random() < 0.35) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, rankFor(e.lvl)), `The level ${e.lvl} ${SPECIES[e.type].toLowerCase()} dropped a spell book.`), 600); // 35%; the book's rank follows the foe's level (rankFor)
     if ((e.type === 'wolf' || e.type === 'bat') && !P.known.has('befriend') && !P.books.includes('befriend') && !G.pickups.some((q) => q.type === 'book' && q.spell === 'befriend') && Math.random() < 0.30) setTimeout(() => dropBook(tx0, ty0, 'befriend', 'The wolf or bat dropped Amicora. Walk over it.'), 600);
     const cols = { slime: ['#5cc95c', '#9ef09e', '#ffffff'], brute: ['#6a7a5a', '#9a9a8a', '#ffffff'], wolf: ['#8a8a8a', '#cfcfcf', '#ffffff'], archer: ['#e8dcc0', '#ffffff', '#bdb4a2'], bat: ['#4a3a4a', '#8a6a8a', '#ffffff'], serpent: ['#2a6a6a', '#7ad0c0', '#ffffff'], dragon: ['#ff7a20', '#ffd27a', '#7a1e16'] }[e.type] || ['#7fb2ff', '#e8f4ff', '#ffffff'];
