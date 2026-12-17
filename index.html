@@ -1956,7 +1956,7 @@ const Voice = {
     const b = G.building; G.building = null;
     const style = World.realmAt(Math.floor(P.x / TS), Math.floor(P.y / TS)).type.kind;
     World.placeHouse(b.hx, b.hy, b.dir, style); World.set(...b.path, T.DIRT);
-    P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style });
+    P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style }); P.loot.add(b.hx + ',' + b.hy); // your own house has no treasure chest (it would be free coins)
     if (window.View && View.reloadAt) View.reloadAt(b.hx, b.hy);
     banner('Your house stands', 'Its grounds are safe like a village. You can wake here after fainting, and rest in its bed.'); SFX.level(); save();
   }
@@ -3710,7 +3710,7 @@ const Voice = {
       World.applyMods(d.mods || {});
       P.buffs = d.buffs || (d.buff ? { [d.buff.kind]: d.buff.t } : {}); // older saves held one effect
       if (d.ex) World.importExplored(d.ex);
-      P.quest = d.quest || null; P.questsDone = d.qd || 0; P.loot = new Set(d.loot || []);
+      P.quest = d.quest || null; P.questsDone = d.qd || 0; P.loot = new Set(d.loot || []); for (const b of P.built) P.loot.add(b.x + ',' + b.y); // built houses hold no treasure chest
       P.x = d.x; P.y = d.y;
       G.time = Number.isFinite(d.time) ? d.time : 0; // the clock, day and season carry over
       P.hasBroom = !!d.broom;
