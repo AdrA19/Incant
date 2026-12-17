@@ -362,7 +362,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <h3>10. Water and mountains</h3>
       <p>You can wade into water and swim in deep water, but your air (AIR bar) runs out there. Mountains are climbable; rocks are low and smooth enough to walk over.</p>
       <h3>11. Chopping and building</h3>
-      <p>Buy an axe from a blacksmith, hold it (3) and click beside a tree: three blows fell it for logs. The axe also strikes foes in front of you. With 30 logs, face open ground and say or type "timber rise" to raise a house, door toward you. You can wake there after fainting.</p>
+      <p>Buy an axe from a blacksmith, hold it (3) and click beside a tree: three blows fell it for logs. The axe also strikes foes in front of you. With 30 logs, face open ground and say or type "timber rise" to raise a house, door toward you. Its grounds are safe like a village: monsters keep away, and you can wake there after fainting.</p>
       <h3>12. Dungeons and castles</h3>
       <p>Dungeons are dim halls with a guardian and a chest. Castles are walled towns held by a Castellan and guards: defeat the Castellan to free the town and open its hoard. Far away, castles float on clouds: fly up, land with B, and face their lord for the greatest treasure.</p>
       <h3>13. The dragon</h3>
@@ -653,6 +653,7 @@ const World = {
     const R = this.ruins;
     if (R && x > R.x0 && x < R.x1 && y > R.y0 && y < R.y1) return 1;
     if ((x - 64) ** 2 + (y - 64) ** 2 < 121) return 2;
+    for (const h of this.houses) if (h.built && (x - h.x - 2) ** 2 + (y - h.y - 2) ** 2 < 64) return 2; // a house you built is safe ground, like a village (8 tiles round)
     const st = this.siteAt(x, y);
     if (!st) return 0;
     if (st.kind === 'village' || (st.kind === 'castle' && st.town && this.freed(st.id))) return 2; // a castle town is a village once its lord falls
