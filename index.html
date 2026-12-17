@@ -10860,7 +10860,24 @@ function syncPlayer(dt) {
   wiz.body.rotation.x = swim ? 1.15 : rest ? -0.12 : 0;
   if (swim) { const st = G.time * 5; wiz.armL.rotation.x = Math.sin(st) * 1.6 - 1.2; wiz.armR.rotation.x = Math.sin(st + Math.PI) * 1.6 - 1.2; wiz.armL.rotation.z = 0; }
   if (rest) { wiz.body.position.y -= 0.32; wiz.armL.rotation.x = wiz.armR.rotation.x = -0.45; }
-  else if (saddle) wiz.body.position.y -= 0.1;
+  else if (saddle) wiz.body.position.y -= 0.22;
+  if (!wiz.legs) { // legs that show only when you sit (the robe hides them otherwise)
+    wiz.legs = []; const lm = std({ color: '#2c1d5a', roughness: 0.8 }), bm = std({ color: '#3a2618', roughness: 0.8 });
+    for (const sd of [-1, 1]) {
+      const hip = new THREE.Group(), knee = new THREE.Group(); hip.position.set(sd * 0.08, 0.3, 0.02); knee.position.set(0, 0, 0.3);
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.07, 0.16), bm); boot.position.set(0, -0.29, 0.04);
+      knee.add(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.28, 8).translate(0, -0.14, 0), lm), boot);
+      hip.add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.3, 8).rotateX(Math.PI / 2).translate(0, 0, 0.15), lm), knee);
+      wiz.body.add(hip); wiz.legs.push({ hip, knee, sd });
+    }
+  }
+  const pose = swim ? null : rest ? 'ground' : P.mount ? 'horse' : P.fly || P.flyDown ? 'broom' : null;
+  for (const L of wiz.legs) {
+    L.hip.visible = !!pose; if (!pose) continue;
+    if (pose === 'ground') { L.hip.rotation.set(0, L.sd * 0.12, 0); L.knee.rotation.set(-Math.PI / 2, 0, 0); } // stretched out on the ground
+    else if (pose === 'horse') { L.hip.rotation.set(0.9, L.sd * 0.55, 0); L.knee.rotation.set(-0.35, 0, 0); } // astride the saddle
+    else { L.hip.rotation.set(0.12, L.sd * 0.08, 0); L.knee.rotation.set(0.15, 0, 0); } // knees bent on the broom
+  }
   const k = casting ? 1 - (G.time - P.castT) / 0.35 : 0;
   wiz.orbMat.color.set(casting ? P.castCol : window.INCANT.look.orb).multiplyScalar(1.5 + k * 5); // your staff light, flashing the spell's colour while casting
   wiz.orbHalo.material.color.copy(wiz.orbMat.color).multiplyScalar(0.5);
