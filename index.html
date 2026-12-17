@@ -386,7 +386,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <h3>13. The dragon</h3>
       <p>Your final quest. Its lair is very far away and unmarked until a strong monster (level 12 or more) drops a scorched map. Then follow the red mark on your compass and map.</p>
       <h3>14. Companions, brewing and festivals</h3>
-      <p>Aim your wand at a wolf or bat and say Amicora (or "befriend beast"), a spell you know from the start: it becomes your named companion, follows and fights at your side, and gains maximum health as you level. Monsters drop ingredients; in a house you built, the cauldron brews potions from them and can hone your sword or tune your wand. Every seventh night a blood moon brings twice the monsters; the first two days of autumn are the harvest festival, when shops are 30% cheaper.</p>
+      <p>Aim your wand at a wolf or bat and say Amicora (or "befriend beast") after learning it. Wolf and bat kills have a 30% chance to drop its book. It becomes your named companion, follows and fights at your side, and gains maximum health as you level. Monsters drop ingredients; in a house you built, the cauldron brews potions from them and can hone your sword or tune your wand. Every seventh night a blood moon brings twice the monsters; the first two days of autumn are the harvest festival, when shops are 30% cheaper.</p>
       <h3>15. Fishing, gardens and snow</h3>
       <p>Village shops sell a fishing rod (key 0): face water, click to cast, and click again the moment it bites. Eat fish from your inventory or sell them. Your house's planter grows three herbs a day for the cauldron. In winter, villagers start snowball fights: with the wand in hand, click to throw back.</p>
       <h3>16. Apparition</h3>
@@ -2569,8 +2569,13 @@ const Voice = {
   function kill(e) {
     e.dead = true;
     const tx0 = Math.floor(e.x / TS), ty0 = Math.floor(e.y / TS);
-    if (!P.known.size && e.type === 'slime' && !P.books.length && !G.pickups.some((q) => q.type === 'book')) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, 0, ORDER[0]), 'The slime dropped a spell book. Walk over it.'), 600);
-    else if (P.known.size && Math.random() < 0.35) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, rankFor(e.lvl)), `The level ${e.lvl} ${SPECIES[e.type].toLowerCase()} dropped a spell book.`), 600); // 35%; the book's rank follows the foe's level (rankFor)
+    const hasDamagingSpell = () => [...P.known].some((id) => SPELLS[id] && !SPELLS[id].special && CAT_OF[id] === 'curse');
+    if (!hasDamagingSpell() && e.type === 'slime' && !P.books.length && !G.pickups.some((q) => q.type === 'book')) {
+      const first = ORDER.filter((id) => !SPELLS[id].special && SPELLS[id].rank === 2 && CAT_OF[id] === 'curse');
+      const id = first[(Math.random() * first.length) | 0];
+      if (id) setTimeout(() => dropBook(tx0, ty0, id, 'The slime dropped a rank 2 damaging spell book. Walk over it.'), 600);
+    } else if (hasDamagingSpell() && Math.random() < 0.35) setTimeout(() => dropBook(tx0, ty0, chooseSpell(tx0, ty0, rankFor(e.lvl)), `The level ${e.lvl} ${SPECIES[e.type].toLowerCase()} dropped a spell book.`), 600); // 35%; the book's rank follows the foe's level (rankFor)
+    if ((e.type === 'wolf' || e.type === 'bat') && !P.known.has('befriend') && !P.books.includes('befriend') && !G.pickups.some((q) => q.type === 'book' && q.spell === 'befriend') && Math.random() < 0.30) setTimeout(() => dropBook(tx0, ty0, 'befriend', 'The wolf or bat dropped Amicora. Walk over it.'), 600);
     const cols = { slime: ['#5cc95c', '#9ef09e', '#ffffff'], brute: ['#6a7a5a', '#9a9a8a', '#ffffff'], wolf: ['#8a8a8a', '#cfcfcf', '#ffffff'], archer: ['#e8dcc0', '#ffffff', '#bdb4a2'], bat: ['#4a3a4a', '#8a6a8a', '#ffffff'], serpent: ['#2a6a6a', '#7ad0c0', '#ffffff'], dragon: ['#ff7a20', '#ffd27a', '#7a1e16'] }[e.type] || ['#7fb2ff', '#e8f4ff', '#ffffff'];
     burst(e.x, e.y - 6, cols, 18, 55, 0.6);
     SFX.kill(); gainXp(e.xp);
@@ -4193,7 +4198,7 @@ const Voice = {
       if (!d || d.v !== 4) return false;
       World.gen(d.seed); // same seed -> same world and spells, then replay the saved tile changes
       genSpells(d.seed); genSpecies(d.seed);
-      P.known = new Set(d.known); P.known.add('befriend'); if (d.apparate) P.known.add('apparate'); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', 'axe', 'rod', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.hasRod = !!d.rod; P.fish = d.fish || 0; P.canApparate = !!d.apparate; P.ingr = d.ingr || {}; P.hasAxe = !!d.axe; P.logs = d.logs || 0; P.built = d.built || [];
+      P.known = new Set(d.known); if (d.apparate) P.known.add('apparate'); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', 'axe', 'rod', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.hasRod = !!d.rod; P.fish = d.fish || 0; P.canApparate = !!d.apparate; P.ingr = d.ingr || {}; P.hasAxe = !!d.axe; P.logs = d.logs || 0; P.built = d.built || [];
       for (const b of P.built) {
         const h = { x: b.x, y: b.y, dir: b.dir, style: b.style, secondStory: !!b.secondStory, built: true };
         if (Number.isFinite(b.bh)) h.bh = b.bh;
@@ -4451,7 +4456,7 @@ const Voice = {
     if (typed) seed = /^-?\d+$/.test(typed) ? +typed | 0 : [...typed].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261) | 0;
     World.gen(seed);
     genSpells(seed); genSpecies(seed);
-    P.known = new Set(['befriend']); P.weapon = 'sword'; // no attack spells yet: your first slime gives one (befriending you know from the start)
+    P.known = new Set(); P.weapon = 'sword'; // no spells yet: the first slime gives a guaranteed rank 2 damaging spell
     syncSpellWords();
   }
   $('voicenote').textContent = Voice.supported
