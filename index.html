@@ -297,7 +297,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
       <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
-      <p>1: wand (spells) &middot; 2: sword &middot; 3-6: hold a potion &middot; 7: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; B or 8: broomstick (Space up, C down) &middot; 9: axe &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
+      <p>1: wand (spells) &middot; 2: sword &middot; 3: axe &middot; 4-7: hold a potion &middot; 8: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; B or 9: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
     </details>
     <p id="voicenote" class="hint"></p>
   </div>
@@ -307,7 +307,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     <div class="box">
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock, or drag) &middot; Wheel: zoom</p>
       <p>Speak a spell &middot; Enter: type it &middot; Tab: spellbook &middot; Space: jump &middot; Shift: dodge &middot; Click: sword &middot; T: talk / enter / use &middot; R: ride &middot; B: broom</p>
-      <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3-6: potions &middot; 7: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; V: hold to speak &middot; H / Esc: close</p>
+      <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3: axe &middot; 4-7: potions &middot; 8: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; V: hold to speak &middot; H / Esc: close</p>
     </div>
     <div class="btnrow"><button id="helpLook" class="btn">Wizard</button><button id="helpSettings" class="btn">Settings</button><button id="resetBtn">New world</button></div>
   </div>
@@ -2601,7 +2601,7 @@ const Voice = {
     if (P.mount) toggleRide();
     const g0 = World.groundH(P.x / TS, P.y / TS); P.alt = g0 + P.z; P.flyH = Math.max(g0 + FLY_H, P.alt); // altitude above sea level, not above the ground
     P.fly = true; P.sky = null; P.vz = 0; tone(330, 0.3, 'sine', 0.04, 660);
-    toast('Flying! Hold Space to climb, C to sink, B (or 8) to land.', 4000);
+    toast('Flying! Hold Space to climb, C to sink, B (or 9) to land.', 4000);
   }
   function toggleRide() {
     if (P.fly || P.flyDown) return;
@@ -3348,7 +3348,7 @@ const Voice = {
         + list.map((w, i) => i === 0 ? '' : `<div class="invrow${i <= have ? ' on' : i > SHOP.tier || P.coins < w.price ? ' dim' : ''}" data-gear="${i}"><span><b>${w.name}</b>${SHOP.kind === 'smith' ? ` <small>${w.dmg} damage</small>` : ''}<br><i>${w.d}</i></span><span>${i <= have ? 'Owned' : i > SHOP.tier ? 'Not sold here' : w.price + ' coins'}</span></div>`).join('')
         + `<p class="hint">You carry: ${list[have].name}. Finer work is sold in more dangerous regions.</p>`
         + (SHOP.kind === 'wand' ? broomRow() : '')
-        + (SHOP.kind === 'smith' ? `<div class="invrow${P.hasAxe ? ' on' : P.coins < 40 ? ' dim' : ''}" data-axe="1"><span><b>Woodsman's axe</b><br><i>Chop trees for logs (key 9). ${HOUSE_LOGS} logs and the words "timber rise" raise a house.</i></span><span>${P.hasAxe ? 'Owned' : '40 coins'}</span></div>` : '');
+        + (SHOP.kind === 'smith' ? `<div class="invrow${P.hasAxe ? ' on' : P.coins < 40 ? ' dim' : ''}" data-axe="1"><span><b>Woodsman's axe</b><br><i>Chop trees for logs (key 3). ${HOUSE_LOGS} logs and the words "timber rise" raise a house.</i></span><span>${P.hasAxe ? 'Owned' : '40 coins'}</span></div>` : '');
       return;
     }
     $('shopList').innerHTML = `<h3>Potions <span style="float:right"><i class="ic coin"></i>${P.coins} coins</span></h3>` + ITEM_KEYS.map((k) =>
@@ -3367,7 +3367,7 @@ const Voice = {
   $('shopList').addEventListener('click', (e) => {
     if (e.target.closest('[data-axe]')) {
       if (P.hasAxe || P.coins < 40) { SFX.fizzle(); return; }
-      P.coins -= 40; P.hasAxe = true; SFX.learn(); toast('You bought an axe. Press 9 to hold it, click by a tree to chop.', 4000); buildShop(); save();
+      P.coins -= 40; P.hasAxe = true; SFX.learn(); toast('You bought an axe. Press 3 to hold it, click by a tree to chop.', 4000); buildShop(); save();
       return;
     }
     if (e.target.closest('[data-broom]')) {
@@ -3400,14 +3400,14 @@ const Voice = {
     $('invList').innerHTML = `<h3>Training <span style="float:right">${P.points || 0} point${P.points === 1 ? '' : 's'} to spend</span></h3>` + Object.entries(TRAIN).map(([k, [name, eff]]) => row('t:' + k, `<b>${name}</b> <small>${P.stats[k]}</small><br><i>${eff} per point</i>`, P.points > 0 ? '+1' : '', P.points > 0 ? '' : 'dim')).join('')
       + `<h3>Purse</h3>` + row('', '<i class="ic coin"></i> <b>Coins</b><br><i>From monsters, chests and quests. Spend them at village shops.</i>', `${P.coins}`)
       + row('', `<b>Logs</b><br><i>Chop trees with an axe. ${HOUSE_LOGS} logs and the words "timber rise" raise a house.</i>`, `${P.logs}`)
-      + (P.hasAxe ? row('w:axe', `<b>Woodsman's axe</b> <small>9</small><br><i>Click by a tree: three blows fell it.</i>`, P.weapon === 'axe' ? 'In hand' : 'Equip', P.weapon === 'axe' ? 'on' : '') : '')
+      + (P.hasAxe ? row('w:axe', `<b>Woodsman's axe</b> <small>3</small><br><i>Click by a tree: three blows fell it.</i>`, P.weapon === 'axe' ? 'In hand' : 'Equip', P.weapon === 'axe' ? 'on' : '') : '')
       + '<h3>Weapons</h3>'
       + row('w:wand', `<i class="ic wand" style="--c:${LOOK.orb}"></i> <b>${WANDS[P.gear.wand].name}</b> <small>1</small><br><i>Casts the spells you speak or type.</i>`, P.weapon === 'wand' ? 'In hand' : 'Equip', P.weapon === 'wand' ? 'on' : '')
       + row('w:sword', `<i class="ic sword"></i> <b>${SWORDS[P.gear.sword].name}</b> <small>2</small><br><i>Click to swing: ${SWORDS[P.gear.sword].dmg} damage, up to 3 foes.</i>`, P.weapon === 'sword' ? 'In hand' : 'Equip', P.weapon === 'sword' ? 'on' : '')
-      + (P.hasBroom ? row('b', '<b>Broomstick</b> <small>B</small><br><i>Fly over forests, water and walls. Space climbs, C sinks.</i>', P.fly ? 'Land' : 'Fly', P.fly ? 'on' : '') : '')
+      + (P.hasBroom ? row('b', '<b>Broomstick</b> <small>B / 9</small><br><i>Fly over forests, water and walls. Space climbs, C sinks.</i>', P.fly ? 'Land' : 'Fly', P.fly ? 'on' : '') : '')
       + '<h3>Potions</h3>'
-      + ITEM_KEYS.map((k, i) => row('p:' + i, `<i class="ic pot" style="--c:${ITEMS[k].col}"></i> <b>${ITEMS[k].name}</b> <small>${i + 3}</small><br><i>${ITEMS[k].desc} Hold it, then click to drink.</i>`, P.items[k] ? `${P.items[k]} &middot; ${P.weapon === k ? 'In hand' : 'Hold'}` : 'None', P.weapon === k ? 'on' : P.items[k] ? '' : 'dim')).join('')
-      + (P.books.length ? '<h3>Spell books (unread)</h3>' + P.books.map((id) => row('r:' + id, `<i class="ic book"></i> <b>${SPELLS[id].name}</b> <small>rank ${SPELLS[id].rank} &middot; 7</small><br><i>Hold it, click to open, then read both words aloud.</i>`, P.weapon === 'book' && P.bookSel === id ? 'In hand' : 'Hold', P.weapon === 'book' && P.bookSel === id ? 'on' : '')).join('') : '')
+      + ITEM_KEYS.map((k, i) => row('p:' + i, `<i class="ic pot" style="--c:${ITEMS[k].col}"></i> <b>${ITEMS[k].name}</b> <small>${i + 4}</small><br><i>${ITEMS[k].desc} Hold it, then click to drink.</i>`, P.items[k] ? `${P.items[k]} &middot; ${P.weapon === k ? 'In hand' : 'Hold'}` : 'None', P.weapon === k ? 'on' : P.items[k] ? '' : 'dim')).join('')
+      + (P.books.length ? '<h3>Spell books (unread)</h3>' + P.books.map((id) => row('r:' + id, `<i class="ic book"></i> <b>${SPELLS[id].name}</b> <small>rank ${SPELLS[id].rank} &middot; 8</small><br><i>Hold it, click to open, then read both words aloud.</i>`, P.weapon === 'book' && P.bookSel === id ? 'In hand' : 'Hold', P.weapon === 'book' && P.bookSel === id ? 'on' : '')).join('') : '')
       + '<h3>Magic</h3>'
       + row('book', `<b>Spellbook</b> <small>Tab</small><br><i>${known} of ${ORDER.length} spells learned in this world.</i>`, 'Open')
       + Object.entries(P.buffs).map(([k, t]) => row('', `<b>${k[0].toUpperCase() + k.slice(1)}</b><br><i>Active blessing or tonic.</i>`, Math.ceil(t) + ' s')).join('');
@@ -3569,10 +3569,10 @@ const Voice = {
     if (bossE) { $('bossname').textContent = `${bossE.boss.name}, level ${bossE.lvl}`; $('bossfill').style.width = (Math.max(0, bossE.hp) / bossE.maxHp * 100) + '%'; }
     const it = `<div class="slot${P.weapon === 'wand' ? ' on' : ''}"><kbd>1</kbd><i class="ic wand" style="--c:${LOOK.orb}"></i><em>Wand</em></div>`
       + `<div class="slot${P.weapon === 'sword' ? ' on' : ''}"><kbd>2</kbd><i class="ic sword"></i><em>Sword</em></div>`
-      + ITEM_KEYS.map((k, i) => `<div class="slot${P.weapon === k ? ' on' : ''}${P.items[k] ? '' : ' dim'}"><kbd>${i + 3}</kbd><i class="ic pot" style="--c:${ITEMS[k].col}"></i><b>${P.items[k] || 0}</b><em>${ITEMS[k].short}</em></div>`).join('')
-      + `<div class="slot${P.weapon === 'book' ? ' on' : ''}${P.books.length ? '' : ' dim'}"><kbd>7</kbd><i class="ic book"></i><b>${P.books.length}</b><em>Book</em></div>`
-      + (P.hasBroom ? `<div class="slot${P.fly ? ' on' : ''}"><kbd>8</kbd><i class="ic broom"></i><em>Broom</em></div>` : '')
-      + (P.hasAxe ? `<div class="slot${P.weapon === 'axe' ? ' on' : ''}"><kbd>9</kbd><i class="ic axe"></i><b>${P.logs}</b><em>Axe</em></div>` : '')
+      + (P.hasAxe ? `<div class="slot${P.weapon === 'axe' ? ' on' : ''}"><kbd>3</kbd><i class="ic axe"></i><b>${P.logs}</b><em>Axe</em></div>` : '')
+      + ITEM_KEYS.map((k, i) => `<div class="slot${P.weapon === k ? ' on' : ''}${P.items[k] ? '' : ' dim'}"><kbd>${i + 4}</kbd><i class="ic pot" style="--c:${ITEMS[k].col}"></i><b>${P.items[k] || 0}</b><em>${ITEMS[k].short}</em></div>`).join('')
+      + `<div class="slot${P.weapon === 'book' ? ' on' : ''}${P.books.length ? '' : ' dim'}"><kbd>8</kbd><i class="ic book"></i><b>${P.books.length}</b><em>Book</em></div>`
+      + (P.hasBroom ? `<div class="slot${P.fly ? ' on' : ''}"><kbd>9</kbd><i class="ic broom"></i><em>Broom</em></div>` : '')
       + `<div class="purse"><i class="ic coin"></i>${P.coins}</div>`;
     if (it !== lastItems) { $('items').innerHTML = it; lastItems = it; }
     if ($('quest').textContent !== ql) $('quest').textContent = ql;
@@ -3693,10 +3693,10 @@ const Voice = {
     if (k === 'm' && !e.repeat) { toggleMap(); return; }
     if (k === '1' && !e.repeat) { setWeapon('wand'); return; }
     if (k === '2' && !e.repeat) { setWeapon('sword'); return; }
-    if (k >= '3' && k <= '6' && !e.repeat) { holdItem(ITEM_KEYS[+k - 3]); return; }
-    if (k === '7' && !e.repeat) { holdBook(); return; }
-    if (k === '8' && !e.repeat) { if (!P.inside) toggleBroom(); return; }
-    if (k === '9' && !e.repeat) { if (P.hasAxe) setWeapon('axe'); return; }
+    if (k === '3' && !e.repeat) { if (P.hasAxe) setWeapon('axe'); return; } // 3 axe, 4-7 potions, 8 book, 9 broom
+    if (k >= '4' && k <= '7' && !e.repeat) { holdItem(ITEM_KEYS[+k - 4]); return; }
+    if (k === '8' && !e.repeat) { holdBook(); return; }
+    if (k === '9' && !e.repeat) { if (!P.inside) toggleBroom(); return; }
     if (k === 'i' && !e.repeat) { toggleInv(); return; }
     keys[k] = true;
     if (k === 'enter') { e.preventDefault(); if (P.weapon !== 'wand') setWeapon('wand'); openType(); } // typing a spell takes up the wand, whatever you held
@@ -3729,9 +3729,9 @@ const Voice = {
   addEventListener('wheel', (e) => { // first person: the wheel steps through wand, sword, potions you have and books (other views keep it for zoom)
     if (!G.started || G.paused || !(window.View && View.firstPerson) || performance.now() < (G.wheelT || 0)) return;
     G.wheelT = performance.now() + 120;
-    const list = ['wand', 'sword', ...ITEM_KEYS.filter((k) => P.items[k] > 0), ...(P.books.length ? ['book'] : [])];
+    const list = ['wand', 'sword', ...(P.hasAxe ? ['axe'] : []), ...ITEM_KEYS.filter((k) => P.items[k] > 0), ...(P.books.length ? ['book'] : [])];
     const w = list[(Math.max(0, list.indexOf(P.weapon)) + (e.deltaY > 0 ? 1 : -1) + list.length) % list.length];
-    if (w === 'book') holdBook(); else if (ITEM_KEYS.includes(w)) holdItem(w); else setWeapon(w);
+    if (w === 'book') holdBook(); else if (ITEM_KEYS.includes(w)) holdItem(w); else setWeapon(w); // (the axe too)
   }, { passive: true });
   // ---------- save code: the stored save + wizard look, deflated and base64'd ----------
   async function packSave() {
