@@ -313,7 +313,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
       <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
-      <p>1: wand (spells) &middot; 2: sword &middot; 3: axe &middot; 4-7: hold a potion &middot; 8: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use &middot; R: ride &middot; B or 9: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
+      <p>1: wand (spells) &middot; 2: sword &middot; 3: axe &middot; 4-7: hold a potion &middot; 8: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use (near your companion: stay / follow) &middot; R: ride &middot; B or 9: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
     </details>
     <p id="voicenote" class="hint"></p>
   </div>
@@ -323,7 +323,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     <div class="box">
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock, or drag) &middot; Wheel: zoom</p>
       <p>Speak a spell &middot; Enter: type it &middot; Tab: spellbook &middot; Space: jump &middot; Shift: dodge &middot; Click: sword &middot; T: talk / enter / use &middot; R: ride &middot; B: broom</p>
-      <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3: axe &middot; 4-7: potions &middot; 8: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; V: hold to speak &middot; H / Esc: close</p>
+      <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3: axe &middot; 4-7: potions &middot; 8: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; T near your companion: stay / follow &middot; V: hold to speak &middot; H / Esc: close</p>
     </div>
     <div class="btnrow"><button id="helpTut" class="btn">Tutorial</button><button id="helpLook" class="btn">Wizard</button><button id="helpSettings" class="btn">Settings</button><button id="resetBtn">New world</button></div>
   </div>
@@ -382,7 +382,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <h3>13. The dragon</h3>
       <p>Your final quest. Its lair is very far away and unmarked until a strong monster (level 12 or more) drops a scorched map. Then follow the red mark on your compass and map.</p>
       <h3>14. Companions, brewing and festivals</h3>
-      <p>Aim your wand at a wolf or bat and say Amicora (or "befriend beast"), a spell you know from the start: it becomes your named companion, follows you and bites your foes. Monsters drop ingredients; in a house you built, the cauldron brews potions from them and can hone your sword or tune your wand. Every seventh night a blood moon brings twice the monsters; the first two days of autumn are the harvest festival, when shops are 30% cheaper.</p>
+      <p>Aim your wand at a wolf or bat and say Amicora (or "befriend beast"), a spell you know from the start: it becomes your named companion, follows and fights at your side, and gains maximum health as you level. Monsters drop ingredients; in a house you built, the cauldron brews potions from them and can hone your sword or tune your wand. Every seventh night a blood moon brings twice the monsters; the first two days of autumn are the harvest festival, when shops are 30% cheaper.</p>
       <h3>15. Fishing, gardens and snow</h3>
       <p>Village shops sell a fishing rod (key 0): face water, click to cast, and click again the moment it bites. Eat fish from your inventory or sell them. Your house's planter grows three herbs a day for the cauldron. In winter, villagers start snowball fights: with the wand in hand, click to throw back.</p>
       <h3>16. Apparition</h3>
@@ -606,10 +606,10 @@ const World = {
       if (k > w) { w = k; bh = st.bh ?? (st.bh = this.rawBig(st.x + 0.5, st.y + 0.5)); }
     }
     for (const h of this.houses) if (h.built) {
-      const [hx, hy] = this.houseToWorld(h, 2.5, 2), k = 1 - this.sm(4, 9, Math.hypot(x - hx, y - hy));
+      const [hx, hy] = this.houseToWorld(h, 2.5, 2), [dx, dy] = this.houseToWorld(h, 2.5, 4.55), k = 1 - this.sm(4, 9, Math.hypot(x - hx, y - hy));
       if (k > w) {
         w = k;
-        bh = h.bh ?? (h.bh = [-2, 0, 2].reduce((sum, dy) => sum + [-2, 0, 2].reduce((row, dx) => row + this.rawBig(hx + dx, hy + dy), 0), 0) / 9);
+        bh = h.bh ?? (h.bh = this.rawBig(dx, dy));
       }
     } // flatten a small pad around a house, blending back into the original terrain nearby
     const kh = 1 - this.sm(18, 32, Math.hypot(x - 64.5, y - 64.5));
@@ -1078,13 +1078,13 @@ const World = {
       out.push(...this.cell(gx, gy).houses.filter(near));
     return out;
   },
-  placeHouse(x, y, dir, style) { // a house the player raised from logs: its tiles are saved like any change; it joins the home houses list
+  placeHouse(x, y, dir, style, bh) { // a house the player raised from logs: its tiles are saved like any change; it joins the home houses list
     const S = (tx, ty, t) => this.set(tx, ty, t), rect = (x0, y0, x1, y1, t) => { for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) S(tx, ty, t); };
     if (dir === 's') { rect(x, y, x + 4, y + 2, T.ROOF); rect(x, y + 3, x + 4, y + 3, T.HWALL); S(x + 2, y + 3, T.DOOR); }
     else if (dir === 'n') { rect(x, y + 1, x + 4, y + 3, T.ROOF); rect(x, y, x + 4, y, T.HWALL); S(x + 2, y, T.DOOR); }
     else if (dir === 'e') { rect(x, y, x + 2, y + 4, T.ROOF); rect(x + 3, y, x + 3, y + 4, T.HWALL); S(x + 3, y + 2, T.DOOR); }
     else { rect(x + 1, y, x + 3, y + 4, T.ROOF); rect(x, y, x, y + 4, T.HWALL); S(x, y + 2, T.DOOR); }
-    const h = { x, y, dir, style, built: true };
+    const h = { x, y, dir, style, bh, built: true };
     this.houses.push(h);
     return h;
   },
@@ -2092,7 +2092,7 @@ const Voice = {
   function raiseHouse() { // the click while placing: the logs drift into place, then the house stands
     const pl = housePlan();
     if (!pl.ok) { toast(pl.why, 3000); SFX.fizzle(); return; }
-    G.placing = false; P.logs -= HOUSE_LOGS; G.building = { ...pl, t0: G.time, px: P.x, py: P.y };
+    G.placing = false; P.logs -= HOUSE_LOGS; G.building = { ...pl, t0: G.time, px: P.x, py: P.y, bh: World.groundH(P.x / TS, P.y / TS) };
     tone(220, 0.6, 'sine', 0.05, 440);
   }
   function finishHouse() {
@@ -2102,8 +2102,8 @@ const Voice = {
       const t = World.get(x, y); if (t === T.GRASS || t === T.DIRT || t === T.SAND || t === T.SNOW || t === T.ASH || t === T.FLOWER || t === T.BRIDGE) continue;
       const bi = World.biome(x, y); World.set(x, y, bi === 'desert' || bi === 'mesa' ? T.SAND : bi === 'ashland' ? T.ASH : World.snowy(x, y) ? T.SNOW : T.GRASS);
     }
-    World.placeHouse(b.hx, b.hy, b.dir, style); for (const [x, y] of b.path) World.set(x, y, T.DIRT);
-    P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style }); P.loot.add(b.hx + ',' + b.hy); // your own house has no treasure chest (it would be free coins)
+    World.placeHouse(b.hx, b.hy, b.dir, style, b.bh); for (const [x, y] of b.path) World.set(x, y, T.DIRT);
+    P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style, bh: b.bh }); P.loot.add(b.hx + ',' + b.hy); // your own house has no treasure chest (it would be free coins)
     if (window.View && View.reloadAt) View.reloadAt(b.hx, b.hy);
     banner('Your house stands', 'Its grounds are safe like a village. You can wake here after fainting, and rest in its bed.'); SFX.level(); save();
   }
@@ -2268,10 +2268,19 @@ const Voice = {
   function tame(e) { // your companion: follows you, bites your foes, never hurts you
     if (document.pointerLockElement) document.exitPointerLock();
     const nm = ((window.prompt(`You've tamed a ${SPECIES[e.type].toLowerCase()}! Name your companion:`, e.type === 'wolf' ? 'Ash' : 'Pip') || '').trim().slice(0, 16)) || (e.type === 'wolf' ? 'Ash' : 'Pip');
-    Object.assign(e, { pet: true, petName: nm, calm: 0, thrall: 0, elite: null, extra: false, sunBurn: 0, hp: e.maxHp });
-    P.pet = e; for (const k in keys) keys[k] = false;
+    Object.assign(e, { pet: true, petName: nm, stay: false, calm: 0, thrall: 0, charge: 0, elite: null, extra: false, sunBurn: 0, hp: e.maxHp });
+    P.pet = e; levelPetWithPlayer(); for (const k in keys) keys[k] = false;
     burst(e.x, e.y - 6, ['#9affb0', '#ffffff'], 30, 60, 0.8); SFX.learn();
-    banner(`${nm} is yours`, 'It follows you and fights at your side.'); save();
+    banner(`${nm} is yours`, 'It follows and fights at your side. Its maximum health grows as you level; press T beside it to toggle stay / follow.'); save();
+  }
+  function togglePetStay() {
+    const e = P.pet;
+    if (!e || e.dead) { toast('You do not have a companion.', 2000); return; }
+    e.stay = !e.stay;
+    if (e.stay) { e.charge = 0; e.kbx = e.kby = 0; }
+    if (!e.stay && Math.hypot(e.x - P.x, e.y - P.y) > 10 * TS) { e.x = P.x + 16; e.y = P.y; e.fz = 0; }
+    toast(`${e.petName} will ${e.stay ? 'stay here' : 'follow you'}.`, 2000);
+    save();
   }
   function applyFx(e, fx, m) {
     if (!fx || e.dead) return;
@@ -2581,11 +2590,17 @@ const Voice = {
     giveCoins(gold, e.x, e.y); // stronger foes carry more
     if (q && q.type === 'slay' && !q.done && e.type === q.kind && ++q.have >= q.need) { q.done = true; toast(`Quest done! Return to ${q.giver.name}.`, 4000); }
   }
+  function levelPetWithPlayer() {
+    const e = P.pet;
+    if (!e || e.dead || e.lvl >= P.level) return;
+    const oldMax = e.maxHp, oldScale = 1 + (e.lvl - 1) * 0.6, newScale = 1 + (P.level - 1) * 0.6;
+    e.lvl = P.level; e.maxHp *= newScale / oldScale; e.hp = Math.min(e.maxHp, e.hp + e.maxHp - oldMax);
+  }
   function gainXp(n) {
     if (G.god) return; // god mode is for testing: no levels gained
     P.xp += n;
     while (P.xp >= xpNeed(P.level)) {
-      P.xp -= xpNeed(P.level); P.level++; P.points = (P.points || 0) + 1; applyStats();
+      P.xp -= xpNeed(P.level); P.level++; P.points = (P.points || 0) + 1; applyStats(); levelPetWithPlayer();
       P.hp = P.maxHp; P.mana = P.maxMana;
       banner('Level ' + P.level, 'Your health and mana grow. A training point to spend in the inventory (I).'); SFX.level();
     }
@@ -3102,6 +3117,7 @@ const Voice = {
   function interact() {
     if (P.inside) { const sp = nearestSpot(); if (sp) useSpot(sp); return; }
     if (nearestNpc()) return talk();
+    if (P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS) { togglePetStay(); return; }
     const h = nearestDoor();
     if (h) enterHouse(h);
   }
@@ -3329,7 +3345,7 @@ const Voice = {
     P.wade = wt === T.WATER ? 1 : wt === T.DEEP ? 2 : 0; // 1 wading, 2 swimming in deep water
     if (P.wade === 2 && !P.mount && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
     let slopeK = 1; // climbing is slow: the steeper the hill ahead, the slower you go (down is your normal pace)
-    if ((mx || my) && !P.fly && !P.flyDown && !P.inside && !P.sky) { const tx = P.x / TS, ty = P.y / TS, rise = (World.groundH(tx + mx * 0.6, ty + my * 0.6) - World.groundH(tx, ty)) / 0.6; if (rise > 0) slopeK = Math.max(0.3, 1 / (1 + rise * 4)); }
+    if ((mx || my) && !P.fly && !P.flyDown && !P.inside && !P.sky) { const tx = P.x / TS, ty = P.y / TS, rise = (World.groundH(tx + mx * 0.6, ty + my * 0.6) - World.groundH(tx, ty)) / 0.6; if (rise > 0) slopeK = Math.max(0.4, 1 / (1 + rise * 3.2)); }
     const speed = slopeK * (P.wade === 2 ? (P.mount ? 0.3 : 0.45) : P.wade ? (P.mount ? 0.5 : 0.6) : 1) /* a horse labours more the deeper it goes */ * (P.fly ? 260 : P.mount ? 150 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     // momentum: speed ramps up steadily (walking ~0.4 s to full, the horse ~1.3 s, the broom ~2.2 s) and bleeds off a little quicker; turning takes time too
     const tUp = P.fly ? 2.2 : P.mount ? 1.3 : 0.4, tDown = P.fly ? 1.6 : P.mount ? 0.8 : 0.22;
@@ -3339,7 +3355,7 @@ const Voice = {
     } else { // speed ramps up and down; the heading turns to your input quickly with just a little slide
       let sp = Math.hypot(P.mvx || 0, P.mvy || 0), hx = sp > 5 ? P.mvx / sp : mx, hy = sp > 5 ? P.mvy / sp : my;
       const want = mx || my ? speed : 0;
-      const slowingUphill = want < sp && slopeK < 1, brakeTime = slowingUphill ? (P.mount ? 0.3 : 0.16) : tDown;
+      const slowingUphill = want < sp && slopeK < 1, brakeTime = slowingUphill ? (P.mount ? 0.45 : 0.2) : tDown;
       sp += Math.sign(want - sp) * Math.min(Math.abs(want - sp), speed / (want > sp ? tUp : brakeTime) * dt);
       if (mx || my) {
         const k = 1 - Math.exp(-(P.fly ? 6 : P.mount ? 9 : 30) * dt);
@@ -3495,8 +3511,14 @@ const Voice = {
       e.calm = Math.max(0, (e.calm || 0) - dt); e.thrall = Math.max(0, (e.thrall || 0) - dt);
       if (e.morph > 0 && (e.morph -= dt) <= 0) { e.scale = e.morph0 || 1; e.morph0 = 0; burst(e.x, e.y - 6, ['#c08aff', '#ffffff'], 16, 40, 0.5); } // the transfiguration wears off
       const sm = e.frozen > 0 || e.calm > 0 ? 0 : (e.slow > 0 ? 0.45 : 1) * (e.morph > 0 ? 0.5 : 1);
-      const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1, rz = P.z - (e.sky ? World.SKY_ALT : 0); // rz: how far above this foe's ground you are
-      if (d > 34 * TS) { if (e.pet) { e.x = P.x + 16; e.y = P.y; e.fz = 0; } else { e.dead = true; continue; } } // a companion catches up
+      let dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+      const rz = P.z - (e.sky ? World.SKY_ALT : 0); // how far above this foe's ground you are
+      if (e.pet) {
+        if (!e.stay && d > 10 * TS) {
+          e.x = P.x + 16; e.y = P.y; e.fz = 0;
+          dx = P.x - e.x; dy = P.y - e.y; d = Math.hypot(dx, dy) || 1;
+        }
+      } else if (d > 34 * TS) { e.dead = true; continue; } // distant foes despawn; companions stay or catch up
       let vx = 0, vy = 0;
       const chase = G.deadT <= 0 && !(P.veil > 0) && !(e.calm > 0) && !(e.thrall > 0) && !(e.morph > 0) && !e.pet && rz < (e.type === 'bat' ? 45 : 8) && rz > -4; // veiled, asleep, bound or transfigured: no hunting you; high above or below, you're out of sight
       if (e.boss && chase && !P.inside && d < 14 * TS) bossAct(e, dx, dy, d, dt);
@@ -3532,7 +3554,7 @@ const Voice = {
         } else { vx = Math.cos(e.t * 0.4 + e.seed) * 12; vy = Math.sin(e.t * 0.5 + e.seed) * 12; }
       } else if (e.type === 'bat') { // erratic flight over water and low walls
         const k = chase && d < 9 * TS ? 1 : 0.3;
-        e.fz = (e.fz || 0) + ((chase && d < 14 * TS ? Math.max(0, rz) : 0) - (e.fz || 0)) * Math.min(1, dt * 1.6); // flies up after you on your broom, drops back down when you're gone
+        if (!e.pet) e.fz = (e.fz || 0) + ((chase && d < 14 * TS ? Math.max(0, rz) : 0) - (e.fz || 0)) * Math.min(1, dt * 1.6); // wild bats rise after nearby players on brooms
         vx = dx / d * e.spd * k + Math.cos(e.t * 7 + e.seed) * 50; vy = dy / d * e.spd * k + Math.sin(e.t * 6.3 + e.seed) * 50;
       } else if (e.type === 'serpent') { // lurks in the water and lunges at anyone in it or on its bank
         if (chase && d < 10 * TS) { vx = dx / d * e.spd; vy = dy / d * e.spd; } else { vx = Math.cos(e.t * 0.5 + e.seed) * 25; vy = Math.sin(e.t * 0.6 + e.seed) * 25; }
@@ -3552,14 +3574,17 @@ const Voice = {
       }
       e.restT = (e.restT == null ? Math.random() * 3 : e.restT) - dt; // run 2-4 s, then slow right down for ~1 s
       if (e.pet) { // your companion: bites foes near you, otherwise trots at your heel
-        let o = null, od = 7 * TS;
-        for (const q of G.enemies) { if (q === e || q.dead || q.pet) continue; const qd = Math.hypot(q.x - e.x, q.y - e.y); if (qd < od && Math.hypot(q.x - P.x, q.y - P.y) < 9 * TS) { od = qd; o = q; } }
-        if (o) {
-          vx = (o.x - e.x) / (od || 1) * e.spd * 1.4; vy = (o.y - e.y) / (od || 1) * e.spd * 1.4;
-          e.biteT = (e.biteT || 0) - dt;
-          if (od < 1.3 * TS && e.biteT <= 0) { e.biteT = 0.8; damage(o, 1 + e.dmg * 2 + e.lvl * 0.6 + P.level * 0.3, (o.x - e.x) / (od || 1) * 80, (o.y - e.y) / (od || 1) * 80, '#9affb0'); }
-        } else if (d > 2.2 * TS) { vx = dx / d * e.spd * 1.7; vy = dy / d * e.spd * 1.7; } else { vx *= 0.1; vy *= 0.1; }
-        if (e.type === 'bat') e.fz = (e.fz || 0) + (Math.max(0, P.z) - (e.fz || 0)) * Math.min(1, dt * 2); // a bat flies at your height
+        if (e.stay) { vx = vy = 0; }
+        else {
+          let o = null, od = 7 * TS;
+          for (const q of G.enemies) { if (q === e || q.dead || q.pet) continue; const qd = Math.hypot(q.x - e.x, q.y - e.y); if (qd < od && Math.hypot(q.x - P.x, q.y - P.y) < 9 * TS) { od = qd; o = q; } }
+          if (o) {
+            vx = (o.x - e.x) / (od || 1) * e.spd * 1.4; vy = (o.y - e.y) / (od || 1) * e.spd * 1.4;
+            e.biteT = (e.biteT || 0) - dt;
+            if (od < 1.3 * TS && e.biteT <= 0) { e.biteT = 0.8; damage(o, 1 + e.dmg * 2 + e.lvl * 0.6 + P.level * 0.3, (o.x - e.x) / (od || 1) * 80, (o.y - e.y) / (od || 1) * 80, '#9affb0'); }
+          } else if (d > 2.2 * TS) { vx = dx / d * e.spd * 1.7; vy = dy / d * e.spd * 1.7; } else { vx *= 0.1; vy *= 0.1; }
+          if (e.type === 'bat') e.fz = P.fly || P.flyDown ? Math.max(0, P.alt - World.groundH(e.x / TS, e.y / TS)) : P.sky ? World.SKY_ALT : 0;
+        }
       }
       if (!e.boss && !e.pet && e.restT < 0) { vx *= 0.15; vy *= 0.15; if (e.restT < -0.6 - Math.random() * 0.6) e.restT = 2 + Math.random() * 2; }
       if (e.charge > 0) { e.charge -= dt; vx = e.cvx; vy = e.cvy; }
@@ -3594,17 +3619,17 @@ const Voice = {
     View.render();
     const pr = (x, y, h) => View.project(x / TS, h, y / TS);
     for (const e of G.enemies) {
-      if (e.hp >= e.maxHp) continue;
+      if (e.hp >= e.maxHp && !e.pet) continue;
       const fb = foeBody(e), s = pr(e.x, e.y, fb.y + fb.r + 0.3);
       if (!s.vis) continue;
       const w = 14, x = s.x - w / 2;
       ctx.fillStyle = 'rgba(10,6,20,0.75)'; ctx.fillRect(x - 0.5, s.y - 0.5, w + 1, 2.5);
-      ctx.fillStyle = '#e8404c'; ctx.fillRect(x, s.y, w * Math.max(0, e.hp) / e.maxHp, 1.5);
+      ctx.fillStyle = e.pet ? '#6fe895' : '#e8404c'; ctx.fillRect(x, s.y, w * Math.max(0, e.hp) / e.maxHp, 1.5);
     }
     for (const e of G.enemies) { // level over every foe, coloured by danger; strong ones and bosses also show a name
       const dd = Math.hypot(e.x - P.x, e.y - P.y) / TS;
       if (dd > 9.5) continue; // only foes close to you, fading out at the edge instead of popping
-      const fb = foeBody(e), s = pr(e.x, e.y, fb.y + fb.r + (e.hp < e.maxHp ? 0.62 : 0.38));
+      const fb = foeBody(e), s = pr(e.x, e.y, fb.y + fb.r + (e.pet || e.hp < e.maxHp ? 0.62 : 0.38));
       if (!s.vis) continue;
       const diff = e.lvl - P.level, col = e.pet ? '#9affb0' : e.boss || diff >= 4 ? '#ff6a5a' : diff >= 2 ? '#f0a050' : diff <= -3 ? '#9a948a' : '#e8e0cf';
       const name = e.pet ? `${e.petName} (yours)` : e.boss ? e.boss.name : `${e.elite ? e.elite + ' ' : ''}${SPECIES[e.type]}`;
@@ -4080,7 +4105,7 @@ const Voice = {
         x: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[0] * TS : P.x, y: P.inside ? World.houseToWorld(P.inside, 2.5, 4.55)[1] * TS : P.y, // outside the door (the fallback)
         inside: P.inside ? { x: P.inside.x, y: P.inside.y, px: P.x, py: P.y } : null, // ...and where you stood indoors
         mods: World.exportMods(), ex: World.exportExplored(), buffs: P.buffs, quest: P.quest, qd: P.questsDone, items: P.items, weapon: P.weapon, bosses: P.bosses, waypoints: P.waypoints, mark: P.mark, coins: P.coins, gear: P.gear, dragon: P.dragon, lairMap: P.lairKnown, apparate: P.canApparate, ingr: P.ingr, rod: P.hasRod, fish: P.fish,
-        pet: P.pet && !P.pet.dead ? { type: P.pet.type, x: P.pet.x, y: P.pet.y, lvl: P.pet.lvl, hp: P.pet.hp, maxHp: P.pet.maxHp, dmg: P.pet.dmg, spd: P.pet.spd, scale: P.pet.scale, name: P.pet.petName } : null, axe: P.hasAxe, logs: P.logs, built: P.built, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
+        pet: P.pet && !P.pet.dead ? { type: P.pet.type, x: P.pet.x, y: P.pet.y, lvl: P.pet.lvl, hp: P.pet.hp, maxHp: P.pet.maxHp, dmg: P.pet.dmg, spd: P.pet.spd, scale: P.pet.scale, name: P.pet.petName, stay: P.pet.stay } : null, axe: P.hasAxe, logs: P.logs, built: P.built, books: P.books, time: G.time, broom: P.hasBroom, fly: P.fly || P.flyDown, flyH: P.flyH, alt: P.alt ?? null, sky: !!P.sky,
         god: !!G.god, godSnap: G.godSnap || null, // god mode carries over a refresh; turning it off still gives your own things back
         mana: P.mana, stamina: P.stamina, breath: P.breath, shield: P.shield, shieldT: P.shieldT, regen: P.regen || 0, veil: P.veil || 0, cd: P.cd, combatT: G.combatT ?? null, mvx: P.mvx || 0, mvy: P.mvy || 0,
         pickups: G.pickups.filter((q) => q.life > 0 && Math.hypot(q.x - P.x, q.y - P.y) < 40 * TS).map(({ type, spell, kind, col, x, y, life }) => ({ type, spell, kind, col, x, y, life })), mount: P.mount ? { coat: P.mount.coat, hp: P.mount.hp } : null,
@@ -4096,7 +4121,13 @@ const Voice = {
       World.gen(d.seed); // same seed -> same world and spells, then replay the saved tile changes
       genSpells(d.seed); genSpecies(d.seed);
       P.known = new Set(d.known); P.known.add('befriend'); if (d.apparate) P.known.add('apparate'); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', 'axe', 'rod', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.hasRod = !!d.rod; P.fish = d.fish || 0; P.canApparate = !!d.apparate; P.ingr = d.ingr || {}; P.hasAxe = !!d.axe; P.logs = d.logs || 0; P.built = d.built || [];
-      for (const b of P.built) World.houses.push({ x: b.x, y: b.y, dir: b.dir, style: b.style, built: true }); // houses you raised (their tiles come back with the saved changes) P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
+      for (const b of P.built) {
+        const h = { x: b.x, y: b.y, dir: b.dir, style: b.style, built: true };
+        if (Number.isFinite(b.bh)) h.bh = b.bh;
+        else { const [x, y] = World.houseToWorld(h, 2.5, 4.55); h.bh = b.bh = World.groundH(x, y); }
+        World.houses.push(h);
+      }
+      P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
       syncSpellWords();
       applyStats(); P.hp = Math.max(1, Math.min(P.maxHp, d.hp || P.maxHp)); P.mana = Math.min(P.maxMana, Number.isFinite(d.mana) ? d.mana : P.maxMana);
       if (Number.isFinite(d.stamina)) P.stamina = d.stamina; if (Number.isFinite(d.breath)) P.breath = d.breath;
@@ -4119,7 +4150,7 @@ const Voice = {
       }
       if (d.inside) { const h = World.housesNear(d.inside.x + 2.5, d.inside.y + 2, 6).find((o) => o.x === d.inside.x && o.y === d.inside.y); if (h) { P.inside = h; P.x = d.inside.px; P.y = d.inside.py; } } // back indoors
       G.pickups = (d.pickups || []).filter((q) => q && q.type && Number.isFinite(q.x)); // what was lying on the ground
-      if (d.pet && KIND[d.pet.type]) { spawnEnemy(d.pet.type, P.x + 14, P.y, 0, d.pet.lvl); const pe = G.enemies[G.enemies.length - 1]; Object.assign(pe, d.pet, { x: P.x + 14, y: P.y, pet: true, petName: d.pet.name, elite: null }); P.pet = pe; } // your companion comes back with you
+      if (d.pet && KIND[d.pet.type]) { spawnEnemy(d.pet.type, P.x + 14, P.y, 0, d.pet.lvl); const pe = G.enemies[G.enemies.length - 1]; Object.assign(pe, d.pet, { x: P.x + 14, y: P.y, pet: true, petName: d.pet.name, stay: !!d.pet.stay, elite: null }); P.pet = pe; levelPetWithPlayer(); } // your companion comes back with you
       for (const f of d.foes || []) if (KIND[f.type]) { spawnEnemy(f.type, f.x, f.y, 0, f.lvl); Object.assign(G.enemies[G.enemies.length - 1], f); } // the foes that were around you
       return true;
     } catch (err) { return false; }
@@ -9199,7 +9230,7 @@ function vertexH(x, z) {
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 function rawBig(x, z) { return W.rawBig(x, z); } // hills and mountains live in World (the broom needs them too)
 function bigH(x, z) { return W.groundH(x, z); } // levelled around villages, dungeons, shrines, castles, the lair and home
-const hcache = new Map(); // heights never change in play (gates swap between tiles of the same height class)
+const hcache = new Map(); // per-chunk terrain heights; house placement invalidates affected chunks
 function chunkHeights(cx, cz) {
   const k = cx + ',' + cz;
   let h = hcache.get(k);
@@ -11216,7 +11247,7 @@ window.View = {
   get yaw() { return yaw; },
   get fps() { return true; }, // spells always follow the crosshair
   get firstPerson() { return fps; },
-  reloadAt(x, y) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const k = (Math.floor(x / CS) + dx) + ',' + (Math.floor(y / CS) + dz); if (rchunks.has(k)) unloadChunk(k); } }, // rebuilt next frames (a new house, its levelled ground)
+  reloadAt(x, y) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const k = (Math.floor(x / CS) + dx) + ',' + (Math.floor(y / CS) + dz); hcache.delete(k); if (rchunks.has(k)) unloadChunk(k); } }, // rebuilt next frames (a new house, its levelled ground)
   get look() { return look; },
   get aimPoint() { return aimPointV; },
   get cursor() { return mode === 'top' ? { x: mouse.x, y: mouse.y } : { x: SCR.w / 2, y: VH / 2 }; }, // where the overlay draws the reticle
