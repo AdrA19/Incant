@@ -1383,11 +1383,11 @@ function phon(w) {
 function matchWord(w, strict, loose) {
   w = w.toLowerCase().replace(/[^a-z]/g, '');
   if (w.length < 3) return null;
-  const pw = phon(w), cut = (strict ? 1 : 0) - (loose ? 1 : 0); // holding V: one more slip allowed
+  const pw = phon(w), cut = strict ? 1 : 0; // stricter matching: no extra slip while V is held, so everyday words don't cast
   let best = null, bd = 9;
   for (const { id, a, p } of ALIASES) {
     // sound matching only for longer words: short ones ("and", "hello") collide with too many real words
-    const tol = (a.length >= 7 ? 2 : a.length >= 4 ? 1 : 0) - cut, ptol = w.length < (loose ? 4 : 5) ? -1 : (p.length >= 8 ? 2 : p.length >= 5 ? 1 : 0) - cut;
+    const tol = (a.length >= 9 ? 2 : a.length >= 6 ? 1 : 0) - cut, ptol = w.length < 5 ? -1 : (p.length >= 9 ? 2 : p.length >= 6 ? 1 : 0) - cut;
     const d = lev(w, a), dp = lev(pw, p), score = Math.min(d <= tol ? d : 9, dp <= ptol ? dp + 0.5 : 9);
     if (score < bd) { bd = score; best = id; }
   }
@@ -1397,7 +1397,7 @@ function matchWord(w, strict, loose) {
 const JOIN_STOP = new Set(['the', 'my', 'is', 'for', 'to', 'me', 'you', 'a', 'an', 'of', 'and', 'it', 'we', 'this', 'that', 'what', 'where', 'do', 'can', 'please', 'let', 'us', 'turn', 'put', 'go', 'get', 'down', 'up', 'in', 'on', 'i', 'so', 'just', 'like', 'okay', 'with']);
 // last resort while V is held: the known spell whose sound is closest to any 1-4 word window, if close enough
 function bestGuess(texts) {
-  let best = null, bd = 0.34;
+  let best = null, bd = 0.2; // only a near-miss counts as a guess
   for (const t of texts) {
     const words = t.toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(Boolean);
     for (let i = 0; i < words.length; i++) for (let n = 1; n <= 4 && i + n <= words.length; n++) {
@@ -1407,7 +1407,7 @@ function bestGuess(texts) {
       for (const x of ALIASES) {
         let d = lev(pw, x.p) / Math.max(pw.length, x.p.length);
         const sx = x.p.replace(/a/g, '');
-        if (sw.length >= 3 && sx.length >= 3) d = Math.min(d, lev(sw, sx) / Math.max(sw.length, sx.length) + 0.1);
+        if (sw.length >= 3 && sx.length >= 3) d = Math.min(d, lev(sw, sx) / Math.max(sw.length, sx.length) + 0.15);
         if (d < bd) { bd = d; best = x.id; }
       }
     }
@@ -1427,7 +1427,7 @@ function matchPhrase(text, loose) {
   const out = [];
   for (let i = 0; i < words.length; i++) {
     for (let n = Math.min(4, words.length - i); n >= 1; n--) {
-      if (n > 1 && !loose && words.slice(i, i + n).some((w) => JOIN_STOP.has(w))) continue; // "me the remote" is never a split spell name
+      if (n > 1 && words.slice(i, i + n).some((w) => JOIN_STOP.has(w))) continue; // "me the remote" is never a split spell name
       const joined = words.slice(i, i + n).join('');
       // long joins ("greater stone seeker") only count when they are exactly a spell's plain name, by spelling or sound
       const id = n > 1 && joined.length > 12 ? exactAlias(joined) : matchWord(joined, n > 1, loose);
