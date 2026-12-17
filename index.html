@@ -313,7 +313,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
       <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
-      <p>1: wand (spells) &middot; 2: sword &middot; 3: axe &middot; 4-7: hold a potion &middot; 8: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use (near your companion: stay / follow) &middot; R: ride &middot; B or 9: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
+      <p>1: wand (spells) &middot; 2: sword &middot; 3: axe &middot; 4-7: hold a potion &middot; 8: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use; near your companion, press T to make it stay or follow &middot; R: ride &middot; B or 9: broomstick (Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
     </details>
     <p id="voicenote" class="hint"></p>
   </div>
@@ -323,7 +323,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     <div class="box">
       <p>WASD: move &middot; Mouse: look &amp; aim (click to lock, or drag) &middot; Wheel: zoom</p>
       <p>Speak a spell &middot; Enter: type it &middot; Tab: spellbook &middot; Space: jump &middot; Shift: dodge &middot; Click: sword &middot; T: talk / enter / use &middot; R: ride &middot; B: broom</p>
-      <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3: axe &middot; 4-7: potions &middot; 8: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; T near your companion: stay / follow &middot; V: hold to speak &middot; H / Esc: close</p>
+      <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3: axe &middot; 4-7: potions &middot; 8: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; Walk up to your companion and press T to make it stay or follow &middot; V: hold to speak &middot; H / Esc: close</p>
     </div>
     <div class="btnrow"><button id="helpTut" class="btn">Tutorial</button><button id="helpLook" class="btn">Wizard</button><button id="helpSettings" class="btn">Settings</button><button id="resetBtn">New world</button></div>
   </div>
@@ -3345,7 +3345,7 @@ const Voice = {
     P.wade = wt === T.WATER ? 1 : wt === T.DEEP ? 2 : 0; // 1 wading, 2 swimming in deep water
     if (P.wade === 2 && !P.mount && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
     let slopeK = 1; // climbing is slow: the steeper the hill ahead, the slower you go (down is your normal pace)
-    if ((mx || my) && !P.fly && !P.flyDown && !P.inside && !P.sky) { const tx = P.x / TS, ty = P.y / TS, rise = (World.groundH(tx + mx * 0.6, ty + my * 0.6) - World.groundH(tx, ty)) / 0.6; if (rise > 0) slopeK = Math.max(0.4, 1 / (1 + rise * 3.2)); }
+    if ((mx || my) && !P.fly && !P.flyDown && !P.inside && !P.sky) { const tx = P.x / TS, ty = P.y / TS, rise = (World.groundH(tx + mx * 0.6, ty + my * 0.6) - World.groundH(tx, ty)) / 0.6; if (rise > 0) slopeK = Math.max(0.75, 1 / (1 + rise * 1.6)); }
     const speed = slopeK * (P.wade === 2 ? (P.mount ? 0.3 : 0.45) : P.wade ? (P.mount ? 0.5 : 0.6) : 1) /* a horse labours more the deeper it goes */ * (P.fly ? 260 : P.mount ? 150 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     // momentum: speed ramps up steadily (walking ~0.4 s to full, the horse ~1.3 s, the broom ~2.2 s) and bleeds off a little quicker; turning takes time too
     const tUp = P.fly ? 2.2 : P.mount ? 1.3 : 0.4, tDown = P.fly ? 1.6 : P.mount ? 0.8 : 0.22;
@@ -3645,11 +3645,13 @@ const Voice = {
     }
     ctx.globalAlpha = 1;
     if (G.started && !G.paused) {
-      const sp = nearestSpot(), door = P.inside ? null : nearestDoor();
+      const sp = nearestSpot(), door = P.inside ? null : nearestDoor(), n = P.inside ? null : nearestNpc();
+      const pet = !P.inside && !n && P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS ? P.pet : null;
       if (sp && !(sp[0] === 'chest' && P.loot.has(houseKey(P.inside)))) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 0.5); /* an emptied chest shows no prompt */ if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
-      if (door && !nearestNpc()) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
-      const n = P.inside ? null : nearestNpc(), h = P.mount || P.inside ? null : nearestHorse();
+      if (door && !n && !pet) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
       if (n) { const s = pr(n.x, n.y, 1.15); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (potions)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
+      if (pet) { const fb = foeBody(pet), s = pr(pet.x, pet.y, fb.y + fb.r + 1.05); if (s.vis) drawText(`[T] ${pet.stay ? 'Follow' : 'Stay'}`, s.x, s.y, '#ffe9a8'); }
+      const h = P.mount || P.inside ? null : nearestHorse();
       if (h) { const s = pr(h.x, h.y, 1.2); if (s.vis) drawText('[R] Ride', s.x, s.y, '#ffe9a8'); }
     }
     if (G.started) {

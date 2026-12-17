@@ -34,7 +34,7 @@ The whole game is one file, `index.html`. There is nothing to install and it run
 | Click | Use what you hold (swing, drink, read) |
 | Space | Jump |
 | Shift | Dodge (uses stamina) |
-| T | Talk, enter a house, use; near your companion, toggle stay/follow |
+| T | Talk, use, enter a house; walk up to your companion to make it stay/follow |
 | R | Ride a horse |
 | Tab | Spellbook |
 | I | Inventory and training |
