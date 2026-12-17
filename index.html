@@ -1902,8 +1902,8 @@ const Voice = {
     P.items[k]--; SFX.pick();
     if (k === 'heal') P.hp = Math.min(P.maxHp, P.hp + Math.ceil(P.maxHp * 0.5));
     else if (k === 'mana') P.mana = Math.min(P.maxMana, P.mana + Math.ceil(P.maxMana * 0.6));
-    else P.buffs[k] = Math.max(P.buffs[k] || 0, 45);
-    toast(ITEMS[k].name + (k === 'heal' ? ': your wounds close.' : k === 'mana' ? ': mana flows back.' : ' (45 s).'));
+    else P.buffs[k] = (P.buffs[k] || 0) + 45; // potions stack: each one adds 45 s
+    toast(ITEMS[k].name + (k === 'heal' ? ': your wounds close.' : k === 'mana' ? ': mana flows back.' : ` (${Math.ceil(P.buffs[k])} s).`));
     burst(P.x, P.y - 8, [ITEMS[k].col, '#ffffff'], 20, 40, 0.6, -20);
     P.zapT = 0.3;
     if (!(P.items[k] > 0)) setWeapon('wand');
