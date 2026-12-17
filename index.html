@@ -632,7 +632,7 @@ const World = {
   baseTile(x, y) {
     const s = this.seed, tr = this.tr();
     const e = this.elev(x, y); // local hills + continents, and (in some worlds) open oceans
-    const m = fbm(x / 13, y / 13, s + 99), r = hash2(x, y, s + 7), d = tr.dense * 0.8, realm = this.realmAt(x, y), b = this.biome(x, y, realm);
+    const m = fbm(x / 13, y / 13, s + 99), r = hash2(x, y, s + 7), d = tr.dense * 0.6, realm = this.realmAt(x, y), b = this.biome(x, y, realm);
     if (e < 0.32) return T.DEEP;
     if (e < 0.44) return T.WATER;
     if (e < 0.48) return b === 'ashland' ? T.ASH : T.SAND;
@@ -9394,7 +9394,7 @@ function chunkProps(cx, cz) {
       } else {
         const ty = b === 'savanna' ? 0.6 : b === 'jungle' ? 1.15 : b === 'swamp' ? 0.85 : 1; // flat acacias, tall jungle trees, squat swamp trees
         items.trunk.push({ ...p, rot: r * 6.28, s: [sc * tw, sc * hs * ty, sc * tw], c: WHITE });
-        const cs = [sc * (b === 'savanna' ? 2.6 : 1.8), sc * hs * (b === 'savanna' ? 0.5 : ty * 1.15), sc * (b === 'savanna' ? 2.6 : 1.8)];
+        const cs = [sc * (b === 'savanna' ? 3.2 : 2.4), sc * hs * (b === 'savanna' ? 0.55 : ty * 1.25), sc * (b === 'savanna' ? 3.2 : 2.4)]; // broad, spreading crowns
         if (leaf) { const k = leaf[(r3 * leaf.length) | 0], v = lerp(0.85, 1.15, r); items.leafTint.push({ ...p, rot: r2 * 6.28, s: cs, c: new THREE.Color(k[0] * v, k[1] * v, k[2] * v) }); }
         else items.canopy.push({ ...p, rot: r2 * 6.28, s: cs, c: new THREE.Color(lerp(0.8, 1.2, r3), lerp(0.9, 1.1, r), lerp(0.75, 1.0, r2)) });
         trees.push([p.x, p.y + 1.6 * sc * hs * ty, p.z]);
@@ -9402,7 +9402,7 @@ function chunkProps(cx, cz) {
     } else if (t === T.PINE) {
       const pp = W.prop(x, y), p = at(pp.cx, pp.cy), sc = pp.sc, hs = pp.hs;
       items.pineTrunk.push({ ...p, rot: r * 6.28, s: [sc * pp.tw, sc * hs, sc * pp.tw] });
-      items[W.snowy(x, y) ? 'pine' : 'pineBare'].push({ ...p, rot: r2 * 6.28, s: [sc * 1.45, sc * hs, sc * 1.45] });
+      items[W.snowy(x, y) ? 'pine' : 'pineBare'].push({ ...p, rot: r2 * 6.28, s: [sc * 1.75, sc * hs, sc * 1.75] });
     } else if (t === T.ROCK) {
       const H = W.height(x, y), g = lerp(0.8, 1.1, r3), rb = W.biome(x, y), rt = rb === 'mesa' ? [1.25, 0.72, 0.5] : rb === 'ashland' ? [0.45, 0.42, 0.42] : [1, 1, 1];
       items.rock.push({ x: px0 + (r - 0.5) * 0.2, y: terrainH(px0 + (r - 0.5) * 0.2, pz0 + (r2 - 0.5) * 0.2), z: pz0 + (r2 - 0.5) * 0.2, rot: r3 * 6.28, s: [0.82 + r * 0.08, H / 0.8, 0.82 + r2 * 0.08], c: new THREE.Color(g * rt[0], g * 0.97 * rt[1], g * 0.92 * rt[2]) }); // ~0.6 radius = its hitbox
