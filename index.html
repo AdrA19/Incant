@@ -3593,6 +3593,12 @@ const Voice = {
       ctx.beginPath(); ctx.moveTo(X, Y - 8); ctx.lineTo(X + 6, Y); ctx.lineTo(X, Y + 8); ctx.lineTo(X - 6, Y); ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(villageName(wp), X + 1, Y + 19); ctx.fillStyle = '#cfe2ff'; ctx.fillText(villageName(wp), X, Y + 18);
     }
+    World.houses.filter((h) => h.built).forEach((h, i) => { // houses you built: a gold house shape; click to travel there
+      const X = sx(h.x + 2.5), Y = sy(h.y + 2), name = 'Your house' + (i ? ' ' + (i + 1) : '');
+      ctx.fillStyle = '#f0c040'; ctx.strokeStyle = '#100e0c'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(X, Y - 9); ctx.lineTo(X + 7, Y - 2); ctx.lineTo(X + 5, Y - 2); ctx.lineTo(X + 5, Y + 6); ctx.lineTo(X - 5, Y + 6); ctx.lineTo(X - 5, Y - 2); ctx.lineTo(X - 7, Y - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillText(name, X + 1, Y + 19); ctx.fillStyle = '#ffe9a8'; ctx.fillText(name, X, Y + 18);
+    });
     if (lairShown()) { // the dragon's lair: a red diamond
       const L = dragonLair(), X = sx(L.x + 0.5), Y = sy(L.y + 0.5);
       ctx.fillStyle = '#ff3a20'; ctx.strokeStyle = '#100e0c'; ctx.beginPath(); ctx.moveTo(X, Y - 9); ctx.lineTo(X + 7, Y); ctx.lineTo(X, Y + 9); ctx.lineTo(X - 7, Y); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -3616,7 +3622,20 @@ const Voice = {
   function mapClick(e) {
     const m = mapTile(e), toScr = (x, y) => [(x - (MAP.cx - mapCv.width / 2 / MAP.z)) * MAP.z, (y - (MAP.cy - mapCv.height / 2 / MAP.z)) * MAP.z];
     const wp = P.waypoints.find((w) => { const [X, Y] = toScr(w.x + 2.5, w.y + 2.5); return Math.hypot(X - m.px, Y - m.py) < 14; });
-    if (wp) travelTo(wp);
+    if (wp) { travelTo(wp); return; }
+    const hs = World.houses.find((h) => { if (!h.built) return false; const [X, Y] = toScr(h.x + 2.5, h.y + 2); return Math.hypot(X - m.px, Y - m.py) < 14; });
+    if (hs) travelHome(hs);
+  }
+  function travelHome(h) { // fast travel to a house you built: you step out at its door
+    if (dungeonLock()) { toast('The way out is sealed until the guardian falls.', 3000); return; }
+    if (combatLeft()) { toast("You can't travel in the middle of a fight.", 2500); SFX.fizzle(); return; }
+    if (P.mount) toggleRide();
+    const [dx, dy] = World.houseToWorld(h, 2.5, 4.55);
+    P.inside = null; P.x = dx * TS; P.y = dy * TS; P.z = P.vz = 0; P.fly = P.flyDown = false; P.sky = null; P.mvx = P.mvy = 0;
+    G.enemies.length = 0; G.foeShots.length = 0;
+    if (MAP.open) toggleMap();
+    burst(P.x, P.y - 8, ['#f0c040', '#ffffff'], 40, 80, 0.9, -20); tone(520, 0.3, 'sine', 0.05, 1040);
+    toast('You step out at your own front door.', 2500);
   }
   mapCv.addEventListener('contextmenu', (e) => { // right-click: place or clear your own marker (compass shows it in gold)
     e.preventDefault();
