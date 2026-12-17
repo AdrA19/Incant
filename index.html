@@ -10882,7 +10882,7 @@ function syncPlayer(dt) {
   wiz.armR.rotation.x = casting ? -1.4 : -sw * 0.6;
   const swim = P.wade === 2 && !P.mount && !P.fly; // swimming: stretched out, arms stroking
   P.idleT = !P.moving && !P.z && !P.mount && !P.fly && !P.wade && !P.inside && !casting && !swinging ? (P.idleT || 0) + dt : 0;
-  const rest = P.idleT > 8, saddle = P.mount || P.fly || P.flyDown; // standing still a while you sit down; in the saddle or on the broom you sit too
+  const rest = false, saddle = false; // the wizard stands: no sitting down (kept switchable here)
   wiz.body.rotation.x = swim ? 1.15 : rest ? -0.12 : 0;
   if (swim) { const st = G.time * 5; wiz.armL.rotation.x = Math.sin(st) * 1.6 - 1.2; wiz.armR.rotation.x = Math.sin(st + Math.PI) * 1.6 - 1.2; wiz.armL.rotation.z = 0; }
   if (rest) { wiz.body.position.y -= 0.32; wiz.armL.rotation.x = wiz.armR.rotation.x = -0.45; }
@@ -10897,7 +10897,7 @@ function syncPlayer(dt) {
       wiz.body.add(hip); wiz.legs.push({ hip, knee, sd });
     }
   }
-  const pose = swim ? null : rest ? 'ground' : P.mount ? 'horse' : P.fly || P.flyDown ? 'broom' : null;
+  const pose = null; // standing: the sitting legs stay hidden
   for (const L of wiz.legs) {
     L.hip.visible = !!pose; if (!pose) continue;
     if (pose === 'ground') { L.hip.rotation.set(0, L.sd * 0.12, 0); L.knee.rotation.set(-Math.PI / 2, 0, 0); } // stretched out on the ground
