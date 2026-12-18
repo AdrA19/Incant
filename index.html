@@ -9623,8 +9623,7 @@ function buildInterior(h, up) { // up: the loft of a house you built (same walls
   const walls = [], wall = (w, d, x, z, mat) => { const m = add(new THREE.BoxGeometry(w, 1, d).translate(0, 0.5, 0), mat, x, 0.2, z); walls.push(m); return m; };
   // back wall: leave openings for the two rear windows
   wall(0.54, 0.12, -2.07, -1.84, M.plaster);
-  wall(1.14, 0.12, -0.6, -1.84, M.plaster);
-  wall(1.14, 0.12, 0.6, -1.84, M.plaster);
+  wall(2.34, 0.12, 0, -1.84, M.plaster);
   wall(0.54, 0.12, 2.07, -1.84, M.plaster);
   // side walls: leave a centered opening on each side
   wall(0.12, 1.54, -2.34, -1.07, M.plaster);
