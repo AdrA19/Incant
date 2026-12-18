@@ -2989,9 +2989,9 @@ const Voice = {
   // ---------- houses: T at the door to go in; inside the roof lifts away and the furniture can be used ----------
   // furniture footprints in house-local tiles (house = 5 x 4 tiles, door at the middle of the front wall)
   const FURN_UP = {}; // the loft starts empty: only the ladder and what you place
-  const LADDER = [1.58, 0.35, 1.92, 0.55]; // compact ladder footprint against the back wall
+  const LADDER = [1.525, 0.25, 1.975, 0.445], LADDER_REACH = 0.85; // exactly the drawn ladder (rails and rungs) back to the wall; how near its middle (1.75, 0.42) you can use it
   const FURN = { cauldron: [0.6, 2.75, 1.4, 3.45], bed: [0.25, 0.25, 1.25, 1.85], shelf: [4.35, 0.4, 4.75, 1.8], table: [2.05, 1.5, 2.95, 2.1], fire: [3.0, 0.25, 3.8, 0.55], chest: [3.95, 2.75, 4.45, 3.2] };
-  const SPOTS = [['second', 1.75, 0.95, 'Build second story (30 logs)'], ['stairs', 1.75, 0.95, 'Climb the ladder'], ['coinstore', 4.1, 0.6, 'Coin storage'], ['potionstore', 4.1, 2.2, 'Potion storage'], ['herbs', 4.2, 2.55, 'Harvest'], ['cauldron', 1.0, 2.4, 'Brew'], ['bed', 0.75, 2.05, 'Rest'], ['shelf', 4.0, 1.1, 'Read'], ['chest', 4.2, 2.55, 'Open'], ['door', 2.5, 3.45, 'Leave']];
+  const SPOTS = [['second', 1.75, 0.42, 'Build second story (30 logs)'], ['stairs', 1.75, 0.42, 'Climb the ladder'], ['coinstore', 4.1, 0.6, 'Coin storage'], ['potionstore', 4.1, 2.2, 'Potion storage'], ['herbs', 4.2, 2.55, 'Harvest'], ['cauldron', 1.0, 2.4, 'Brew'], ['bed', 0.75, 2.05, 'Rest'], ['shelf', 4.0, 1.1, 'Read'], ['chest', 4.2, 2.55, 'Open'], ['door', 2.5, 3.45, 'Leave']];
   const LORE = ['A worn journal: "The old mages spoke their spells. They never wrote them down."', 'A recipe for mushroom stew. Delicious, apparently.',
     '"Say a wind spell like a breath." The margins are full of doodled clouds.', '"Light spells are lamp-words. Shadows cannot bear them."',
     'A child\'s drawing of a horse. Someone has written "BEST HORSE" under it.', '"Storm spells were forbidden in the village after the barn fire."'];
@@ -3035,7 +3035,7 @@ const Voice = {
     const h = P.inside;
     if (h.built) { const fs = furnOf(h), i = fs.findIndex((f) => f.f === (P.floor || 0) && Math.hypot(lx - f.x, ly - f.y) < 0.75); if (i >= 0 && !G.furnPlace) { const f = fs[i]; if (!(Math.hypot(lx - 1.75, ly - 0.95) < 0.6)) return ['pickup', f.x, f.y, 'Pick up ' + FURNI[f.k].name.toLowerCase(), i]; } } // your furniture can be picked up again
     if (P.floor) {
-      if (Math.hypot(lx - 1.75, ly - 0.95) < 0.55) return ['stairs', 1.75, 0.95, 'Climb down'];
+      if (Math.hypot(lx - 1.75, ly - 0.42) < LADDER_REACH) return ['stairs', 1.75, 0.42, 'Climb down'];
       if (Math.hypot(lx - 4.1, ly - 0.6) < 0.9) return ['coinstore', 4.1, 0.6, 'Coin storage'];
       if (Math.hypot(lx - 4.1, ly - 2.2) < 0.9) return ['potionstore', 4.1, 2.2, 'Potion storage'];
       return null;
@@ -3050,7 +3050,7 @@ const Voice = {
       else if (k === 'chest') allowed = !h.built;
       else if (k === 'door') allowed = true;
       else allowed = !h.built && (k === 'bed' || k === 'shelf');
-      return allowed && (k === 'stairs' ? Math.hypot(lx - x, ly - y) < 0.55 : Math.hypot(lx - x, ly - y) < 0.9);
+      return allowed && Math.hypot(lx - x, ly - y) < (k === 'stairs' || k === 'second' ? LADDER_REACH : 0.9);
     }) || null;
   }
   function enterHouse(h) {
@@ -3121,7 +3121,7 @@ const Voice = {
     let [x, y] = World.houseToLocal(h, P.x / TS + a.x * 0.9, P.y / TS + a.y * 0.9);
     x = Math.round(Math.min(4.7 - F.hw, Math.max(0.3 + F.hw, x)) * 20) / 20; y = Math.round(Math.min(3.7 - F.hd, Math.max(0.3 + F.hd, y)) * 20) / 20;
     const box = [x - F.hw, y - F.hd, x + F.hw, y + F.hd], over = (b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1];
-    let ok = !over(LADDER) && !(P.floor === 0 && over([2.0, 2.9, 3.0, 3.75])); // never block the ladder or the door
+    let ok = !over([1.525, 0.25, 1.975, 0.95]) && !(P.floor === 0 && over([2.0, 2.9, 3.0, 3.75])); // never block the ladder or the door
     if (ok && !P.floor) for (const kk in FURN) if (over(FURN[kk])) { ok = false; break; }
     if (ok && !F.walk) for (const f of furnOf(h)) if (f.f === (P.floor || 0) && !FURNI[f.k].walk && over([f.x - FURNI[f.k].hw, f.y - FURNI[f.k].hd, f.x + FURNI[f.k].hw, f.y + FURNI[f.k].hd])) { ok = false; break; }
     const [plx, ply] = World.houseToLocal(h, P.x / TS, P.y / TS); if (ok && !F.walk && Math.abs(plx - x) < F.hw + 0.12 && Math.abs(ply - y) < F.hd + 0.12) ok = false; // not on top of you
