@@ -374,7 +374,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <h3>7. Day and night</h3>
       <p>By day only slimes and wolves roam. From 22:00 the night's monsters creep in, weak ones first and stronger ones as the night goes on, until they burn away at dawn. Sleep in a bed to skip to morning.</p>
       <h3>8. Villages</h3>
-      <p>Villages are peaceful: no fighting, and foes that stray inside burn away. Talk (T) to villagers for quests; shopkeepers sell potions and broomsticks, blacksmiths sell swords and the axe, wandmakers sell wands. Walk into a village to wake its waystone, then travel to it from the map (M).</p>
+      <p>Villages are peaceful: no fighting, and foes that stray inside burn away. Talk (T) to villagers for quests; shopkeepers trade ingredients and sell broomsticks, blacksmiths sell swords and the axe, wandmakers sell wands. Walk into a village to wake its waystone, then travel to it from the map (M).</p>
       <h3>9. Horses and the broomstick</h3>
       <p>R mounts a village horse; it is fast, swims, and takes half of every blow. The broomstick (B or 9) flies: Space climbs, C sinks, B lands. Hills and treetops that reach your height block you, and bats will chase you into the sky.</p>
       <h3>10. Water and mountains</h3>
@@ -600,27 +600,46 @@ const World = {
     const A = this.sm(0.44, 0.72, cont) * this.sm(0.44, 0.54, e); // inland, and easing to nothing at every shore
     if (A <= 0) return 0;
     const m = this.sm(0.28, 0.56, fbm(x / 110, y / 110, s + 914)), ridge = 1 - Math.abs(fbm(x / 70, y / 70, s + 915) * 2 - 1);
-    return A * (2 * fbm(x / 60, y / 60, s + 913) + m * this.sm(0.44, 0.75, cont) * (12 + 6 * ridge)); // hills up to ~2, mountains up to ~18
+    const coast = tr.ocean ? 1 - this.sm(0.46, 0.6, fbm(x / tr.oceanScale, y / tr.oceanScale, s + 77)) * this.sm(250, 600, Math.hypot(x - 64, y - 64)) : 1; // mountains come down gently before an ocean, not in a cliff
+    return A * coast * (2 * fbm(x / 60, y / 60, s + 913) + m * this.sm(0.44, 0.75, cont) * (12 + 6 * ridge)); // hills up to ~2, mountains up to ~18
   },
-  groundH(x, y) { // the land's height (less the view's small bumps): rawBig, levelled around sites and home
-    let w = 0, bh = 0;
+  siteH(x, y) { // rawBig levelled around sites and home: [height, how levelled 0-1]
+    let w = 0, sum = 0, tot = 0;
+    const add = (k, h) => { if (k <= 0) return; const q = k / (1.0001 - k); w = Math.max(w, k); sum += h * q; tot += q; }; // where two levelled places meet, their heights blend instead of forming a cliff
     const C = this.CELL, gx = Math.floor(x / C), gy = Math.floor(y / C);
     for (let j = gy - 1; j <= gy + 1; j++) for (let i = gx - 1; i <= gx + 1; i++) for (const st of this.cell(i, j).sites) {
       const r0 = (st.r || 6) + 5, k = 1 - this.sm(r0, r0 + 12, Math.hypot(x - st.x - 0.5, y - st.y - 0.5));
-      if (k > w) { w = k; bh = st.bh ?? (st.bh = this.rawBig(st.x + 0.5, st.y + 0.5)); }
+      if (k > 0) add(k, st.bh ?? (st.bh = this.rawBig(st.x + 0.5, st.y + 0.5)));
     }
-    for (const h of this.houses) if (h.built) {
-      const [hx, hy] = this.houseToWorld(h, 2.5, 2), [dx, dy] = this.houseToWorld(h, 2.5, 4.55), k = 1 - this.sm(4, 9, Math.hypot(x - hx, y - hy));
-      if (k > w) {
-        w = k;
-        bh = h.bh ?? (h.bh = this.rawBig(dx, dy));
-      }
-    } // flatten a small pad around a house, blending back into the original terrain nearby
     const kh = 1 - this.sm(18, 32, Math.hypot(x - 64.5, y - 64.5));
-    if (kh > w) { w = kh; bh = this.rawBig(64.5, 64.5); }
-    if (w >= 1) return bh;
+    if (kh > 0) add(kh, this.rawBig(64.5, 64.5));
+    const bh = tot ? sum / tot : 0;
+    if (w >= 1) return [bh, 1];
     const raw = this.rawBig(x, y);
-    return raw + (bh - raw) * w;
+    return [raw + (bh - raw) * w, w];
+  },
+  PAD: 5, PAD_OUT: 14, // a built house's plot: flat to PAD tiles from its middle, easing back into the land by PAD_OUT
+  padH(h) { // the plot's height: the lowest land under it, so a house digs into a slope and never stands on a raised block
+    if (h.pad !== undefined) return h.pad;
+    const [hx, hy] = this.houseToWorld(h, 2.5, 2), near = this.houses.find((o) => { if (o === h || o.pad === undefined) return false; const [ox, oy] = this.houseToWorld(o, 2.5, 2); return Math.hypot(ox - hx, oy - hy) < this.PAD * 2; });
+    if (near) return h.pad = near.pad; // overlapping plots share one level
+    let m = Infinity;
+    for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) if (Math.hypot(x, y) <= this.PAD) m = Math.min(m, this.siteH(hx + x, hy + y)[0]);
+    return h.pad = m;
+  },
+  plot(x, y, siteW) { // the built-house plots here: [how levelled 0-1, height]
+    let w = 0, sum = 0, tot = 0;
+    for (const h of this.houses) if (h.built) {
+      const [hx, hy] = this.houseToWorld(h, 2.5, 2), d = Math.hypot(x - hx, y - hy);
+      if (d >= this.PAD_OUT) continue;
+      const k = (1 - this.sm(this.PAD, this.PAD_OUT, d)) * (1 - siteW * this.sm(this.PAD, this.PAD + 2, d)), q = k / (1.0001 - k); // villages nearby keep their own level
+      w = Math.max(w, k); sum += this.padH(h) * q; tot += q;
+    }
+    return [w, tot ? sum / tot : 0];
+  },
+  groundH(x, y) { // the land's height (less the view's small bumps): rawBig, levelled around sites, home and built houses
+    const [base, sw] = this.siteH(x, y), [w, bh] = this.plot(x, y, sw);
+    return base + (bh - base) * w;
   },
   OCEANS: { // kinds of open sea: water colours [shallow, deep], how many more serpents and how much stronger they are
     frozen: { kind: 'Frozen sea', words: ['Sea', 'Ice', 'Floe', 'Rime', 'Waters'], shal: [0.35, 0.55, 0.62], deep: [0.08, 0.16, 0.26], serp: 1, lvl: 1 },
@@ -639,7 +658,7 @@ const World = {
     const name = RN1[(h(1) * RN1.length) | 0] + RN2[(h(2) * RN2.length) | 0] + ' ' + O.words[(h(3) * O.words.length) | 0];
     return { id: 'sea:' + key + ':' + gx + ',' + gy, key, name, kind: O.kind, O };
   },
-  elev(x, y) { const s = this.seed, tr = this.tr(); return fbm(x / tr.hills, y / tr.hills, s) * 0.6 + fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - 0.12 - tr.sea - (tr.ocean ? tr.ocean * this.sm(0.5, 0.72, fbm(x / tr.oceanScale, y / tr.oceanScale, s + 77)) * this.sm(350, 800, Math.hypot(x - 64, y - 64)) : 0); }, // continents and local rises; water below 0.44, rock high up
+  elev(x, y) { const s = this.seed, tr = this.tr(); const L = fbm(x / tr.land, y / tr.land, s + 5) * 0.9 - tr.sea; return Math.max(fbm(x / tr.hills, y / tr.hills, s) * 0.6 + L - 0.12, 0.3 + 0.25 * this.sm(0.46, 0.56, L + 0.18)) /* no ponds high inland: they cut cliffs into the mountains */ - (tr.ocean ? tr.ocean * this.sm(0.5, 0.72, fbm(x / tr.oceanScale, y / tr.oceanScale, s + 77)) * this.sm(350, 800, Math.hypot(x - 64, y - 64)) : 0); }, // continents and local rises; water below 0.44, rock high up
   baseTile(x, y) {
     const s = this.seed, tr = this.tr();
     const e = this.elev(x, y); // local hills + continents, and (in some worlds) open oceans
@@ -703,7 +722,7 @@ const World = {
       case T.SEAL: case T.VEIL: return 1.6;
       case T.ROCK: return 0.5 + v * 0.15; // a low, smooth rock you can walk over
       case T.HWALL: case T.DOOR: return 2.85; // the wall, under the roof's eaves
-      case T.ROOF: return 3.6; // the ridge
+      case T.ROOF: return this.housesNear(x, y, 5).some((h) => h.secondStory && Math.abs(x + 0.5 - h.x - 2.5) < 2.6 && Math.abs(y + 0.5 - h.y - 2.5) < 2.6) ? 5.5 : 3.6; // the ridge (higher with a second storey)
       case T.BRAMBLE: return 0.8;
       case T.TREE: return this.prop(x, y).top; // tree, cactus, mushroom or snag: its drawn height
       case T.PINE: { const p = this.prop(x, y); return 0.9 * p.sc * p.hs; } // the trunk (needles don't collide)
@@ -1082,13 +1101,13 @@ const World = {
       out.push(...this.cell(gx, gy).houses.filter(near));
     return out;
   },
-  placeHouse(x, y, dir, style, bh) { // a house the player raised from logs: its tiles are saved like any change; it joins the home houses list
+  placeHouse(x, y, dir, style) { // a house the player raised from logs: its tiles are saved like any change; it joins the home houses list
     const S = (tx, ty, t) => this.set(tx, ty, t), rect = (x0, y0, x1, y1, t) => { for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) S(tx, ty, t); };
     if (dir === 's') { rect(x, y, x + 4, y + 2, T.ROOF); rect(x, y + 3, x + 4, y + 3, T.HWALL); S(x + 2, y + 3, T.DOOR); }
     else if (dir === 'n') { rect(x, y + 1, x + 4, y + 3, T.ROOF); rect(x, y, x + 4, y, T.HWALL); S(x + 2, y, T.DOOR); }
     else if (dir === 'e') { rect(x, y, x + 2, y + 4, T.ROOF); rect(x + 3, y, x + 3, y + 4, T.HWALL); S(x + 3, y + 2, T.DOOR); }
     else { rect(x + 1, y, x + 3, y + 4, T.ROOF); rect(x, y, x, y + 4, T.HWALL); S(x, y + 2, T.DOOR); }
-    const h = { x, y, dir, style, bh, secondStory: false, built: true };
+    const h = { x, y, dir, style, secondStory: false, built: true };
     this.houses.push(h);
     return h;
   },
@@ -2057,7 +2076,9 @@ const Voice = {
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const b = World.biome(x, y); World.set(x, y, b === 'desert' || b === 'mesa' ? T.SAND : b === 'ashland' ? T.ASH : World.snowy(x, y) ? T.SNOW : T.GRASS); }
         World.houses.splice(World.houses.indexOf(h), 1);
         P.built = P.built.filter((o) => o.x !== h.x || o.y !== h.y);
-        P.logs += HOUSE_LOGS; floatText(P.x, P.y - 20, `+${HOUSE_LOGS} logs`, '#c9a05a');
+        const back = HOUSE_LOGS + (h.secondStory ? 30 : 0), own = G.godSnap || P, hkey = h.x + ',' + h.y, st = own.houseStorage && own.houseStorage[hkey];
+        if (st) { own.coins += st.coins || 0; for (const k in st.potions || {}) own.items[k] = (own.items[k] || 0) + st.potions[k]; delete own.houseStorage[hkey]; toast('You gather up everything stored in the house.', 3000); }
+        P.logs += back; floatText(P.x, P.y - 20, `+${back} logs`, '#c9a05a');
         if (window.View && View.reloadAt) View.reloadAt(h.x, h.y);
         burst(P.x, P.y - 8, ['#8a5a32', '#c9a05a', '#ffffff'], 50, 80, 1, -20); tone(90, 0.4, 'triangle', 0.06, 50); save();
         return;
@@ -2096,18 +2117,20 @@ const Voice = {
   function raiseHouse() { // the click while placing: the logs drift into place, then the house stands
     const pl = housePlan();
     if (!pl.ok) { toast(pl.why, 3000); SFX.fizzle(); return; }
-    G.placing = false; P.logs -= HOUSE_LOGS; G.building = { ...pl, t0: G.time, px: P.x, py: P.y, bh: World.groundH(P.x / TS, P.y / TS) };
+    G.placing = false; P.logs -= HOUSE_LOGS; G.building = { ...pl, t0: G.time, px: P.x, py: P.y };
     tone(220, 0.6, 'sine', 0.05, 440);
   }
   function finishHouse() {
     const b = G.building; G.building = null;
     const style = World.realmAt(Math.floor(P.x / TS), Math.floor(P.y / TS)).type.kind;
-    for (let y = b.hy - 2; y <= b.hy + b.d + 2; y++) for (let x = b.hx - 2; x <= b.hx + b.w + 2; x++) { // clear the plot: trees, rocks, water and thorns give way to plain ground
-      const t = World.get(x, y); if (t === T.GRASS || t === T.DIRT || t === T.SAND || t === T.SNOW || t === T.ASH || t === T.FLOWER || t === T.BRIDGE) continue;
+    const WILD = new Set([T.TREE, T.PINE, T.ROCK, T.BOULDER, T.BRAMBLE, T.WATER, T.DEEP, T.ICE]), mx = b.hx + (b.w + 1) / 2, my = b.hy + (b.d + 1) / 2;
+    for (let y = b.hy - 6; y <= b.hy + b.d + 6; y++) for (let x = b.hx - 6; x <= b.hx + b.w + 6; x++) { // clear the plot: trees, rocks, water and thorns give way to plain ground
+      const t = World.get(x, y), close = x >= b.hx - 1 && x <= b.hx + b.w + 1 && y >= b.hy - 1 && y <= b.hy + b.d + 1;
+      if (close ? t === T.GRASS || t === T.DIRT || t === T.SAND || t === T.SNOW || t === T.ASH || t === T.FLOWER || t === T.BRIDGE : !WILD.has(t) || Math.hypot(x + 0.5 - mx, y + 0.5 - my) > 6.5 || World.siteAt(x, y)) continue;
       const bi = World.biome(x, y); World.set(x, y, bi === 'desert' || bi === 'mesa' ? T.SAND : bi === 'ashland' ? T.ASH : World.snowy(x, y) ? T.SNOW : T.GRASS);
     }
-    World.placeHouse(b.hx, b.hy, b.dir, style, b.bh); for (const [x, y] of b.path) World.set(x, y, T.DIRT);
-    P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style, bh: b.bh, secondStory: false }); P.loot.add(b.hx + ',' + b.hy); // your own house has no treasure chest (it would be free coins)
+    World.placeHouse(b.hx, b.hy, b.dir, style); for (const [x, y] of b.path) World.set(x, y, T.DIRT);
+    P.built.push({ x: b.hx, y: b.hy, dir: b.dir, style, secondStory: false }); P.loot.add(b.hx + ',' + b.hy); // your own house has no treasure chest (it would be free coins)
     if (window.View && View.reloadAt) View.reloadAt(b.hx, b.hy);
     banner('Your house stands', 'Its grounds are safe like a village. You can wake here after fainting, and rest in its bed.'); SFX.level(); save();
   }
@@ -3030,7 +3053,7 @@ const Voice = {
       return allowed && (k === 'stairs' ? Math.hypot(lx - x, ly - y) < 0.55 : Math.hypot(lx - x, ly - y) < 0.9);
     }) || null;
   }
-  function   enterHouse(h) {
+  function enterHouse(h) {
     if (P.fly || P.flyDown) return;
     if (P.mount) { toast('Leave your horse outside (R to dismount).'); return; }
     P.inside = h; const [ix, iy] = World.houseToWorld(h, 2.5, 3.3); P.x = ix * TS; P.y = iy * TS; P.z = P.vz = 0; P.mvx = P.mvy = 0;
@@ -3179,9 +3202,9 @@ const Voice = {
   function interact() {
     if (P.inside) { const sp = nearestSpot(); if (sp) useSpot(sp); return; }
     if (nearestNpc()) return talk();
-    if (P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS) { togglePetStay(); return; }
     const h = nearestDoor();
-    if (h) enterHouse(h);
+    if (h) { enterHouse(h); return; } // a door comes before your companion, which is always at your heel
+    if (P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS) { togglePetStay(); }
   }
 
   // ---------- quests: one at a time, offered by villagers ----------
@@ -3406,8 +3429,12 @@ const Voice = {
     const wt = P.inside || P.fly || P.flyDown || P.z > 0.2 ? 0 : World.get(Math.floor(P.x / TS), Math.floor(P.y / TS));
     P.wade = wt === T.WATER ? 1 : wt === T.DEEP ? 2 : 0; // 1 wading, 2 swimming in deep water
     if (P.wade === 2 && !P.mount && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
-    let slopeK = 1; // climbing slows smoothly: steep slopes cap at 25% slower, gentler slopes get proportionally less slowdown
-    if ((mx || my) && !P.fly && !P.flyDown && !P.inside && !P.sky) { const tx = P.x / TS, ty = P.y / TS, rise = (World.groundH(tx + mx * 0.6, ty + my * 0.6) - World.groundH(tx, ty)) / 0.6; if (rise > 0) slopeK = 1 - 0.25 * Math.min(1, rise / 1.2); }
+    let slopeK = 1; // climbing slows you: a gentle hill a little, a mountainside to under half, the steep lip of a rock almost to a stop
+    if ((mx || my) && !P.fly && !P.flyDown && !P.inside && !P.sky) {
+      const tx = P.x / TS, ty = P.y / TS, H = window.View && View.groundY ? View.groundY : (x, y) => World.groundH(x, y), h0 = H(tx, ty);
+      const rise = Math.max((H(tx + mx * 0.15, ty + my * 0.15) - h0) / 0.15, (H(tx + mx * 0.7, ty + my * 0.7) - h0) / 0.7) - 0.06; // (small bumps don't count)
+      if (rise > 0) slopeK = Math.max(0.15, 1 / (1 + rise * 2.2));
+    }
     const speed = slopeK * (P.wade === 2 ? (P.mount ? 0.3 : 0.45) : P.wade ? (P.mount ? 0.5 : 0.6) : 1) /* a horse labours more the deeper it goes */ * (P.fly ? 260 : P.mount ? 150 : 74) * (buffOn('swift') ? 1.4 : 1) * (1 + 0.04 * P.stats.swift);
     // momentum: speed ramps up steadily (walking ~0.4 s to full, the horse ~1.3 s, the broom ~2.2 s) and bleeds off a little quicker; turning takes time too
     const tUp = P.fly ? 2.2 : P.mount ? 1.3 : 0.4, tDown = P.fly ? 1.6 : P.mount ? 0.8 : 0.22;
@@ -3418,7 +3445,7 @@ const Voice = {
       let sp = Math.hypot(P.mvx || 0, P.mvy || 0), hx = sp > 5 ? P.mvx / sp : mx, hy = sp > 5 ? P.mvy / sp : my;
       const want = mx || my ? speed : 0;
       const slowingUphill = want < sp && slopeK < 1, brakeTime = slowingUphill ? (P.mount ? 0.45 : 0.2) : tDown;
-      sp += Math.sign(want - sp) * Math.min(Math.abs(want - sp), speed / (want > sp ? tUp : brakeTime) * dt);
+      sp += Math.sign(want - sp) * Math.min(Math.abs(want - sp), (want > sp ? speed / tUp : speed / slopeK / brakeTime) * dt);
       if (mx || my) {
         const k = 1 - Math.exp(-(P.fly ? 6 : P.mount ? 9 : 30) * dt);
         hx += (mx - hx) * k; hy += (my - hy) * k;
@@ -3431,7 +3458,7 @@ const Voice = {
     let vx = P.mvx, vy = P.mvy;
     P.staminaT = Math.max(0, (P.staminaT || 0) - dt); if (!P.staminaT) P.stamina = Math.min(100, P.stamina + 22 * dt); // refills after a short breather
     P.dashCd = Math.max(0, P.dashCd - dt); P.iframe = Math.max(0, P.iframe - dt);
-    if (P.dashT > 0) { P.dashT -= dt; vx = P.dashX * (P.mount ? 380 : 330); vy = P.dashY * (P.mount ? 380 : 330); }
+    if (P.dashT > 0) { P.dashT -= dt; vx = P.dashX * (P.mount ? 380 : 330) * slopeK; vy = P.dashY * (P.mount ? 380 : 330) * slopeK; } // a dodge uphill is shorter too
     movePlayer((vx + P.kbx) * dt, (vy + P.kby) * dt);
     P.swingCd = Math.max(0, P.swingCd - dt); P.swingT = Math.max(0, P.swingT - dt); P.zapT = Math.max(0, P.zapT - dt);
     const decay = Math.pow(0.001, dt);
@@ -3718,9 +3745,9 @@ const Voice = {
     ctx.globalAlpha = 1;
     if (G.started && !G.paused) {
       const sp = nearestSpot(), door = P.inside ? null : nearestDoor(), n = P.inside ? null : nearestNpc();
-      const pet = !P.inside && !n && P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS ? P.pet : null;
+      const pet = !P.inside && !n && !door && P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS ? P.pet : null;
       if (sp && !(sp[0] === 'chest' && P.loot.has(houseKey(P.inside)))) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 0.5); /* an emptied chest shows no prompt */ if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
-      if (door && !n && !pet) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
+      if (door && !n) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
       if (n) { const s = pr(n.x, n.y, 1.15); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (ingredients)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
       if (pet) { const fb = foeBody(pet), s = pr(pet.x, pet.y, fb.y + fb.r + 1.05); if (s.vis) drawText(`[T] ${pet.petMode || (pet.stay ? 'stay' : 'follow')}`, s.x, s.y, '#9affb0'); }
       const h = P.mount || P.inside ? null : nearestHorse();
@@ -4207,8 +4234,7 @@ const Voice = {
       P.known = new Set(d.known); if (d.apparate) P.known.add('apparate'); P.casts = d.casts || {}; P.level = d.level || 1; P.xp = d.xp || 0; P.items = d.items || P.items; P.weapon = ['wand', 'sword', 'book', 'axe', 'rod', ...ITEM_KEYS].includes(d.weapon) ? d.weapon : 'wand'; P.bosses = d.bosses || []; P.waypoints = d.waypoints || P.waypoints; P.mark = d.mark || null; P.coins = d.coins || 0; P.gear = Object.assign({ sword: 0, wand: 0 }, d.gear); P.dragon = !!d.dragon; P.lairKnown = !!d.lairMap; P.hasRod = !!d.rod; P.fish = d.fish || 0; P.canApparate = !!d.apparate; P.ingr = d.ingr || {}; P.hasAxe = !!d.axe; P.logs = d.logs || 0; P.built = d.built || [];
       for (const b of P.built) {
         const h = { x: b.x, y: b.y, dir: b.dir, style: b.style, secondStory: !!b.secondStory, built: true };
-        if (Number.isFinite(b.bh)) h.bh = b.bh;
-        else { const [x, y] = World.houseToWorld(h, 2.5, 4.55); h.bh = b.bh = World.groundH(x, y); }
+        delete b.bh; // older saves kept a height that could stand the house on a tall block; World.padH works it out
         World.houses.push(h);
       }
       P.points = d.points || 0; P.stats = Object.assign({ vit: 0, mind: 0, power: 0, blade: 0, swift: 0 }, d.stats); applyStats(); P.books = (d.books || []).filter((id) => SPELLS[id] && !P.known.has(id));
@@ -4422,8 +4448,8 @@ const Voice = {
       P.known = new Set(ORDER); P.gear = { sword: SWORDS.length - 1, wand: WANDS.length - 1 }; for (const k of ITEM_KEYS) P.items[k] = 99; P.coins += 99999; P.hasBroom = true;
     } else if (G.godSnap) {
       const g = G.godSnap; G.godSnap = null;
-      P.known = new Set(g.known); P.gear = g.gear; P.items = g.items; P.coins = g.coins; P.hasBroom = g.broom; P.hasAxe = g.axe; P.hasRod = g.rod; P.fish = g.fish; P.logs = g.logs;
-      P.houseStorage = g.houseStorage || {};
+      P.known = new Set(g.known); P.gear = g.gear; P.items = g.items; P.coins = g.coins; P.hasBroom = g.broom; P.hasAxe = g.axe ?? P.hasAxe; P.hasRod = g.rod ?? P.hasRod; P.fish = g.fish ?? P.fish; P.logs = g.logs ?? P.logs; // (older snapshots lack these)
+      P.houseStorage = g.houseStorage || P.houseStorage;
       if (P.fly && !P.hasBroom) { P.fly = false; P.flyDown = true; }
     }
     syncSpellWords(); SFX.learn();
@@ -9310,7 +9336,7 @@ function vertexH(x, z) {
     if (t in WET) { wet += 0.25; depth += WET[t]; }
     if (FLAT.has(t)) flat += 0.25;
   }
-  const land = 0.04 + (Math.max(0, fbm(x / 10, z / 10, W.seed + 911) - 0.42) * 1.6 + fbm(x / 2.5, z / 2.5, W.seed + 912) * 0.08) * (1 - 0.85 * flat) + bigH(x, z);
+  const land = 0.04 + (Math.max(0, fbm(x / 10, z / 10, W.seed + 911) - 0.42) * 1.6 + fbm(x / 2.5, z / 2.5, W.seed + 912) * 0.08) * (1 - 0.85 * flat) * (1 - 0.9 * W.plot(x, z, 0)[0]) + bigH(x, z);
   return wet ? lerp(land, depth / (wet * 4), wet * wet) : land;
 }
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -9775,6 +9801,7 @@ function buildHouse(hx, hy, style, dir, secondStory = false) {
       add(new THREE.BoxGeometry(4.8, topH, 0.12), HM.wall, 0, highBottom + topH / 2, z);
       add(new THREE.BoxGeometry(0.74, 0.6, 0.12), HM.wall, -2.03, wy, z);
       add(new THREE.BoxGeometry(0.74, 0.6, 0.12), HM.wall, 2.03, wy, z);
+      add(new THREE.BoxGeometry(2.4, 0.6, 0.12), HM.wall, 0, wy, z); // between the windows
     }
     for (const x of [-2.42, 2.42]) {
       add(new THREE.BoxGeometry(0.12, lowH, 3.84), HM.wall, x, bottom + lowH / 2, 0);
@@ -9805,6 +9832,7 @@ function buildHouse(hx, hy, style, dir, secondStory = false) {
   add(new THREE.BoxGeometry(1.3, 0.12, 0.5), M.stone, 0, 0.12, 2.2);
   const win = new THREE.BoxGeometry(0.6, 0.6, 0.06), frame = new THREE.BoxGeometry(0.74, 0.08, 0.1);
   for (const wx of [-1.5, 1.5]) { add(win, M.window, wx, 1.35, 2.02); add(frame, M.wood, wx, 1.68, 2.04); add(frame, M.wood, wx, 1.02, 2.04); }
+  for (const wx of [-1.5, 1.5]) for (const wy of secondStory ? [1.35, 3.25] : [1.35]) add(win, M.window, wx, wy, -2.02); // the back windows
   for (const sx of [-2.53, 2.53]) add(win, M.window, sx, 1.35, 0).rotation.y = Math.PI / 2;
   if (secondStory) {
     for (const wx of [-1.5, 1.5]) { add(win, M.window, wx, 3.25, 2.02); add(frame, M.wood, wx, 3.58, 2.04); add(frame, M.wood, wx, 2.92, 2.04); }
@@ -11395,6 +11423,7 @@ window.View = {
   get yaw() { return yaw; },
   get fps() { return true; }, // spells always follow the crosshair
   get firstPerson() { return fps; },
+  groundY,
   reloadAt(x, y) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const k = (Math.floor(x / CS) + dx) + ',' + (Math.floor(y / CS) + dz); hcache.delete(k); if (rchunks.has(k)) unloadChunk(k); } }, // rebuilt next frames (a new house, its levelled ground)
   get look() { return look; },
   get aimPoint() { return aimPointV; },
