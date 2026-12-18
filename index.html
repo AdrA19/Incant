@@ -2966,7 +2966,7 @@ const Voice = {
   // ---------- houses: T at the door to go in; inside the roof lifts away and the furniture can be used ----------
   // furniture footprints in house-local tiles (house = 5 x 4 tiles, door at the middle of the front wall)
   const FURN_UP = {}; // the loft starts empty: only the ladder and what you place
-  const LADDER = [1.5, 0.25, 2.0, 0.6]; // your own house: a ladder to the loft against the back wall
+  const LADDER = [1.58, 0.35, 1.92, 0.55]; // compact ladder footprint against the back wall
   const FURN = { cauldron: [0.6, 2.75, 1.4, 3.45], bed: [0.25, 0.25, 1.25, 1.85], shelf: [4.35, 0.4, 4.75, 1.8], table: [2.05, 1.5, 2.95, 2.1], fire: [3.0, 0.25, 3.8, 0.55], chest: [3.95, 2.75, 4.45, 3.2] };
   const SPOTS = [['second', 1.75, 0.95, 'Build second story (30 logs)'], ['stairs', 1.75, 0.95, 'Climb the ladder'], ['coinstore', 4.1, 0.6, 'Coin storage'], ['potionstore', 4.1, 2.2, 'Potion storage'], ['herbs', 4.2, 2.55, 'Harvest'], ['cauldron', 1.0, 2.4, 'Brew'], ['bed', 0.75, 2.05, 'Rest'], ['shelf', 4.0, 1.1, 'Read'], ['chest', 4.2, 2.55, 'Open'], ['door', 2.5, 3.45, 'Leave']];
   const LORE = ['A worn journal: "The old mages spoke their spells. They never wrote them down."', 'A recipe for mushroom stew. Delicious, apparently.',
@@ -3012,7 +3012,7 @@ const Voice = {
     const h = P.inside;
     if (h.built) { const fs = furnOf(h), i = fs.findIndex((f) => f.f === (P.floor || 0) && Math.hypot(lx - f.x, ly - f.y) < 0.75); if (i >= 0 && !G.furnPlace) { const f = fs[i]; if (!(Math.hypot(lx - 1.75, ly - 0.95) < 0.6)) return ['pickup', f.x, f.y, 'Pick up ' + FURNI[f.k].name.toLowerCase(), i]; } } // your furniture can be picked up again
     if (P.floor) {
-      if (Math.hypot(lx - 1.75, ly - 0.95) < 0.9) return ['stairs', 1.75, 0.95, 'Climb down'];
+      if (Math.hypot(lx - 1.75, ly - 0.95) < 0.55) return ['stairs', 1.75, 0.95, 'Climb down'];
       if (Math.hypot(lx - 4.1, ly - 0.6) < 0.9) return ['coinstore', 4.1, 0.6, 'Coin storage'];
       if (Math.hypot(lx - 4.1, ly - 2.2) < 0.9) return ['potionstore', 4.1, 2.2, 'Potion storage'];
       return null;
@@ -3027,7 +3027,7 @@ const Voice = {
       else if (k === 'chest') allowed = !h.built;
       else if (k === 'door') allowed = true;
       else allowed = !h.built && (k === 'bed' || k === 'shelf');
-      return allowed && Math.hypot(lx - x, ly - y) < 0.9;
+      return allowed && (k === 'stairs' ? Math.hypot(lx - x, ly - y) < 0.55 : Math.hypot(lx - x, ly - y) < 0.9);
     }) || null;
   }
   function   enterHouse(h) {
@@ -9773,7 +9773,8 @@ function buildHouse(hx, hy, style, dir, secondStory = false) {
     for (const z of [-1.92, 1.92]) {
       add(new THREE.BoxGeometry(4.8, lowH, 0.12), HM.wall, 0, bottom + lowH / 2, z);
       add(new THREE.BoxGeometry(4.8, topH, 0.12), HM.wall, 0, highBottom + topH / 2, z);
-      for (const [w, x] of [[0.6, -2.1], [2.4, 0], [0.6, 2.1]]) add(new THREE.BoxGeometry(w, 0.6, 0.12), HM.wall, x, wy, z);
+      add(new THREE.BoxGeometry(0.74, 0.6, 0.12), HM.wall, -2.03, wy, z);
+      add(new THREE.BoxGeometry(0.74, 0.6, 0.12), HM.wall, 2.03, wy, z);
     }
     for (const x of [-2.42, 2.42]) {
       add(new THREE.BoxGeometry(0.12, lowH, 3.84), HM.wall, x, bottom + lowH / 2, 0);
