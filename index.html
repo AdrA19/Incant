@@ -4435,12 +4435,12 @@ const Voice = {
   Voice.onSecret = () => { // testing: everything while it lasts; turning it off (or reloading) gives your own things back, and saves never keep the gifts
     G.god = !G.god;
     if (G.god) {
-      G.godSnap = { known: [...P.known], gear: { ...P.gear }, items: { ...P.items }, coins: P.coins, broom: P.hasBroom, houseStorage: JSON.parse(JSON.stringify(P.houseStorage || {})) };
+      G.godSnap = { known: [...P.known], gear: { ...P.gear }, items: { ...P.items }, coins: P.coins, broom: P.hasBroom, axe: P.hasAxe, rod: P.hasRod, fish: P.fish, logs: P.logs, houseStorage: JSON.parse(JSON.stringify(P.houseStorage || {})) };
       P.houseStorage = {};
       P.known = new Set(ORDER); P.gear = { sword: SWORDS.length - 1, wand: WANDS.length - 1 }; for (const k of ITEM_KEYS) P.items[k] = 99; P.coins += 99999; P.hasBroom = true;
     } else if (G.godSnap) {
       const g = G.godSnap; G.godSnap = null;
-      P.known = new Set(g.known); P.gear = g.gear; P.items = g.items; P.coins = g.coins; P.hasBroom = g.broom;
+      P.known = new Set(g.known); P.gear = g.gear; P.items = g.items; P.coins = g.coins; P.hasBroom = g.broom; P.hasAxe = g.axe; P.hasRod = g.rod; P.fish = g.fish; P.logs = g.logs;
       P.houseStorage = g.houseStorage || {};
       if (P.fly && !P.hasBroom) { P.fly = false; P.flyDown = true; }
     }
