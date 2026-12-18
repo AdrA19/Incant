@@ -2978,6 +2978,9 @@ const Voice = {
     if (lx - r < 0.25 || lx + r > 4.75 || ly - r < 0.25 || ly + r > 3.75) return true; // walls
     const hit = ([x0, y0, x1, y1]) => lx + r > x0 && lx - r < x1 && ly + r > y0 && ly - r < y1;
     if (!P.floor) for (const k in FURN) { if (k === 'cauldron' && !h.built) continue; if (hit(FURN[k])) return true; }
+    if (P.floor && h.built) {
+      if (hit([3.7, 0.25, 4.5, 0.95]) || hit([3.7, 1.45, 4.5, 2.15])) return true;
+    }
     if (h.built) { if (hit(LADDER)) return true; for (const f of furnOf(h)) if (f.f === (P.floor || 0) && !FURNI[f.k].walk && hit([f.x - FURNI[f.k].hw, f.y - FURNI[f.k].hd, f.x + FURNI[f.k].hw, f.y + FURNI[f.k].hd])) return true; } // the ladder and your own furniture
     return false;
   }
@@ -3003,23 +3006,6 @@ const Voice = {
     const tx = P.x / TS, ty = P.y / TS;
     return World.housesNear(tx, ty, 8).find((h) => { const [dx, dy] = World.houseToWorld(h, 2.5, 4.45); return Math.hypot(dx - tx, dy - ty) < 1.1; }) || null;
   }
-  const nearestHouseHerbGarden = () => {
-    const tx = P.x / TS, ty = P.y / TS;
-    return World.housesNear(tx, ty, 8).find((h) => {
-      if (!h.built) return false;
-      const [gx, gy] = World.houseToWorld(h, 2.5, 5.15);
-      return Math.hypot(gx - tx, gy - ty) < 1.15;
-    }) || null;
-  };
-  function growHouseHerbs(h) {
-    const b = P.built.find((o) => o.x === h.x && o.y === h.y);
-    if (!b) return;
-    const day = Math.floor(G.time / 360);
-    if (b.herbDay === day) { toast('The outside herbs need another day to grow back.', 2500); return; }
-    b.herbDay = day;
-    P.ingr.herb = (P.ingr.herb || 0) + 3;
-    toast('You gather three herbs from your safe house garden.', 2500); SFX.pick(); save();
-  }
   function nearestSpot() {
     if (!P.inside) return null;
     const [lx, ly] = World.houseToLocal(P.inside, P.x / TS, P.y / TS);
@@ -3040,7 +3026,7 @@ const Voice = {
       else if (k === 'coinstore' || k === 'potionstore') allowed = false;
       else if (k === 'chest') allowed = !h.built;
       else if (k === 'door') allowed = true;
-      else allowed = h.built || k === 'bed' || k === 'shelf';
+      else allowed = !h.built && (k === 'bed' || k === 'shelf');
       return allowed && Math.hypot(lx - x, ly - y) < 0.9;
     }) || null;
   }
@@ -3194,8 +3180,6 @@ const Voice = {
     if (P.inside) { const sp = nearestSpot(); if (sp) useSpot(sp); return; }
     if (nearestNpc()) return talk();
     if (P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS) { togglePetStay(); return; }
-    const garden = nearestHouseHerbGarden();
-    if (garden) { growHouseHerbs(garden); return; }
     const h = nearestDoor();
     if (h) enterHouse(h);
   }
@@ -3735,10 +3719,8 @@ const Voice = {
     if (G.started && !G.paused) {
       const sp = nearestSpot(), door = P.inside ? null : nearestDoor(), n = P.inside ? null : nearestNpc();
       const pet = !P.inside && !n && P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS ? P.pet : null;
-      const garden = P.inside ? null : nearestHouseHerbGarden();
       if (sp && !(sp[0] === 'chest' && P.loot.has(houseKey(P.inside)))) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 0.5); /* an emptied chest shows no prompt */ if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
-      if (garden && !n && !pet) { const [gx, gy] = World.houseToWorld(garden, 2.5, 5.15), s = pr(gx * TS, gy * TS, 1.0); if (s.vis) drawText('[T] Gather house herbs', s.x, s.y, '#9adf3a'); }
-      if (door && !n && !pet && !garden) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
+      if (door && !n && !pet) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
       if (n) { const s = pr(n.x, n.y, 1.15); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (ingredients)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
       if (pet) { const fb = foeBody(pet), s = pr(pet.x, pet.y, fb.y + fb.r + 1.05); if (s.vis) drawText(`[T] ${pet.petMode || (pet.stay ? 'stay' : 'follow')}`, s.x, s.y, '#9affb0'); }
       const h = P.mount || P.inside ? null : nearestHorse();
