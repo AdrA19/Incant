@@ -2988,10 +2988,13 @@ const Voice = {
 
   // ---------- houses: T at the door to go in; inside the roof lifts away and the furniture can be used ----------
   // furniture footprints in house-local tiles (house = 5 x 4 tiles, door at the middle of the front wall)
-  const FURN_UP = {}; // the loft starts empty: only the ladder and what you place
   const LADDER = [1.525, 0.25, 1.975, 0.445], LADDER_REACH = 0.85; // exactly the drawn ladder (rails and rungs) back to the wall; how near its middle (1.75, 0.42) you can use it
   const FURN = { cauldron: [0.6, 2.75, 1.4, 3.45], bed: [0.25, 0.25, 1.25, 1.85], shelf: [4.35, 0.4, 4.75, 1.8], table: [2.05, 1.5, 2.95, 2.1], fire: [3.0, 0.25, 3.8, 0.55], chest: [3.95, 2.75, 4.45, 3.2] };
-  const SPOTS = [['second', 1.75, 0.42, 'Build second story (30 logs)'], ['stairs', 1.75, 0.42, 'Climb the ladder'], ['coinstore', 4.1, 0.6, 'Coin storage'], ['potionstore', 4.1, 2.2, 'Potion storage'], ['herbs', 4.2, 2.55, 'Harvest'], ['cauldron', 1.0, 2.4, 'Brew'], ['bed', 0.75, 2.05, 'Rest'], ['shelf', 4.0, 1.1, 'Read'], ['chest', 4.2, 2.55, 'Open'], ['door', 2.5, 3.45, 'Leave']];
+  const OWN = [LADDER, [0.6, 2.7, 1.4, 3.5], [3.925, 2.72, 4.475, 3.22]]; // your own house downstairs: ladder, cauldron, herb planter
+  const LOFT = [LADDER, [4.03, 0.25, 4.73, 0.805], [4.39, 2.75, 4.755, 3.45]]; // upstairs: ladder, coin chest (back corner), potion shelf (right wall); the same places as in buildInterior
+  const LOFT_PET = [2.675, 0.3, 3.41, 0.68];
+  const fixedBoxes = (h) => !h.built ? Object.keys(FURN).filter((k) => k !== 'cauldron').map((k) => FURN[k]) : !P.floor ? OWN : P.petLoft && P.petHome === houseKey(h) && P.pet ? [...LOFT, LOFT_PET] : LOFT;
+  const SPOTS = [['second', 1.75, 0.42, 'Build second story (30 logs)'], ['stairs', 1.75, 0.42, 'Climb the ladder'], ['herbs', 4.2, 2.55, 'Harvest'], ['cauldron', 1.0, 2.4, 'Brew'], ['bed', 0.75, 2.05, 'Rest'], ['shelf', 4.0, 1.1, 'Read'], ['chest', 4.2, 2.55, 'Open'], ['door', 2.5, 3.45, 'Leave']];
   const LORE = ['A worn journal: "The old mages spoke their spells. They never wrote them down."', 'A recipe for mushroom stew. Delicious, apparently.',
     '"Say a wind spell like a breath." The margins are full of doodled clouds.', '"Light spells are lamp-words. Shadows cannot bear them."',
     'A child\'s drawing of a horse. Someone has written "BEST HORSE" under it.', '"Storm spells were forbidden in the village after the barn fire."'];
@@ -3000,11 +3003,7 @@ const Voice = {
     const h = P.inside, [lx, ly] = World.houseToLocal(h, x / TS, y / TS), r = hw / TS;
     if (lx - r < 0.25 || lx + r > 4.75 || ly - r < 0.25 || ly + r > 3.75) return true; // walls
     const hit = ([x0, y0, x1, y1]) => lx + r > x0 && lx - r < x1 && ly + r > y0 && ly - r < y1;
-    if (!P.floor && !h.built) for (const k in FURN) { if (k === 'cauldron') continue; if (hit(FURN[k])) return true; }
-    if (P.floor && h.built) {
-      if (hit([3.7, 0.25, 4.5, 0.95]) || hit([3.7, 1.85, 4.5, 2.55])) return true;
-    }
-    if (h.built) { if (hit(LADDER)) return true; for (const f of furnOf(h)) if (f.f === (P.floor || 0) && !FURNI[f.k].walk && hit([f.x - FURNI[f.k].hw, f.y - FURNI[f.k].hd, f.x + FURNI[f.k].hw, f.y + FURNI[f.k].hd])) return true; } // the ladder and your own furniture
+    if (fixedBoxes(h).some(hit) || (h.built && furnOf(h).some((f) => f.f === (P.floor || 0) && !FURNI[f.k].walk && hit(furnBox(f))))) return true; // what stands there, and your own furniture
     return false;
   }
   function movePlayer(dx, dy) {
@@ -3033,25 +3032,23 @@ const Voice = {
     if (!P.inside) return null;
     const [lx, ly] = World.houseToLocal(P.inside, P.x / TS, P.y / TS);
     const h = P.inside;
-    if (h.built) { const fs = furnOf(h), i = fs.findIndex((f) => f.f === (P.floor || 0) && Math.hypot(lx - f.x, ly - f.y) < 0.75); if (i >= 0 && !G.furnPlace) { const f = fs[i]; if (!(Math.hypot(lx - 1.75, ly - 0.95) < 0.6)) return ['pickup', f.x, f.y, 'Pick up ' + FURNI[f.k].name.toLowerCase(), i]; } } // your furniture can be picked up again
+    const found = []; // everything in reach; the nearest wins, so a chair never hides the ladder or the door
+    const near = (spot, reach = 0.9) => { const d = Math.hypot(lx - spot[1], ly - spot[2]); if (d < reach) found.push([d - 0.4, spot]); };
+    if (h.built && !G.furnPlace) furnOf(h).forEach((f, i) => { // your furniture can be picked up again
+      if (f.f !== (P.floor || 0)) return;
+      const [x0, y0, x1, y1] = furnBox(f), d = Math.hypot(Math.max(x0 - lx, 0, lx - x1), Math.max(y0 - ly, 0, ly - y1));
+      if (d < 0.5) found.push([d, ['pickup', f.x, f.y, 'Pick up ' + FURNI[f.k].name.toLowerCase(), i]]);
+    });
     if (P.floor) {
-      if (Math.hypot(lx - 1.75, ly - 0.42) < LADDER_REACH) return ['stairs', 1.75, 0.42, 'Climb down'];
-      if (Math.hypot(lx - 4.1, ly - 0.6) < 0.9) return ['coinstore', 4.1, 0.6, 'Coin storage'];
-      if (Math.hypot(lx - 4.1, ly - 2.2) < 0.9) return ['potionstore', 4.1, 2.2, 'Potion storage'];
-      return null;
+      near(['stairs', 1.75, 0.42, 'Climb down'], LADDER_REACH);
+      near(['coinstore', 4.38, 0.53, 'Coin storage']);
+      near(['potionstore', 4.57, 3.1, 'Potion storage']);
+    } else for (const spot of SPOTS) {
+      const k = spot[0];
+      const allowed = k === 'door' || (k === 'cauldron' || k === 'herbs' ? h.built : k === 'stairs' ? h.built && h.secondStory : k === 'second' ? h.built && !h.secondStory : !h.built);
+      if (allowed) near(spot, k === 'stairs' || k === 'second' ? LADDER_REACH : 0.9);
     }
-    return SPOTS.find((spot) => {
-      const [k, x, y] = spot;
-      let allowed;
-      if (k === 'cauldron' || k === 'herbs') allowed = h.built;
-      else if (k === 'stairs') allowed = h.built && h.secondStory;
-      else if (k === 'second') allowed = h.built && !h.secondStory;
-      else if (k === 'coinstore' || k === 'potionstore') allowed = false;
-      else if (k === 'chest') allowed = !h.built;
-      else if (k === 'door') allowed = true;
-      else allowed = !h.built && (k === 'bed' || k === 'shelf');
-      return allowed && Math.hypot(lx - x, ly - y) < (k === 'stairs' || k === 'second' ? LADDER_REACH : 0.9);
-    }) || null;
+    return found.length ? found.sort((a, b) => a[0] - b[0])[0][1] : null;
   }
   function enterHouse(h) {
     if (P.fly || P.flyDown) return;
@@ -3097,10 +3094,12 @@ const Voice = {
   });
   $('shelfClose').addEventListener('click', closeShelf);
   const FURNI = { // furniture you make for your own house: what it costs, its half-size in tiles, whether you can walk over it
-    table: { name: 'Table', logs: 4, hw: 0.42, hd: 0.3 }, chair: { name: 'Chair', logs: 2, hw: 0.22, hd: 0.22 }, bed: { name: 'Bed', logs: 6, hw: 0.48, hd: 0.78 },
-    shelf: { name: 'Bookcase', logs: 5, hw: 0.45, hd: 0.16 }, lamp: { name: 'Lamp', logs: 3, hw: 0.15, hd: 0.15 }, plant: { name: 'Potted plant', herb: 2, hw: 0.18, hd: 0.18 },
+    table: { name: 'Table', logs: 4, hw: 0.42, hd: 0.3 }, chair: { name: 'Chair', logs: 2, hw: 0.2, hd: 0.2 }, bed: { name: 'Bed', logs: 6, hw: 0.475, hd: 0.775 },
+    shelf: { name: 'Bookcase', logs: 5, hw: 0.45, hd: 0.15 }, lamp: { name: 'Lamp', logs: 3, hw: 0.1, hd: 0.1 }, plant: { name: 'Potted plant', herb: 2, hw: 0.15, hd: 0.15 },
     rug: { name: 'Rug', herb: 1, logs: 1, hw: 0.7, hd: 0.45, walk: true },
   };
+  const furnHalf = (k, r) => r % 2 ? [FURNI[k].hd, FURNI[k].hw] : [FURNI[k].hw, FURNI[k].hd]; // r: quarter turns (0: its back to the back wall, 1: right, 2: front, 3: left)
+  const furnBox = (f) => { const [a, b] = furnHalf(f.k, f.r || 0); return [f.x - a, f.y - b, f.x + a, f.y + b]; };
   const furnOf = (h) => { const b = P.built.find((o) => o.x === h.x && o.y === h.y); if (!b) return []; if (!b.furn) b.furn = []; return b.furn; };
   const furnCost = (k) => `${FURNI[k].logs ? FURNI[k].logs + ' logs' : ''}${FURNI[k].logs && FURNI[k].herb ? ', ' : ''}${FURNI[k].herb ? FURNI[k].herb + ' herbs' : ''}`;
   const canAfford = (k) => P.logs >= (FURNI[k].logs || 0) && (P.ingr.herb || 0) >= (FURNI[k].herb || 0);
@@ -3113,25 +3112,26 @@ const Voice = {
   $('furnList').addEventListener('click', (e) => {
     const k = e.target.dataset && e.target.dataset.furn; if (!k) return;
     if (!canAfford(k)) { SFX.fizzle(); return; }
-    closeFurn(); G.furnPlace = k; toast(`Turn to move the ${FURNI[k].name.toLowerCase()}, click to set it down. Esc cancels.`, 4000);
+    closeFurn(); G.furnPlace = k; toast(`Turn to move the ${FURNI[k].name.toLowerCase()}, click to set it down. It faces you and lines up with nearby walls. Esc cancels.`, 4500);
   });
   $('furnClose').addEventListener('click', closeFurn);
   function furnPlan() { // where the piece would go: a step in front of you, inside the room, clear of everything
     const h = P.inside, k = G.furnPlace, F = FURNI[k], a = window.View ? View.forward() : P.dir;
-    let [x, y] = World.houseToLocal(h, P.x / TS + a.x * 0.9, P.y / TS + a.y * 0.9);
-    x = Math.round(Math.min(4.7 - F.hw, Math.max(0.3 + F.hw, x)) * 20) / 20; y = Math.round(Math.min(3.7 - F.hd, Math.max(0.3 + F.hd, y)) * 20) / 20;
-    const box = [x - F.hw, y - F.hd, x + F.hw, y + F.hd], over = (b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1];
-    let ok = !over([1.525, 0.25, 1.975, 0.95]) && !(P.floor === 0 && over([2.0, 2.9, 3.0, 3.75])); // never block the ladder or the door
-    if (ok && !P.floor) for (const kk in FURN) if (over(FURN[kk])) { ok = false; break; }
-    if (ok && !F.walk) for (const f of furnOf(h)) if (f.f === (P.floor || 0) && !FURNI[f.k].walk && over([f.x - FURNI[f.k].hw, f.y - FURNI[f.k].hd, f.x + FURNI[f.k].hw, f.y + FURNI[f.k].hd])) { ok = false; break; }
-    const [plx, ply] = World.houseToLocal(h, P.x / TS, P.y / TS); if (ok && !F.walk && Math.abs(plx - x) < F.hw + 0.12 && Math.abs(ply - y) < F.hd + 0.12) ok = false; // not on top of you
-    return { k, x, y, ok, hw: F.hw, hd: F.hd, f: P.floor || 0 };
+    const [plx, ply] = World.houseToLocal(h, P.x / TS, P.y / TS), [ax, ay] = World.houseToLocal(h, P.x / TS + a.x, P.y / TS + a.y), dx = ax - plx, dy = ay - ply;
+    const r = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0, [hw, hd] = furnHalf(k, r), reach = F.hd + 0.6; // it turns its back to where you look
+    const snap = (v, half, max) => { const lo = 0.25 + half, hi = max - 0.25 - half; v = Math.round(v * 20) / 20; return v < lo + 0.3 ? lo : v > hi - 0.3 ? hi : v; }; // flush against a wall that is near
+    const x = snap(plx + dx * reach, hw, 5), y = snap(ply + dy * reach, hd, 4);
+    const box = [x - hw, y - hd, x + hw, y + hd], over = (b) => box[0] < b[2] - 1e-6 && box[2] > b[0] + 1e-6 && box[1] < b[3] - 1e-6 && box[3] > b[1] + 1e-6;
+    const ok = !fixedBoxes(h).some(over) && !over([1.525, 0.25, 1.975, 0.95]) && !(!P.floor && !F.walk && over([2.0, 2.9, 3.0, 3.75])) // never block the ladder or the door
+      && (F.walk || !furnOf(h).some((f) => f.f === (P.floor || 0) && !FURNI[f.k].walk && over(furnBox(f))))
+      && (F.walk || !(Math.abs(plx - x) < hw + 0.26 && Math.abs(ply - y) < hd + 0.26)); // not on top of you
+    return { k, x, y, r, ok, hw, hd, f: P.floor || 0 };
   }
   function placeFurn() {
     const pl = furnPlan();
     if (!pl.ok) { toast('No room for it there.', 1500); SFX.fizzle(); return; }
     const F = FURNI[pl.k]; P.logs -= F.logs || 0; P.ingr.herb = (P.ingr.herb || 0) - (F.herb || 0);
-    furnOf(P.inside).push({ k: pl.k, x: pl.x, y: pl.y, f: pl.f }); G.furnPlace = null; G.furnVer = (G.furnVer || 0) + 1;
+    furnOf(P.inside).push({ k: pl.k, x: pl.x, y: pl.y, r: pl.r, f: pl.f }); G.furnPlace = null; G.furnVer = (G.furnVer || 0) + 1;
     tone(330, 0.15, 'triangle', 0.04, 220); save();
   }
   function useSpot([what, , , , idx]) {
@@ -9696,15 +9696,14 @@ function buildInterior(h, up) { // up: the loft of a house you built (same walls
   } // (end of the ground floor's own furnishings)
   if (up) {
     wall(0.95, 0.12, 0, 1.84, M.plaster);
-    const [wx, wz] = at(4.3, 0.3); add(new THREE.BoxGeometry(0.5, 0.5, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.85, 0.6) }), wx, 1.2, wz).castShadow = false;
-    const [cx2, cz2] = at(4.1, 0.6); add(new THREE.BoxGeometry(0.7, 0.55, 0.55), M.wood, cx2, 0.55, cz2); add(new THREE.BoxGeometry(0.1, 0.08, 0.08), M.gold, cx2, 0.58, cz2 + 0.29);
-    const [px, pz] = at(4.1, 2.2); add(new THREE.BoxGeometry(0.7, 1.1, 0.35), M.wood, px, 0.75, pz);
-    for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.5, 0.12, 0.38), cloth(['#e0505a', '#4f8ce0', '#e8d060'][i]), px, 0.42 + i * 0.28, pz);
+    const [cx2, cz2] = at(4.38, 0.53); add(new THREE.BoxGeometry(0.7, 0.55, 0.55), M.wood, cx2, 0.505, cz2); add(new THREE.BoxGeometry(0.1, 0.08, 0.04), M.gold, cx2, 0.55, cz2 + 0.28); // coin chest in the back corner
+    const [px, pz] = at(4.58, 3.1); add(new THREE.BoxGeometry(0.35, 1.1, 0.7), M.wood, px, 0.75, pz); // potion shelf against the right wall, facing the room
+    for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.38, 0.12, 0.5), cloth(['#e0505a', '#4f8ce0', '#e8d060'][i]), px, 0.42 + i * 0.28, pz);
     if (P.petLoft && P.petHome === `${h.x},${h.y}` && P.pet) {
-      const [px2, pz2] = at(2.7, 2.7), petMat = std({ color: P.pet.type === 'bat' ? '#5a3a4a' : '#77716a', roughness: 0.9 });
-      add(P.pet.type === 'bat' ? new THREE.SphereGeometry(0.22, 8, 6) : new THREE.BoxGeometry(0.55, 0.28, 0.32), petMat, px2, 0.46, pz2);
+      const [px2, pz2] = at(2.95, 0.5), petMat = std({ color: P.pet.type === 'bat' ? '#5a3a4a' : '#77716a', roughness: 0.9 });
+      add(P.pet.type === 'bat' ? new THREE.SphereGeometry(0.22, 8, 6) : new THREE.BoxGeometry(0.55, 0.28, 0.32), petMat, px2, P.pet.type === 'bat' ? 0.46 : 0.37, pz2);
       if (P.pet.type === 'bat') { add(new THREE.ConeGeometry(0.22, 0.42, 3).rotateZ(Math.PI / 2), petMat, px2 - 0.22, 0.5, pz2); add(new THREE.ConeGeometry(0.22, 0.42, 3).rotateZ(-Math.PI / 2), petMat, px2 + 0.22, 0.5, pz2); }
-      else { add(new THREE.BoxGeometry(0.24, 0.22, 0.22), petMat, px2 + 0.34, 0.48, pz2); }
+      else { add(new THREE.BoxGeometry(0.24, 0.22, 0.22), petMat, px2 + 0.34, 0.42, pz2); }
     }
   } // the loft: no door, a little window, coin and potion storage
   const candle = new THREE.PointLight('#ffc070', 1.5, 4, 1.5);
@@ -9716,7 +9715,10 @@ function buildInterior(h, up) { // up: the loft of a house you built (same walls
     for (let i = 0; i < 7; i++) add(new THREE.BoxGeometry(0.42, 0.04, 0.05), M.wood, lx2, 0.45 + i * 0.3, lz2);
   }
   const BUILT = h.built && P.built.find((o) => o.x === h.x && o.y === h.y);
-  for (const f of (BUILT && BUILT.furn) || []) if (f.f === (up ? 1 : 0)) addFurniture(add, at, f); // what you made and placed
+  for (const f of (BUILT && BUILT.furn) || []) if (f.f === (up ? 1 : 0)) { // what you made and placed, turned the way you set it
+    const q = new THREE.Group(), [qx, qz] = at(f.x, f.y); q.position.set(qx, 0, qz); q.rotation.y = -(f.r || 0) * Math.PI / 2; g.add(q);
+    const put = (...a) => { const m = add(...a); q.add(m); return m; }; put.g = q; addFurniture(put, () => [0, 0], f);
+  }
   if (h.built && !up) { // an herb planter where the chest would stand
     const [px2, pz2] = at(4.2, 2.97);
     add(new THREE.BoxGeometry(0.55, 0.3, 0.5), std({ color: '#6a4528', roughness: 0.9 }), px2, 0.35, pz2);
