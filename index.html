@@ -9595,10 +9595,31 @@ function buildInterior(h, up) { // up: the loft of a house you built (same walls
   add(new THREE.BoxGeometry(4.6, 0.03, 3.6), M.wood, 0, 0.215, 0);
   // walls are unit-tall boxes stretched to full height (or to a low cutaway in top-down, see syncInterior)
   const walls = [], wall = (w, d, x, z, mat) => { const m = add(new THREE.BoxGeometry(w, 1, d).translate(0, 0.5, 0), mat, x, 0.2, z); walls.push(m); return m; };
-  wall(4.8, 0.12, 0, -1.84, M.plaster);
-  wall(0.12, 3.8, -2.34, 0, M.plaster);
-  wall(0.12, 3.8, 2.34, 0, M.plaster);
-  for (const sx of [-1.43, 1.43]) wall(1.95, 0.12, sx, 1.84, M.plaster);
+  // back wall: leave openings for the two rear windows
+  wall(1.14, 0.12, -1.77, -1.84, M.plaster);
+  wall(2.4, 0.12, 0, -1.84, M.plaster);
+  wall(1.14, 0.12, 1.77, -1.84, M.plaster);
+  // side walls: leave a centered opening on each side
+  wall(0.12, 1.38, -2.34, -1.15, M.plaster);
+  wall(0.12, 1.38, -2.34, 1.15, M.plaster);
+  wall(0.12, 1.38, 2.34, -1.15, M.plaster);
+  wall(0.12, 1.38, 2.34, 1.15, M.plaster);
+  // front wall: leave openings for the door and the two front windows
+  wall(0.54, 0.12, -2.07, 1.84, M.plaster);
+  wall(0.76, 0.12, -0.82, 1.84, M.plaster);
+  wall(0.76, 0.12, 0.82, 1.84, M.plaster);
+  wall(0.54, 0.12, 2.07, 1.84, M.plaster);
+  const windowPane = (x, y, z, rotY = 0) => {
+    const pane = add(new THREE.BoxGeometry(0.6, 0.6, 0.055), M.window, x, y, z);
+    pane.rotation.y = rotY;
+    for (const fy of [-0.33, 0.33]) {
+      const frame = add(new THREE.BoxGeometry(0.74, 0.07, 0.09), M.wood, x, y + fy, z);
+      frame.rotation.y = rotY;
+    }
+  };
+  for (const wx of [-1.5, 1.5]) windowPane(wx, 1.35, -1.93);
+  for (const sx of [-2.43, 2.43]) windowPane(sx, 1.35, 0, Math.PI / 2);
+  for (const wx of [-1.5, 1.5]) windowPane(wx, 1.35, 2.02);
   const door = add(new THREE.BoxGeometry(0.88, 1, 0.07).translate(0, 0.5, 0), M.wood, 0, 0.2, 1.86); // the way out, shut behind you
   door.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), M.gold), { castShadow: false }));
   door.children[0].position.set(0.32, 0.5, -0.05);
