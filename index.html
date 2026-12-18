@@ -9244,7 +9244,7 @@ const M = {
   stone: std({ color: '#a2a2aa', roughness: 0.85, map: groundTex.map, normalMap: groundTex.normalMap }),
   metal: std({ color: '#2b2b31', roughness: 0.45, metalness: 0.85 }),
   gold: std({ color: '#d9a93a', roughness: 0.3, metalness: 1 }),
-  window: std({ color: '#2a2016', roughness: 0.3, emissive: '#ffb45a', emissiveIntensity: 0.2 }),
+  window: std({ color: '#78b8d8', roughness: 0.08, metalness: 0.05, emissive: '#5da6c8', emissiveIntensity: 0.18, transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide }),
   stem: std({ color: '#3f7a2a', roughness: 0.8 }),
   petal: std({ color: '#ffffff', roughness: 0.55 }),
   pebble: std({ color: '#8d8a83', roughness: 0.9, flatShading: true }),
@@ -9260,7 +9260,7 @@ inject(M.leaves, 'leaves', 'float sw = max(0.0, position.y - 0.9); transformed.x
 inject(M.pine, 'pine', 'float sw = max(0.0, position.y - 1.0); transformed.x += sin(uTime * 1.1 + ip.x * 0.3) * 0.035 * sw;', 'leaf');
 
 for (const [k, m] of Object.entries({ bark: M.bark, rock: M.rock, brick: M.brick, roof: M.roof, plaster: M.plaster, wood: M.wood, stone: M.stone,
-  metal: M.metal, gold: M.gold, window: M.window, boulder: M.boulder, bramble: M.bramble })) inject(m, k, '', true);
+  metal: M.metal, gold: M.gold, boulder: M.boulder, bramble: M.bramble })) inject(m, k, '', true);
 
 // ---------- geometry helpers ----------
 function colorize(g, fn) {
@@ -9738,12 +9738,27 @@ function buildHouse(hx, hy, style, dir, secondStory = false) {
   g.position.set(cx, groundY(cx, cz) - 0.05, cz); g.rotation.y = W.houseAngle({ dir });
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   add(new THREE.BoxGeometry(5.1, 0.4, 4.1), floorMat(), 0, 0, 0); // a solid floor: never faded like the walls
-  add(new THREE.BoxGeometry(4.8, 1.9, 3.8), HM.wall, 0, 1.15, 0);
-  if (secondStory) add(new THREE.BoxGeometry(4.8, 1.9, 3.8), HM.wall, 0, 3.05, 0);
-  const beamV = new THREE.BoxGeometry(0.14, 1.9, 0.14), beamH = new THREE.BoxGeometry(4.9, 0.12, 0.12), beamS = new THREE.BoxGeometry(0.12, 0.12, 3.9);
+  const wallLevel = (cy) => {
+    const bottom = cy - 0.95, top = cy + 0.95, wy = cy + 0.2, lowTop = wy - 0.3, highBottom = wy + 0.3;
+    const lowH = lowTop - bottom, topH = top - highBottom;
+    for (const z of [-1.92, 1.92]) {
+      add(new THREE.BoxGeometry(4.8, lowH, 0.12), HM.wall, 0, bottom + lowH / 2, z);
+      add(new THREE.BoxGeometry(4.8, topH, 0.12), HM.wall, 0, highBottom + topH / 2, z);
+      for (const [w, x] of [[0.6, -2.1], [2.4, 0], [0.6, 2.1]]) add(new THREE.BoxGeometry(w, 0.6, 0.12), HM.wall, x, wy, z);
+    }
+    for (const x of [-2.42, 2.42]) {
+      add(new THREE.BoxGeometry(0.12, lowH, 3.84), HM.wall, x, bottom + lowH / 2, 0);
+      add(new THREE.BoxGeometry(0.12, topH, 3.84), HM.wall, x, highBottom + topH / 2, 0);
+      for (const [d, z] of [[1.6, -1.12], [1.6, 1.12]]) add(new THREE.BoxGeometry(0.12, 0.6, d), HM.wall, x, wy, z);
+    }
+  };
+  wallLevel(1.15);
+  if (secondStory) wallLevel(3.05);
+  const beamV = new THREE.BoxGeometry(0.14, 1.9, 0.14);
   for (const sx of [-2.4, 2.4]) for (const sz of [-1.9, 1.9]) add(beamV, M.wood, sx, 1.15, sz);
-  for (const sz of [-1.92, 1.92]) for (const y of [0.26, 1.2, 2.06, ...(secondStory ? [3.05, 3.99] : [])]) add(beamH, M.wood, 0, y, sz);
-  for (const sx of [-2.42, 2.42]) for (const y of [0.26, 2.06, ...(secondStory ? [3.99] : [])]) add(beamS, M.wood, sx, y, 0);
+  if (secondStory) for (const sx of [-2.4, 2.4]) for (const sz of [-1.9, 1.9]) add(beamV.clone(), M.wood, sx, 3.05, sz);
+  for (const z of [-1.92, 1.92]) for (const y of [0.26, 2.06, ...(secondStory ? [3.99] : [])]) add(new THREE.BoxGeometry(4.9, 0.12, 0.12), M.wood, 0, y, z);
+  for (const x of [-2.42, 2.42]) for (const y of [0.26, 2.06, ...(secondStory ? [3.99] : [])]) add(new THREE.BoxGeometry(0.12, 0.12, 3.9), M.wood, x, y, 0);
   const gable = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.9, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(0, 1.35)]), { depth: 4.8, bevelEnabled: false });
   if (secondStory) {
     add(new THREE.BoxGeometry(4.9, 0.16, 3.9), M.wood, 0, 2.12, 0);
