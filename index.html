@@ -3138,6 +3138,7 @@ const Voice = {
     }
     if (what === 'stairs') { P.floor = P.floor ? 0 : 1; const [sx, sy] = World.houseToWorld(h, 1.75, 1.15); P.x = sx * TS; P.y = sy * TS; P.petLoft = !!P.floor; P.petHome = P.floor ? key : null; tone(P.floor ? 520 : 330, 0.15, 'triangle', 0.04); toast(P.floor ? 'The second story. Your pet can stay here.' : 'Back downstairs.', 1800); save(); return; }
     if (what === 'coinstore') {
+      if (G.god) { toast('House storage is unavailable in god mode.', 2500); SFX.fizzle(); return; }
       const storage = P.houseStorage[key] || (P.houseStorage[key] = { coins: 0, potions: {} });
       storage.potions ||= {};
       if (P.coins > 0) { storage.coins += P.coins; toast(`${P.coins} coins stored.`, 2500); P.coins = 0; }
@@ -3145,6 +3146,7 @@ const Voice = {
       SFX.pick(); save(); return;
     }
     if (what === 'potionstore') {
+      if (G.god) { toast('House storage is unavailable in god mode.', 2500); SFX.fizzle(); return; }
       const storage = P.houseStorage[key] || (P.houseStorage[key] = { coins: 0, potions: {} });
       storage.potions ||= {};
       const carried = ITEM_KEYS.reduce((n, k) => n + (P.items[k] || 0), 0);
@@ -4433,11 +4435,13 @@ const Voice = {
   Voice.onSecret = () => { // testing: everything while it lasts; turning it off (or reloading) gives your own things back, and saves never keep the gifts
     G.god = !G.god;
     if (G.god) {
-      G.godSnap = { known: [...P.known], gear: { ...P.gear }, items: { ...P.items }, coins: P.coins, broom: P.hasBroom };
+      G.godSnap = { known: [...P.known], gear: { ...P.gear }, items: { ...P.items }, coins: P.coins, broom: P.hasBroom, houseStorage: JSON.parse(JSON.stringify(P.houseStorage || {})) };
+      P.houseStorage = {};
       P.known = new Set(ORDER); P.gear = { sword: SWORDS.length - 1, wand: WANDS.length - 1 }; for (const k of ITEM_KEYS) P.items[k] = 99; P.coins += 99999; P.hasBroom = true;
     } else if (G.godSnap) {
       const g = G.godSnap; G.godSnap = null;
       P.known = new Set(g.known); P.gear = g.gear; P.items = g.items; P.coins = g.coins; P.hasBroom = g.broom;
+      P.houseStorage = g.houseStorage || {};
       if (P.fly && !P.hasBroom) { P.fly = false; P.flyDown = true; }
     }
     syncSpellWords(); SFX.learn();
