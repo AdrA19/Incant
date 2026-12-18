@@ -1796,7 +1796,7 @@ const Voice = {
   const G = {
     started: false, paused: false, time: 0, shake: 0, flash: 0, flashCol: '#fff', deadT: 0,
     enemies: [], shots: [], parts: [], texts: [], bolts: [], pickups: [],
-    spawnT: 2, saveT: 10, mmT: 0, glowTick: 0, hintT: 0, lastVoice: {}, noSave: false, veilMsg: false, seen: new Set(),
+    spawnT: 2, saveT: 10, mmT: 0, glowTick: 0, hintT: 0, lastVoice: {}, noSave: false, veilMsg: false, seen: new Set(), furnPlace: null, furnVer: 0,
     villagers: [], horses: [], vPop: new Set(), villT: 0, rings: [], meteors: [], zones: [], foeShots: [], rain: 0,
   };
   const P = {
@@ -3003,6 +3003,23 @@ const Voice = {
     const tx = P.x / TS, ty = P.y / TS;
     return World.housesNear(tx, ty, 8).find((h) => { const [dx, dy] = World.houseToWorld(h, 2.5, 4.45); return Math.hypot(dx - tx, dy - ty) < 1.1; }) || null;
   }
+  const nearestHouseHerbGarden = () => {
+    const tx = P.x / TS, ty = P.y / TS;
+    return World.housesNear(tx, ty, 8).find((h) => {
+      if (!h.built) return false;
+      const [gx, gy] = World.houseToWorld(h, 2.5, 5.15);
+      return Math.hypot(gx - tx, gy - ty) < 1.15;
+    }) || null;
+  };
+  function growHouseHerbs(h) {
+    const b = P.built.find((o) => o.x === h.x && o.y === h.y);
+    if (!b) return;
+    const day = Math.floor(G.time / 360);
+    if (b.herbDay === day) { toast('The outside herbs need another day to grow back.', 2500); return; }
+    b.herbDay = day;
+    P.ingr.herb = (P.ingr.herb || 0) + 3;
+    toast('You gather three herbs from your safe house garden.', 2500); SFX.pick(); save();
+  }
   function nearestSpot() {
     if (!P.inside) return null;
     const [lx, ly] = World.houseToLocal(P.inside, P.x / TS, P.y / TS);
@@ -3027,7 +3044,7 @@ const Voice = {
       return allowed && Math.hypot(lx - x, ly - y) < 0.9;
     }) || null;
   }
-  function enterHouse(h) {
+  function   enterHouse(h) {
     if (P.fly || P.flyDown) return;
     if (P.mount) { toast('Leave your horse outside (R to dismount).'); return; }
     P.inside = h; const [ix, iy] = World.houseToWorld(h, 2.5, 3.3); P.x = ix * TS; P.y = iy * TS; P.z = P.vz = 0; P.mvx = P.mvy = 0;
@@ -3080,7 +3097,7 @@ const Voice = {
   const canAfford = (k) => P.logs >= (FURNI[k].logs || 0) && (P.ingr.herb || 0) >= (FURNI[k].herb || 0);
   function openFurn() { // G in your own house: make a piece of furniture, then place it where you like
     $('furnList').innerHTML = '<h3>Make furniture</h3>' + Object.entries(FURNI).map(([k, f]) => `<div class="invrow${canAfford(k) ? '' : ' dim'}"><span><b>${f.name}</b><br><i>${furnCost(k)}</i></span><span><a data-furn="${k}">Make</a></span></div>`).join('')
-      + `<p class="hint">You have ${P.logs} logs and ${P.ingr.herb || 0} herbs. After you pick one, turn to move it and click to set it down. Pick pieces up again with T.</p>`;
+      + `<p class="hint">You have ${P.logs} logs and ${P.ingr.herb || 0} herbs. Building a house takes 30 logs, so chop more trees if your supply is empty. After you pick an affordable piece, turn to move it and click to set it down. Pick pieces up again with T.</p>`;
     $('furnp').classList.remove('hide'); G.paused = true; if (document.pointerLockElement) document.exitPointerLock();
   }
   const closeFurn = () => { $('furnp').classList.add('hide'); G.paused = false; };
@@ -3175,6 +3192,8 @@ const Voice = {
     if (P.inside) { const sp = nearestSpot(); if (sp) useSpot(sp); return; }
     if (nearestNpc()) return talk();
     if (P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS) { togglePetStay(); return; }
+    const garden = nearestHouseHerbGarden();
+    if (garden) { growHouseHerbs(garden); return; }
     const h = nearestDoor();
     if (h) enterHouse(h);
   }
@@ -3714,8 +3733,10 @@ const Voice = {
     if (G.started && !G.paused) {
       const sp = nearestSpot(), door = P.inside ? null : nearestDoor(), n = P.inside ? null : nearestNpc();
       const pet = !P.inside && !n && P.pet && !P.pet.dead && Math.hypot(P.pet.x - P.x, P.pet.y - P.y) < 2.2 * TS ? P.pet : null;
+      const garden = P.inside ? null : nearestHouseHerbGarden();
       if (sp && !(sp[0] === 'chest' && P.loot.has(houseKey(P.inside)))) { const sw = World.houseToWorld(P.inside, sp[1], sp[2]), s = pr(sw[0] * TS, sw[1] * TS, 0.5); /* an emptied chest shows no prompt */ if (s.vis) drawText('[T] ' + sp[3], s.x, s.y, '#ffe9a8'); }
-      if (door && !n && !pet) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
+      if (garden && !n && !pet) { const [gx, gy] = World.houseToWorld(garden, 2.5, 5.15), s = pr(gx * TS, gy * TS, 1.0); if (s.vis) drawText('[T] Gather house herbs', s.x, s.y, '#9adf3a'); }
+      if (door && !n && !pet && !garden) { const dw = World.houseToWorld(door, 2.5, 4.1), s = pr(dw[0] * TS, dw[1] * TS, 1.0); if (s.vis) drawText('[T] Enter', s.x, s.y, '#ffe9a8'); }
       if (n) { const s = pr(n.x, n.y, 1.15); if (s.vis) drawText('[T] ' + n.name + (n.merchant ? ' (ingredients)' : n.smith ? ' (blacksmith)' : n.wandmaker ? ' (wandmaker)' : ''), s.x, s.y, '#ffe9a8'); }
       if (pet) { const fb = foeBody(pet), s = pr(pet.x, pet.y, fb.y + fb.r + 1.05); if (s.vis) drawText(`[T] ${pet.petMode || (pet.stay ? 'stay' : 'follow')}`, s.x, s.y, '#9affb0'); }
       const h = P.mount || P.inside ? null : nearestHorse();
@@ -9600,7 +9621,7 @@ function buildInterior(h, up) { // up: the loft of a house you built (same walls
   const ceiling = add(new THREE.BoxGeometry(4.8, 0.1, 3.8), M.wood, 0, 2.25, 0);
   for (const bz of [-1.2, 0, 1.2]) ceiling.add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry(4.7, 0.12, 0.14), M.wood), { castShadow: true })).children.at(-1).position.set(0, -0.1, bz);
   let x, z, chest = new THREE.Group(); // (the ground floor's chest; the loft has none)
-  if (!up) {
+  if (!up && !h.built) {
   [x, z] = at(0.75, 1.05); // bed
   add(new THREE.BoxGeometry(0.95, 0.3, 1.55), M.wood, x, 0.37, z);
   add(new THREE.BoxGeometry(0.85, 0.12, 1.4), cloth('#e8e0d0'), x, 0.58, z + 0.05);
