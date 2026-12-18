@@ -2968,7 +2968,7 @@ const Voice = {
   const FURN_UP = {}; // the loft starts empty: only the ladder and what you place
   const LADDER = [1.5, 0.25, 2.0, 0.6]; // your own house: a ladder to the loft against the back wall
   const FURN = { cauldron: [0.6, 2.75, 1.4, 3.45], bed: [0.25, 0.25, 1.25, 1.85], shelf: [4.35, 0.4, 4.75, 1.8], table: [2.05, 1.5, 2.95, 2.1], fire: [3.0, 0.25, 3.8, 0.55], chest: [3.95, 2.75, 4.45, 3.2] };
-  const SPOTS = [['second', 1.75, 0.95, 'Build second story (30 logs)'], ['stairs', 1.75, 0.95, 'Climb the ladder'], ['coinstore', 4.1, 0.6, 'Coin storage'], ['potionstore', 4.1, 1.8, 'Potion storage'], ['herbs', 4.2, 2.55, 'Harvest'], ['cauldron', 1.0, 2.4, 'Brew'], ['bed', 0.75, 2.05, 'Rest'], ['shelf', 4.0, 1.1, 'Read'], ['chest', 4.2, 2.55, 'Open'], ['door', 2.5, 3.45, 'Leave']];
+  const SPOTS = [['second', 1.75, 0.95, 'Build second story (30 logs)'], ['stairs', 1.75, 0.95, 'Climb the ladder'], ['coinstore', 4.1, 0.6, 'Coin storage'], ['potionstore', 4.1, 2.2, 'Potion storage'], ['herbs', 4.2, 2.55, 'Harvest'], ['cauldron', 1.0, 2.4, 'Brew'], ['bed', 0.75, 2.05, 'Rest'], ['shelf', 4.0, 1.1, 'Read'], ['chest', 4.2, 2.55, 'Open'], ['door', 2.5, 3.45, 'Leave']];
   const LORE = ['A worn journal: "The old mages spoke their spells. They never wrote them down."', 'A recipe for mushroom stew. Delicious, apparently.',
     '"Say a wind spell like a breath." The margins are full of doodled clouds.', '"Light spells are lamp-words. Shadows cannot bear them."',
     'A child\'s drawing of a horse. Someone has written "BEST HORSE" under it.', '"Storm spells were forbidden in the village after the barn fire."'];
@@ -2977,9 +2977,9 @@ const Voice = {
     const h = P.inside, [lx, ly] = World.houseToLocal(h, x / TS, y / TS), r = hw / TS;
     if (lx - r < 0.25 || lx + r > 4.75 || ly - r < 0.25 || ly + r > 3.75) return true; // walls
     const hit = ([x0, y0, x1, y1]) => lx + r > x0 && lx - r < x1 && ly + r > y0 && ly - r < y1;
-    if (!P.floor) for (const k in FURN) { if (k === 'cauldron' && !h.built) continue; if (hit(FURN[k])) return true; }
+    if (!P.floor && !h.built) for (const k in FURN) { if (k === 'cauldron') continue; if (hit(FURN[k])) return true; }
     if (P.floor && h.built) {
-      if (hit([3.7, 0.25, 4.5, 0.95]) || hit([3.7, 1.45, 4.5, 2.15])) return true;
+      if (hit([3.7, 0.25, 4.5, 0.95]) || hit([3.7, 1.85, 4.5, 2.55])) return true;
     }
     if (h.built) { if (hit(LADDER)) return true; for (const f of furnOf(h)) if (f.f === (P.floor || 0) && !FURNI[f.k].walk && hit([f.x - FURNI[f.k].hw, f.y - FURNI[f.k].hd, f.x + FURNI[f.k].hw, f.y + FURNI[f.k].hd])) return true; } // the ladder and your own furniture
     return false;
@@ -3014,7 +3014,7 @@ const Voice = {
     if (P.floor) {
       if (Math.hypot(lx - 1.75, ly - 0.95) < 0.9) return ['stairs', 1.75, 0.95, 'Climb down'];
       if (Math.hypot(lx - 4.1, ly - 0.6) < 0.9) return ['coinstore', 4.1, 0.6, 'Coin storage'];
-      if (Math.hypot(lx - 4.1, ly - 1.8) < 0.9) return ['potionstore', 4.1, 1.8, 'Potion storage'];
+      if (Math.hypot(lx - 4.1, ly - 2.2) < 0.9) return ['potionstore', 4.1, 2.2, 'Potion storage'];
       return null;
     }
     return SPOTS.find((spot) => {
@@ -9596,9 +9596,10 @@ function buildInterior(h, up) { // up: the loft of a house you built (same walls
   // walls are unit-tall boxes stretched to full height (or to a low cutaway in top-down, see syncInterior)
   const walls = [], wall = (w, d, x, z, mat) => { const m = add(new THREE.BoxGeometry(w, 1, d).translate(0, 0.5, 0), mat, x, 0.2, z); walls.push(m); return m; };
   // back wall: leave openings for the two rear windows
-  wall(1.14, 0.12, -1.77, -1.84, M.plaster);
-  wall(2.4, 0.12, 0, -1.84, M.plaster);
-  wall(1.14, 0.12, 1.77, -1.84, M.plaster);
+  wall(0.54, 0.12, -2.07, -1.84, M.plaster);
+  wall(1.14, 0.12, -0.6, -1.84, M.plaster);
+  wall(1.14, 0.12, 0.6, -1.84, M.plaster);
+  wall(0.54, 0.12, 2.07, -1.84, M.plaster);
   // side walls: leave a centered opening on each side
   wall(0.12, 1.38, -2.34, -1.15, M.plaster);
   wall(0.12, 1.38, -2.34, 1.15, M.plaster);
@@ -9675,7 +9676,7 @@ function buildInterior(h, up) { // up: the loft of a house you built (same walls
     wall(0.95, 0.12, 0, 1.84, M.plaster);
     const [wx, wz] = at(4.3, 0.3); add(new THREE.BoxGeometry(0.5, 0.5, 0.04), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.85, 0.6) }), wx, 1.2, wz).castShadow = false;
     const [cx2, cz2] = at(4.1, 0.6); add(new THREE.BoxGeometry(0.7, 0.55, 0.55), M.wood, cx2, 0.55, cz2); add(new THREE.BoxGeometry(0.1, 0.08, 0.08), M.gold, cx2, 0.58, cz2 + 0.29);
-    const [px, pz] = at(4.1, 1.8); add(new THREE.BoxGeometry(0.7, 1.1, 0.35), M.wood, px, 0.75, pz);
+    const [px, pz] = at(4.1, 2.2); add(new THREE.BoxGeometry(0.7, 1.1, 0.35), M.wood, px, 0.75, pz);
     for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.5, 0.12, 0.38), cloth(['#e0505a', '#4f8ce0', '#e8d060'][i]), px, 0.42 + i * 0.28, pz);
     if (P.petLoft && P.petHome === `${h.x},${h.y}` && P.pet) {
       const [px2, pz2] = at(2.7, 2.7), petMat = std({ color: P.pet.type === 'bat' ? '#5a3a4a' : '#77716a', roughness: 0.9 });
