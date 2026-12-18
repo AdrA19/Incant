@@ -9776,10 +9776,10 @@ function buildHouse(hx, hy, style, dir, secondStory = false) {
   wallLevel(1.15);
   if (secondStory) wallLevel(3.05);
   const beamV = new THREE.BoxGeometry(0.14, 1.9, 0.14);
-  for (const sx of [-2.4, 2.4]) for (const sz of [-1.9, 1.9]) add(beamV, M.wood, sx, 1.15, sz);
-  if (secondStory) for (const sx of [-2.4, 2.4]) for (const sz of [-1.9, 1.9]) add(beamV.clone(), M.wood, sx, 3.05, sz);
-  for (const z of [-1.92, 1.92]) for (const y of [0.26, 2.06, ...(secondStory ? [3.99] : [])]) add(new THREE.BoxGeometry(4.9, 0.12, 0.12), M.wood, 0, y, z);
-  for (const x of [-2.42, 2.42]) for (const y of [0.26, 2.06, ...(secondStory ? [3.99] : [])]) add(new THREE.BoxGeometry(0.12, 0.12, 3.9), M.wood, x, y, 0);
+  for (const sx of [-2.4, 2.4]) for (const sz of [-2.03, 2.03]) add(beamV, M.wood, sx, 1.15, sz);
+  if (secondStory) for (const sx of [-2.4, 2.4]) for (const sz of [-2.03, 2.03]) add(beamV.clone(), M.wood, sx, 3.05, sz);
+  for (const z of [-2.03, 2.03]) for (const y of [0.26, 2.06, ...(secondStory ? [3.99] : [])]) add(new THREE.BoxGeometry(4.9, 0.12, 0.12), M.wood, 0, y, z);
+  for (const x of [-2.53, 2.53]) for (const y of [0.26, 2.06, ...(secondStory ? [3.99] : [])]) add(new THREE.BoxGeometry(0.12, 0.12, 4.06), M.wood, x, y, 0);
   const gable = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.9, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(0, 1.35)]), { depth: 4.8, bevelEnabled: false });
   if (secondStory) {
     add(new THREE.BoxGeometry(4.9, 0.16, 3.9), M.wood, 0, 2.12, 0);
@@ -9791,15 +9791,15 @@ function buildHouse(hx, hy, style, dir, secondStory = false) {
     for (const s of [-1, 1]) add(new THREE.BoxGeometry(5.5, 0.12, 2.85), HM.roof, 0, 2.72, s * 1.125).rotation.x = s * 0.633;
     add(new THREE.BoxGeometry(5.6, 0.14, 0.2), M.wood, 0, 3.52, 0);
   }
-  add(new THREE.BoxGeometry(0.85, 1.4, 0.1), M.wood, 0, 0.9, 1.93);
-  add(new THREE.SphereGeometry(0.035, 8, 6), M.gold, 0.28, 0.9, 1.99);
+  add(new THREE.BoxGeometry(0.85, 1.4, 0.1), M.wood, 0, 0.9, 2.04);
+  add(new THREE.SphereGeometry(0.035, 8, 6), M.gold, 0.28, 0.9, 2.11);
   add(new THREE.BoxGeometry(1.3, 0.12, 0.5), M.stone, 0, 0.12, 2.2);
   const win = new THREE.BoxGeometry(0.6, 0.6, 0.06), frame = new THREE.BoxGeometry(0.74, 0.08, 0.1);
-  for (const wx of [-1.5, 1.5]) { add(win, M.window, wx, 1.35, 1.92); add(frame, M.wood, wx, 1.68, 1.94); add(frame, M.wood, wx, 1.02, 1.94); }
-  for (const sx of [-2.42, 2.42]) add(win, M.window, sx, 1.35, 0).rotation.y = Math.PI / 2;
+  for (const wx of [-1.5, 1.5]) { add(win, M.window, wx, 1.35, 2.02); add(frame, M.wood, wx, 1.68, 2.04); add(frame, M.wood, wx, 1.02, 2.04); }
+  for (const sx of [-2.53, 2.53]) add(win, M.window, sx, 1.35, 0).rotation.y = Math.PI / 2;
   if (secondStory) {
-    for (const wx of [-1.5, 1.5]) { add(win, M.window, wx, 3.25, 1.92); add(frame, M.wood, wx, 3.58, 1.94); add(frame, M.wood, wx, 2.92, 1.94); }
-    for (const sx of [-2.42, 2.42]) { add(win, M.window, sx, 3.25, 0).rotation.y = Math.PI / 2; }
+    for (const wx of [-1.5, 1.5]) { add(win, M.window, wx, 3.25, 2.02); add(frame, M.wood, wx, 3.58, 2.04); add(frame, M.wood, wx, 2.92, 2.04); }
+    for (const sx of [-2.53, 2.53]) { add(win, M.window, sx, 3.25, 0).rotation.y = Math.PI / 2; }
   }
   add(new THREE.BoxGeometry(0.45, 1.3, 0.45), M.brick, 1.5, 3.2, -0.8);
   return { g, chimney: new THREE.Vector3(1.5, 3.95, -0.8).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y).add(g.position) };
