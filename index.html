@@ -3721,7 +3721,9 @@ const Voice = {
     const prompt = (str, x, y, h, col = '#ffe9a8') => { // a key prompt just above its object: kept on screen, off the crosshair and off other prompts
       const s = pr(x, y, h); ctx.font = `600 5.5px ${uiFont()}`;
       const hw = ctx.measureText(str).width / 2 + 2;
-      let sx = s.vis ? Math.min(VW - hw - 3, Math.max(hw + 3, s.x)) : VW / 2, sy = s.vis ? Math.min(VH - 42, Math.max(34, s.y)) : VH - 42; // (something behind you: above the hotbar)
+      const bar = $('items').getBoundingClientRect().top / innerHeight * VH, low = bar > VH / 2 ? bar - 5 : VH - 42; // just above the hotbar (phones keep it at the top)
+      const seen = s.vis && s.x > 0 && s.x < VW && s.y > 0 && s.y < low; // off screen or behind you: centred above the hotbar, never floating over empty ground
+      let sx = seen ? Math.min(VW - hw - 3, Math.max(hw + 3, s.x)) : VW / 2, sy = seen ? Math.max(10, s.y) : low;
       for (let i = 0; i < 6; i++) { const t = taken.find(([x0, y0, x1, y1]) => sx - hw < x1 && sx + hw > x0 && sy - 5.5 < y1 && sy + 2 > y0); if (!t) break; sy = t[1] - 2.5; }
       taken.push([sx - hw, sy - 5.5, sx + hw, sy + 2]); drawText(str, sx, sy, col);
     };
