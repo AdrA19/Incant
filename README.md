@@ -2,7 +2,7 @@
 
 A voice-cast fantasy adventure in your browser. Speak invented incantations to cast spells in an endless 3D world that is different every time you start.
 
-**Play:** `https://<your-username>.github.io/<repo-name>/`
+**Play:** https://adra19.github.io/Incant/
 
 The whole game is one file, `index.html`. There is nothing to install and it runs offline once loaded.
 
