@@ -64,3 +64,4 @@ Open `index.html` in Chrome or Edge. For the best voice experience, serve the fo
 - Built with [three.js](https://threejs.org/) (MIT), bundled into the page.
 - Fonts: [Source Serif 4](https://github.com/adobe-fonts/source-serif) and [JetBrains Mono](https://www.jetbrains.com/lp/mono/) (SIL Open Font License), embedded.
 - All spell names, art and models are original and generated in code.
+
