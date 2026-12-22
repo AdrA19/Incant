@@ -18,7 +18,7 @@ The whole game is one file, `index.html`. There is nothing to install and it run
 - **Villages.** Quests, ingredient stalls that buy and sell crafting goods, houses you can enter, horses to ride, and waystones for fast travel.
 - **Player houses.** Built houses can gain a 30-log second story with loft pet space and separate coin/potion storage. Village houses can randomly appear with second floors.
 - **Progression.** Levels, training points, potions, coins and spell ranks.
-- **Customization.** Wizard looks, graphics presets down to "Lowest", pixel mode, render distance and fog.
+- **Customization.** Wizard looks, graphics presets down to "Ultra potato" (everything is plain blocks), pixel mode, render distance and fog.
 - **Touch controls** on phones and tablets.
 
 ## Controls

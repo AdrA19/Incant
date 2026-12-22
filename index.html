@@ -438,7 +438,7 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
       <label>Invert mouse Y <input type="checkbox" data-key="invertY"></label>
       <label>Field of view <span><input type="range" data-key="fov" min="45" max="100" step="1"><output></output></span></label>
       <h3>Graphics</h3>
-      <label>Quality <select data-key="quality"><option value="lowest">Lowest</option><option value="potato">Potato</option><option value="verylow">Very low</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+      <label>Quality <select data-key="quality"><option value="ultra">Ultra potato (just blocks; reloads)</option><option value="lowest">Lowest</option><option value="potato">Potato</option><option value="verylow">Very low</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
       <label>Fullscreen <input type="checkbox" data-key="fullscreen"></label>
       <label>Render distance (how far you see) <span><input type="range" data-key="view" min="2" max="6" step="1"><output></output></span></label>
       <label>Fog (haze) <select data-key="fog"><option value="none">None</option><option value="light">Light</option><option value="normal">Normal</option><option value="thick">Thick</option></select></label>
@@ -4431,10 +4431,11 @@ const Voice = {
     if (el.type === 'checkbox') el.checked = SETTINGS[key]; else el.value = SETTINGS[key];
     show();
     el.addEventListener('input', () => {
+      const wasUltra = SETTINGS.quality === 'ultra';
       SETTINGS[key] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
       show();
       if (key === 'fullscreen' && G.started) setFullscreen(SETTINGS.fullscreen);
-      if (key === 'detail') { saveSettings(); save(); location.reload(); return; } // surface detail is built into the shaders, so the page reloads (your game is saved)
+      if (key === 'detail' || (SETTINGS.quality === 'ultra') !== wasUltra) { saveSettings(); save(); location.reload(); return; } // surface detail and ultra potato's blocks are built in at load, so the page reloads (your game is saved)
       saveSettings();
     });
   }
@@ -9137,12 +9138,33 @@ void main() {
 // ===== view3d (Three.js renderer) =====
 // Incant HD renderer: real-time 3D world (Three.js r160) built from World tiles.
 // game.js owns all gameplay; this module only draws it and exposes window.View (camera, aim, projection).
-const { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass, SMAAPass, Sky, mergeGeometries, mergeVertices } = window.THREE_LIB; // bundled above (offline)
+const { THREE: THREE_FULL, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass, SMAAPass, Sky, mergeGeometries, mergeVertices } = window.THREE_LIB; // bundled above (offline)
 
 const { G, P, World: W, mouse } = window.INCANT;
 const VH = 180, TS = 16, CH = 16, WATER_Y = -0.15;
 const SCR = window.INCANT.scr, CFG = window.INCANT.settings; // overlay width (follows window aspect), settings page values
-if (CFG.detail) { // extra detail: every lit surface (you, villagers, monsters, houses, potions, trees...) gets fine grain and wear from its own shape
+const ULTRA = CFG.quality === 'ultra'; // ultra potato: the whole world is plain-coloured blocks (chosen at load; changing it reloads)
+const DETAIL = !!CFG.detail && !ULTRA;
+const THREE = ULTRA ? blockyThree() : THREE_FULL;
+function blockyThree() { // the same library, but every round shape comes out as the box around it and every lit material is a flat colour
+  const F = THREE_FULL, B = { ...F };
+  const boxed = (name, fill) => function (...a) {
+    const g = new F[name](...a), c = new F.Vector3(), d = new F.Vector3();
+    g.computeBoundingBox(); g.boundingBox.getCenter(c); g.boundingBox.getSize(d); g.dispose();
+    return new F.BoxGeometry(d.x * fill, d.y * (name === 'ConeGeometry' || name === 'CylinderGeometry' ? 1 : fill), d.z * fill).translate(c.x, c.y, c.z);
+  };
+  for (const [name, fill] of [['SphereGeometry', 0.9], ['IcosahedronGeometry', 0.9], ['OctahedronGeometry', 0.8], ['CapsuleGeometry', 0.9], ['LatheGeometry', 0.9], ['CylinderGeometry', 0.9], ['ConeGeometry', 0.7], ['ExtrudeGeometry', 0.9], ['ShapeGeometry', 1]]) B[name] = boxed(name, fill);
+  B.CircleGeometry = function (r, seg, from = 0, arc = Math.PI * 2) { return arc < 6 ? new F.PlaneGeometry(r * 2, r).translate(0, r / 2, 0) : new F.PlaneGeometry(r * 1.8, r * 1.8); }; // a half circle is always the upper half
+  B.TorusGeometry = function (r, tube, a, b, arc = Math.PI * 2) { return arc < 6 ? new F.TorusGeometry(r, tube, 4, 3, arc) : new F.TorusGeometry(r * 1.25, tube, 4, 4).rotateZ(Math.PI / 4); }; // square rings
+  B.RingGeometry = function (r0, r1, a, b, from, arc) { return arc ? new F.RingGeometry(r0, r1, 4, 1, from, arc) : new F.RingGeometry(r0 * 1.25, r1 * 1.25, 4, 1, Math.PI / 4); };
+  B.MeshStandardMaterial = function ({ map, color, normalMap, normalScale, roughness, metalness, envMapIntensity, ...o } = {}) { // map: here a plain colour (see makeTex)
+    const c = new F.Color(color ?? '#ffffff');
+    return new F.MeshLambertMaterial({ ...o, color: map ? c.multiply(map) : c });
+  };
+  B.PointLight = function (...a) { const l = new F.PointLight(...a); l.visible = false; return l; }; // only the player's own light is switched on
+  return B;
+}
+if (DETAIL) { // extra detail: every lit surface (you, villagers, monsters, houses, potions, trees...) gets fine grain and wear from its own shape
   THREE.ShaderChunk.common += `
 varying vec3 vDetailPos;
 float dHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -9170,10 +9192,11 @@ scene.fog = new THREE.Fog(0xb8cfe6, 30, 100);
 const horizonMat = new THREE.ShaderMaterial({
   uniforms: { uCol: { value: new THREE.Color(0xb8cfe6) } },
   vertexShader: 'varying float vY;\nvoid main() { vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: 'uniform vec3 uCol;\nvarying float vY;\nvoid main() { gl_FragColor = vec4(uCol, 1.0 - smoothstep(0.35, 1.0, vY));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
-  transparent: true, depthWrite: false, side: THREE.BackSide, fog: false,
+  fragmentShader: 'uniform vec3 uCol;\nvarying float vY;\nvoid main() { gl_FragColor = vec4(uCol, ' + (ULTRA ? '1.0' : '1.0 - smoothstep(0.35, 1.0, vY)') + ');\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}',
+  transparent: !ULTRA, depthWrite: false, side: THREE.BackSide, fog: false,
 });
-const horizon = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64, 1, true).translate(0, 0.5, 0), horizonMat);
+const horizon = new THREE.Mesh((ULTRA ? new THREE.BoxGeometry(2, 1, 2) : new THREE.CylinderGeometry(1, 1, 1, 64, 1, true)).translate(0, 0.5, 0), horizonMat);
+if (ULTRA) horizon.renderOrder = -2; // a closed fog-coloured box, drawn first: it is the whole sky
 horizon.frustumCulled = false;
 scene.add(horizon);
 const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.05, 420);
@@ -9195,6 +9218,7 @@ function tileFbm(x, y, px, py, s, oct = 5) {
   return t / n;
 }
 function makeTex(size, heightFn, colorFn, bump, repeat = [1, 1]) {
+  if (ULTRA) { const [r, g, b] = colorFn(0.6, 40, 40); return { map: new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace) }; } // one flat colour, no textures
   const hgt = new Float32Array(size * size);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) hgt[y * size + x] = heightFn(x, y);
   const H = (x, y) => hgt[((y + size) % size) * size + ((x + size) % size)];
@@ -9262,6 +9286,7 @@ function halo(color, scale, intensity = 2) {
     map: haloTex, color: new THREE.Color(color).multiplyScalar(intensity), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
   }));
   s.scale.setScalar(scale);
+  if (ULTRA) s.material.visible = false; // no soft glows
   return s;
 }
 
@@ -9270,6 +9295,7 @@ const uTime = { value: 0 };
 const uPlayer = { value: new THREE.Vector3() }, uFadeOn = { value: 1 };
 // fade: dither out foliage that sits between the camera and the player (or right against the lens)
 function inject(mat, key, vCode, fade = false) {
+  if (ULTRA) vCode = ''; // blocks don't sway
   mat.customProgramCacheKey = () => key; // closures share source text, so give each material its own program
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = uTime;
@@ -9327,6 +9353,7 @@ function colorize(g, fn) {
 }
 // noisy icosphere: displacement keyed on position so shared vertices stay welded
 function lumpy(radius, detail, amount, seed) {
+  if (ULTRA) { const b = new THREE.IcosahedronGeometry(radius, 0); b.deleteAttribute('uv'); return b; } // a block
   let g = new THREE.IcosahedronGeometry(radius, detail);
   g.deleteAttribute('normal'); g.deleteAttribute('uv');
   g = mergeVertices(g);
@@ -9369,6 +9396,11 @@ const hcache = new Map(); // per-chunk terrain heights; house placement invalida
 function chunkHeights(cx, cz) {
   const k = cx + ',' + cz;
   let h = hcache.get(k);
+  if (!h && ULTRA) { // one flat height per tile, in half-block steps
+    h = new Float32Array(CS * CS);
+    for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) { const y = vertexH(cx * CS + i + 0.5, cz * CS + j + 0.5); h[j * CS + i] = y < WATER_Y ? y : Math.round(y * 2) / 2; }
+    hcache.set(k, h);
+  }
   if (!h) {
     h = new Float32Array(NC * NC);
     for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) h[j * NC + i] = vertexH(cx * CS + i / 2, cz * CS + j / 2);
@@ -9378,6 +9410,7 @@ function chunkHeights(cx, cz) {
 }
 function terrainH(x, z) {
   const cx = Math.floor(x / CS), cz = Math.floor(z / CS), h = chunkHeights(cx, cz);
+  if (ULTRA) return h[(Math.floor(z) - cz * CS) * CS + Math.floor(x) - cx * CS];
   const gx = (x - cx * CS) * 2, gz = (z - cz * CS) * 2, i = Math.min(NC - 2, Math.floor(gx)), j = Math.min(NC - 2, Math.floor(gz));
   const fx = gx - i, fz = gz - j, k = j * NC + i;
   return lerp(lerp(h[k], h[k + 1], fx), lerp(h[k + NC], h[k + NC + 1], fx), fz);
@@ -9387,6 +9420,7 @@ function groundY(x, z) {
   if (t === T.BRIDGE) return 0.11;
   if (t === T.ICE) return WATER_Y + 0.1;
   const h = terrainH(x, z);
+  if (ULTRA && t === T.ROCK) return h + 0.94 * W.height(Math.floor(x), Math.floor(z)); // a flat-topped block
   if (t === T.ROCK) { // you (and everything else) walk up over a rock: its rounded top is the ground there
     const tx = Math.floor(x), tz = Math.floor(z), p = W.prop(tx, tz), d = Math.hypot(x - p.cx, z - p.cy) / 0.62;
     if (d < 1) return h + 0.94 * W.height(tx, tz) * Math.sqrt(1 - d * d);
@@ -9421,7 +9455,9 @@ function groundColor(x, z, out) {
 }
 
 // ---------- water material (analytic waves, depth tint, shore foam, PBR sky reflections); depth arrives per vertex ----------
-function makeWaterMat(shal, deep) { // shallow and deep colours: lakes and rivers use the default, each kind of sea its own
+function makeWaterMat(shal, deep) {
+  if (ULTRA) return std({ color: new THREE.Color(...shal).lerp(new THREE.Color(...deep), 0.4), transparent: true, opacity: 0.8 });
+  // shallow and deep colours: lakes and rivers use the default, each kind of sea its own
 const waterMat = std({ color: '#0e4a6e', roughness: 0.06, metalness: 0, transparent: true });
 waterMat.customProgramCacheKey = () => 'water' + shal.join() + deep.join(); // one program per colour pair
 waterMat.onBeforeCompile = (sh) => {
@@ -9454,7 +9490,7 @@ const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eul
 function instanced(geo, mat, list, shadow) {
   const im = new THREE.InstancedMesh(geo, mat, list.length);
   list.forEach((it, n) => {
-    _q.setFromEuler(_e.set(0, it.rot || 0, 0));
+    _q.setFromEuler(_e.set(0, ULTRA ? 0 : it.rot || 0, 0));
     im.setMatrixAt(n, _m4.compose(_v.set(it.x, it.y, it.z), _q, _s.set(...(it.s || [1, 1, 1]))));
     if (it.c) im.setColorAt(n, it.c);
   });
@@ -9481,11 +9517,11 @@ const grassGeo = (() => {
 })();
 const trunkGeo = mergeGeometries([ // trunk plus branches reaching up into the canopy (the tree's height stretches them steeper)
   new THREE.CylinderGeometry(0.08, 0.14, 1.5, 8).translate(0, 0.75, 0),
-  ...[[0.6, 0.2, 0.45], [0.72, 1.9, 0.4], [0.84, 3.6, 0.42], [0.66, 4.9, 0.36], [0.95, 2.8, 0.32]].map(([h, az, len]) =>
+  ...(ULTRA ? [] : [[0.6, 0.2, 0.45], [0.72, 1.9, 0.4], [0.84, 3.6, 0.42], [0.66, 4.9, 0.36], [0.95, 2.8, 0.32]]).map(([h, az, len]) =>
     new THREE.CylinderGeometry(0.018, 0.045, len, 5).translate(0, len / 2, 0).rotateZ(-1.2).rotateY(az).translate(0, h, 0)),
 ]);
 const canopyGeo = (() => {
-  const blobs = [[0, 1.6, 0, 0.62], [0.34, 1.35, 0.12, 0.46], [-0.32, 1.4, -0.12, 0.5], [0.05, 2.0, 0.05, 0.44], [-0.1, 1.3, 0.34, 0.42], [0.12, 1.38, -0.34, 0.4]];
+  const blobs = ULTRA ? [[0, 1.4, 0, 0.6], [0, 1.95, 0, 0.38]] : [[0, 1.6, 0, 0.62], [0.34, 1.35, 0.12, 0.46], [-0.32, 1.4, -0.12, 0.5], [0.05, 2.0, 0.05, 0.44], [-0.1, 1.3, 0.34, 0.42], [0.12, 1.38, -0.34, 0.4]];
   const g = mergeGeometries(blobs.map(([x, y, z, r], k) => lumpy(r, 2, 0.35, 100 + k).translate(x, y, z)));
   return colorize(g, (c, x, y) => { const t = clamp((y - 0.9) / 1.5, 0, 1); c.setRGB(lerp(0.04, 0.2, t), lerp(0.14, 0.42, t), lerp(0.03, 0.07, t)); });
 })();
@@ -9534,7 +9570,7 @@ const pineBareGeo = (() => { // the same pine without snow, for taiga
   parts.forEach((g) => g.deleteAttribute('uv'));
   return mergeGeometries(parts);
 })();
-const rockGeo = addUV(lumpy(0.75, 2, 0.14, 7)); // smooth, rounded
+const rockGeo = ULTRA ? new THREE.BoxGeometry(1, 1.5, 1) : addUV(lumpy(0.75, 2, 0.14, 7)); // smooth, rounded
 const pebbleGeo = addUV(lumpy(0.07, 0, 0.5, 8));
 const boulderGeo = addUV(lumpy(0.55, 2, 0.3, 9));
 const wallGeo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
@@ -9592,7 +9628,8 @@ function chunkProps(cx, cz) {
       items[W.snowy(x, y) ? 'pine' : 'pineBare'].push({ ...p, rot: r2 * 6.28, s: [sc * 1.75, sc * hs, sc * 1.75] });
     } else if (t === T.ROCK) {
       const H = W.height(x, y), g = lerp(0.8, 1.1, r3), rb = W.biome(x, y), rt = rb === 'mesa' ? [1.25, 0.72, 0.5] : rb === 'ashland' ? [0.45, 0.42, 0.42] : [1, 1, 1];
-      items.rock.push({ x: px0 + (r - 0.5) * 0.2, y: terrainH(px0 + (r - 0.5) * 0.2, pz0 + (r2 - 0.5) * 0.2), z: pz0 + (r2 - 0.5) * 0.2, rot: r3 * 6.28, s: [0.82 + r * 0.08, H / 0.8, 0.82 + r2 * 0.08], c: new THREE.Color(g * rt[0], g * 0.97 * rt[1], g * 0.92 * rt[2]) }); // ~0.6 radius = its hitbox
+      if (ULTRA) items.rock.push({ x: px0, y: terrainH(px0, pz0), z: pz0, s: [1, H / 0.8, 1], c: new THREE.Color(g * rt[0], g * 0.97 * rt[1], g * 0.92 * rt[2]) }); // fills its tile
+      else items.rock.push({ x: px0 + (r - 0.5) * 0.2, y: terrainH(px0 + (r - 0.5) * 0.2, pz0 + (r2 - 0.5) * 0.2), z: pz0 + (r2 - 0.5) * 0.2, rot: r3 * 6.28, s: [0.82 + r * 0.08, H / 0.8, 0.82 + r2 * 0.08], c: new THREE.Color(g * rt[0], g * 0.97 * rt[1], g * 0.92 * rt[2]) }); // ~0.6 radius = its hitbox
     } else if (t === T.WALL) {
       const ruin = !!W.darkRectAt(x, y), H = ruin ? 1.6 * (0.8 + r * 0.35) : W.height(x, y); // castle walls, towers and keep get their full height
       items.wall.push({ x: px0, y: groundY(px0, pz0) - 0.4, z: pz0, s: [1.001, H + 0.4, 1.001] });
@@ -9600,7 +9637,7 @@ function chunkProps(cx, cz) {
       items.bridge.push({ x: px0, y: 0.06, z: pz0 });
     } else if (t === T.GRASS || t === T.FLOWER) {
       const gt = BIOME_TINT[W.biome(x, y)];
-      const DET = !!CFG.detail;
+      const DET = DETAIL;
       if (r > 0.08) for (let k = 0; k < (DET ? 5 : 2); k++) { // extra detail: a thicker sward
         const p = at(x + 0.15 + hash2(x, y, 510 + k) * 0.7, y + 0.15 + hash2(x, y, 520 + k) * 0.7), sc = 0.8 + hash2(x, y, 530 + k) * 0.4;
         items.grass.push({ ...p, rot: hash2(x, y, 540 + k) * 6.28, s: [sc, sc * (0.8 + r3 * 0.5), sc], c: new THREE.Color(lerp(0.85, 1.15, r2) * gt[0], lerp(0.9, 1.1, r3) * gt[1], lerp(0.8, 1, r) * gt[2]) });
@@ -9628,7 +9665,7 @@ const PROP_KINDS = [ // [items key, geometry, material, casts shadow, small (dis
   ['wall', wallGeo, M.brick, true], ['bridge', bridgeGeo, M.wood, true],
   ['leafTint', tintCanopyGeo, M.leaves, true], ['cactus', cactusGeo, M.leaves, true], ['shroomStem', shroomStemGeo, M.leaves, true],
   ['shroomCap', shroomCapGeo, M.leaves, true], ['snag', snagGeo, M.bark, true], ['pineBare', pineBareGeo, M.pine, true],
-];
+].filter((k) => !ULTRA || !k[4]); // ultra potato never builds the small plants
 
 // ---------- village: houses + lanterns ----------
 const houseGroups = new Map(); // "x,y" -> exterior group (hidden while you are inside)
@@ -9838,13 +9875,17 @@ function buildHouse(hx, hy, style, dir, secondStory = false) {
   if (secondStory) for (const sx of [-2.4, 2.4]) for (const sz of [-2.03, 2.03]) add(beamV.clone(), M.wood, sx, 3.05, sz);
   for (const z of [-2.03, 2.03]) for (const y of [0.26, 2.06, ...(secondStory ? [3.99] : [])]) add(new THREE.BoxGeometry(4.9, 0.12, 0.12), M.wood, 0, y, z);
   for (const x of [-2.53, 2.53]) for (const y of [0.26, 2.06, ...(secondStory ? [3.99] : [])]) add(new THREE.BoxGeometry(0.12, 0.12, 4.06), M.wood, x, y, 0);
-  const gable = new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.9, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(0, 1.35)]), { depth: 4.8, bevelEnabled: false });
+  const steps = (y) => { for (let i = 0; i < 4; i++) add(new THREE.BoxGeometry(5.5 - i * 0.02, 0.37, 4.6 - i * 1.15), HM.roof, 0, y + 0.18 + i * 0.36, 0); }; // ultra potato: a stepped block roof
+  const gable = ULTRA ? null : new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.9, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(0, 1.35)]), { depth: 4.8, bevelEnabled: false });
   if (secondStory) {
     add(new THREE.BoxGeometry(4.9, 0.16, 3.9), M.wood, 0, 2.12, 0);
+    if (ULTRA) steps(4.0); else {
     add(gable.clone().translate(0, 0, -2.4).rotateY(Math.PI / 2), HM.wall, 0, 4.0, 0);
     for (const s of [-1, 1]) add(new THREE.BoxGeometry(5.5, 0.12, 2.85), HM.roof, 0, 4.62, s * 1.125).rotation.x = s * 0.633;
     add(new THREE.BoxGeometry(5.6, 0.14, 0.2), M.wood, 0, 5.42, 0);
-  } else {
+    }
+  } else if (ULTRA) steps(2.1);
+  else {
     add(gable.translate(0, 0, -2.4).rotateY(Math.PI / 2), HM.wall, 0, 2.1, 0);
     for (const s of [-1, 1]) add(new THREE.BoxGeometry(5.5, 0.12, 2.85), HM.roof, 0, 2.72, s * 1.125).rotation.x = s * 0.633;
     add(new THREE.BoxGeometry(5.6, 0.14, 0.2), M.wood, 0, 3.52, 0);
@@ -9964,8 +10005,38 @@ const TIDX = (() => {
   for (let j = 0, q = 0; j < NC - 1; j++) for (let i = 0; i < NC - 1; i++, q += 6) { const v = j * NC + i; a.set([v, v + NC, v + 1, v + 1, v + NC, v + NC + 1], q); }
   return a;
 })();
-function buildChunk(cx, cz) {
-  const x0 = cx * CS, z0 = cz * CS, h = chunkHeights(cx, cz), g = new THREE.Group();
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+function tileColor(col, first, n, x, z) { // top face in the ground's colour, side faces a shade darker
+  groundColor(x + 0.5, z + 0.5, _c);
+  for (let v = first[n]; v < first[n + 1]; v++) { const k = v < first[n] + 4 ? 1 : 0.75; col[v * 3] = _c.r * k; col[v * 3 + 1] = _c.g * k; col[v * 3 + 2] = _c.b * k; }
+}
+function blockTerrain(cx, cz) { // ultra potato land: a flat top per tile, plus a side wherever the next tile is lower
+  const x0 = cx * CS, z0 = cz * CS, pos = [], nor = [], idx = [], first = new Uint32Array(CS * CS + 1);
+  let wet = false;
+  const quad = (a, b, c, d, nx, ny, nz) => { const v = pos.length / 3; pos.push(...a, ...b, ...c, ...d); for (let i = 0; i < 4; i++) nor.push(nx, ny, nz); idx.push(v, v + 1, v + 2, v, v + 2, v + 3); };
+  for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) {
+    const x = x0 + i, z = z0 + j, y = terrainH(x, z);
+    first[j * CS + i] = pos.length / 3;
+    if (y < WATER_Y) wet = true;
+    quad([x, y, z], [x, y, z + 1], [x + 1, y, z + 1], [x + 1, y, z], 0, 1, 0);
+    for (const [dx, dz] of SIDES) {
+      const b = terrainH(x + dx, z + dz);
+      if (b >= y) continue;
+      const mx = x + 0.5 + dx / 2, mz = z + 0.5 + dz / 2, ex = dz / 2, ez = -dx / 2; // the edge, left to right seen from outside
+      quad([mx - ex, y, mz - ez], [mx - ex, b, mz - ez], [mx + ex, b, mz + ez], [mx + ex, y, mz + ez], dx, 0, dz);
+    }
+  }
+  first[CS * CS] = pos.length / 3;
+  const col = new Float32Array(pos.length), geo = new THREE.BufferGeometry();
+  for (let j = 0; j < CS; j++) for (let i = 0; i < CS; i++) tileColor(col, first, j * CS + i, x0 + i, z0 + j);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return { geo, col, first, wet };
+}
+function smoothTerrain(cx, cz) {
+  const x0 = cx * CS, z0 = cz * CS, h = chunkHeights(cx, cz);
   const pos = new Float32Array(NC * NC * 3), nor = new Float32Array(NC * NC * 3), col = new Float32Array(NC * NC * 3), uv = new Float32Array(NC * NC * 2);
   let wet = false;
   for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) {
@@ -9985,6 +10056,10 @@ function buildChunk(cx, cz) {
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setIndex(new THREE.BufferAttribute(TIDX, 1)); // own attribute per chunk so disposing one chunk can't free another's buffer
+  return { geo, col, wet };
+}
+function buildChunk(cx, cz) {
+  const x0 = cx * CS, z0 = cz * CS, g = new THREE.Group(), { geo, col, first, wet } = (ULTRA ? blockTerrain : smoothTerrain)(cx, cz);
   geo.computeBoundingSphere();
   const terrain = new THREE.Mesh(geo, M.terrain);
   terrain.receiveShadow = true;
@@ -10006,7 +10081,7 @@ function buildChunk(cx, cz) {
     g.add(im);
     if (isSmall) small.push(im);
   }
-  const rc = { cx, cz, g, geo, col, small, dyn: new Set(), trees, chimneys: [] };
+  const rc = { cx, cz, g, geo, col, first, small, dyn: new Set(), trees, chimneys: [] };
   rchunks.set(cx + ',' + cz, rc);
   for (const hs of W.housesIn(cx, cz)) { const b = buildHouse(hs.x, hs.y, hs.style, hs.dir, !!hs.secondStory); g.add(b.g); rc.chimneys.push(b.chimney); houseGroups.set(hs.x + ',' + hs.y, b.g); }
   for (let y = z0; y < z0 + CS; y++) for (let x = x0; x < x0 + CS; x++) {
@@ -10062,6 +10137,11 @@ function streamChunks(all) {
 // half-tile vertex g lies in chunk floor(g / 2CS); on a border it is shared with the previous chunk
 const owners = (gv) => { const c = Math.floor(gv / (2 * CS)), l = gv - c * 2 * CS; return l === 0 ? [[c, 0], [c - 1, 2 * CS]] : [[c, l]]; };
 function recolor(tx, tz) {
+  if (ULTRA) {
+    const cx = Math.floor(tx / CS), cz = Math.floor(tz / CS), rc = rchunks.get(cx + ',' + cz);
+    if (rc) { tileColor(rc.col, rc.first, (tz - cz * CS) * CS + tx - cx * CS, tx, tz); rc.geo.attributes.color.needsUpdate = true; }
+    return;
+  }
   const touched = new Set();
   for (let gj = tz * 2 - 1; gj <= tz * 2 + 3; gj++) for (let gi = tx * 2 - 1; gi <= tx * 2 + 3; gi++) {
     groundColor(gi / 2, gj / 2, _c);
@@ -10569,7 +10649,7 @@ function pointsSystem(max, additive) {
     uniforms: { uScale: POINT_SCALE }, transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     vertexShader: `attribute vec3 pcolor; attribute float palpha; attribute float psize; uniform float uScale; varying vec3 vC; varying float vA;
       void main() { vC = pcolor; vA = palpha; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = psize * uScale / -mv.z; gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `varying vec3 vC; varying float vA;
+    fragmentShader: ULTRA ? 'varying vec3 vC; varying float vA; void main() { gl_FragColor = vec4(vC, vA); }' : `varying vec3 vC; varying float vA;
       void main() { float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(vC, vA * smoothstep(0.5, 0.05, d)); }`,
   });
   const points = new THREE.Points(geo, mat);
@@ -10619,6 +10699,7 @@ function makeSky(scale) {
   return s;
 }
 const sky = makeSky(350);
+if (ULTRA) sky.visible = false; // the horizon box is the sky
 scene.add(sky);
 // clouds: lumpy flat-bottomed puffs drifting with the wind; lit by the sun so they turn gold at dusk and grey at night
 const cloudMat = new THREE.MeshLambertMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, fog: false, depthWrite: false });
@@ -10784,7 +10865,7 @@ scene.add(stars);
 const moon = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.6, 1.8), fog: false, transparent: true }));
 scene.add(moon);
 
-const hemi = new THREE.HemisphereLight('#cfe3ff', '#4a3f30', 0.55);
+const hemi = new THREE.HemisphereLight('#cfe3ff', ULTRA ? '#a09a90' : '#4a3f30', 0.55);
 const sun = new THREE.DirectionalLight('#fff4e0', 3);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -10792,6 +10873,7 @@ Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, n
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.03;
 const pl = new THREE.PointLight('#ffd890', 0, 6, 1.2);
+pl.visible = true;
 const flashLight = new THREE.PointLight('#b8a8ff', 0, 14, 1.2);
 const shotLights = [0, 1, 2].map(() => new THREE.PointLight('#ffffff', 0, 5, 1.3));
 scene.add(hemi, sun, sun.target, pl, flashLight, ...shotLights);
@@ -10826,6 +10908,7 @@ const smaa = new SMAAPass(1280, 720);
 composer.addPass(smaa);
 
 const QUALITY = {
+  ultra: { pr: 0.3, shadow: 0, bloom: false, smaa: false, props: 0 }, // everything is a block (see blockyThree)
   lowest: { pr: 0.3, shadow: 0, bloom: false, smaa: false, props: 0 }, // no grass or flowers at all
   potato: { pr: 0.4, shadow: 0, bloom: false, smaa: false, props: 10 },
   verylow: { pr: 0.55, shadow: 0, bloom: false, smaa: false, props: 14 },
@@ -10833,23 +10916,23 @@ const QUALITY = {
   medium: { pr: 1, shadow: 1024, bloom: true, smaa: true, props: 28 },
   high: { pr: Math.min(devicePixelRatio, 1.5), shadow: 2048, bloom: true, smaa: true, props: 38 },
 };
-let lastDetail = !!CFG.detail; // the chunks first built already used this
+let lastDetail = DETAIL; // the chunks first built already used this
 function applySettings() {
   const q = QUALITY[CFG.quality] || QUALITY.high;
   lastW = 0; // force resize() to rebuild targets at the new pixel ratio
-  canvas.style.imageRendering = CFG.pixel ? 'pixelated' : '';
+  canvas.style.imageRendering = CFG.pixel || ULTRA ? 'pixelated' : '';
   document.body.classList.toggle('pixel', !!CFG.pixel); // swaps the UI font (see --font)
   grade.uniforms.uPixel.value = CFG.pixel ? 1 : 0;
   sun.castShadow = q.shadow > 0;
-  const shq = q.shadow && CFG.detail ? 4096 : q.shadow; // extra detail: crisper shadows
+  const shq = q.shadow && DETAIL ? 4096 : q.shadow; // extra detail: crisper shadows
   if (shq && sun.shadow.mapSize.x !== shq) {
     sun.shadow.mapSize.set(shq, shq);
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   }
   bloom.enabled = q.bloom && !CFG.pixel; // at ~240 lines bloom smears over the whole screen
   smaa.enabled = q.smaa && !CFG.pixel;
-  propRange = q.props * (CFG.detail ? 1.4 : 1); // extra detail: small plants reach farther
-  if (!!CFG.detail !== lastDetail) { lastDetail = !!CFG.detail; for (const k of [...rchunks.keys()]) unloadChunk(k); } // rebuild the land with (or without) the extra plants
+  propRange = q.props * (DETAIL ? 1.4 : 1); // extra detail: small plants reach farther
+  if (DETAIL !== lastDetail) { lastDetail = DETAIL; for (const k of [...rchunks.keys()]) unloadChunk(k); } // rebuild the land with (or without) the extra plants
   LOAD_R = Math.max(2, Math.min(6, CFG.view || 3)); UNLOAD_R = LOAD_R + 1; // farther chunks stream in over the next frames
 }
 let lastW = 0, lastH = 0;
@@ -10857,7 +10940,7 @@ function resize() {
   const w = canvas.clientWidth || 1280, h = canvas.clientHeight || 720;
   if (w === lastW && h === lastH) return;
   lastW = w; lastH = h;
-  const pr = CFG.pixel ? Math.min(1, 240 / h) : CFG.detail ? Math.min(devicePixelRatio, 2) : (QUALITY[CFG.quality] || QUALITY.high).pr; // extra detail: full sharpness // pixel mode: ~240 lines tall
+  const pr = CFG.pixel ? Math.min(1, 240 / h) : DETAIL ? Math.min(devicePixelRatio, 2) : (QUALITY[CFG.quality] || QUALITY.high).pr; // extra detail: full sharpness // pixel mode: ~240 lines tall
   renderer.setPixelRatio(pr);
   composer.setPixelRatio(pr);
   renderer.setSize(w, h, false);
@@ -10906,7 +10989,8 @@ addEventListener('blur', () => { for (const k in held) held[k] = false; });
 const tmpV = new THREE.Vector3(), fwd = new THREE.Vector3(), head = new THREE.Vector3();
 let sinkS = 0, prevFace = 0, bank = 0, fpBroom = null; // fpBroom: the broom under you in first person (your body isn't drawn there)
 const houseFloor = (h) => { const [cx, cz] = W.houseToWorld(h, 2.5, 2); return groundY(cx, cz) + 0.15; }; // the top of a house's floor
-const pGround = (px, pz) => P.inside ? houseFloor(P.inside) + (P.floor ? 2.3 : 0) : P.sky ? 0 : P.fly || P.flyDown ? W.groundH(px, pz) : groundY(px, pz); // on a sky island, from sea level; flying, from the land's broad shape (so small bumps don't jolt you) // on a sky island your height is measured from sea level
+let stepY = groundY(P.x / TS, P.y / TS); // ultra potato: the ground under you, eased so block steps don't jolt the camera
+const pGround = (px, pz) => P.inside ? houseFloor(P.inside) + (P.floor ? 2.3 : 0) : P.sky ? 0 : P.fly || P.flyDown ? W.groundH(px, pz) : ULTRA ? stepY : groundY(px, pz); // on a sky island, from sea level; flying, from the land's broad shape (so small bumps don't jolt you) // on a sky island your height is measured from sea level
 const sinkY = () => sinkS; // eased in syncPlayer: waist-deep wading, chin-deep swimming, no sudden drops
 function blocksCamera(x, y, z) {
   if (P.inside) { // indoors the camera (and the aim ray) stay within the room
@@ -11018,6 +11102,7 @@ function updateLighting(dt) {
   sun.position.x += px; sun.position.z += pz;
   sun.target.position.set(px, 0, pz);
   hemi.intensity = lerp(0.55, 0.12, night) * (1 - 0.95 * darkness);
+  if (ULTRA) hemi.intensity *= 5; // stands in for the baked sky light
   hemi.color.copy(C.hemiDay).lerp(C.hemiNight, night);
   scene.fog.color.copy(C.fogDay).lerp(C.fogDusk, (1 - up) * (1 - night)).lerp(C.fogNight, night).lerp(C.rainFog, (G.rain || 0) * 0.55).lerp(C_SANDFOG, G.dry ? (G.rain || 0) * 0.8 : 0).lerp(C_MIST, (G.fogW || 0) * 0.6).lerp(C.black, darkness);
   if (G.blood) scene.fog.color.lerp(C_BLOOD, 0.55 * night); // a blood moon reddens the night
@@ -11031,7 +11116,7 @@ function updateLighting(dt) {
   renderer.toneMappingExposure = lerp(0.6, 0.95, night) + darkness * 0.3;
   grade.uniforms.uDark.value = darkness;
   const dk = darkness > 0.5;
-  if (Math.abs(elev - envElev) > 1.5 || dk !== envDark) { // re-bake sky lighting only when the sun moved
+  if (!ULTRA && (Math.abs(elev - envElev) > 1.5 || dk !== envDark)) { // re-bake sky lighting only when the sun moved
     envElev = elev; envDark = dk;
     envSky.material.uniforms.sunPosition.value.copy(sunDir);
     const rt = pmrem.fromScene(envScene);
@@ -11466,6 +11551,7 @@ window.View = {
     dirtyTiles.clear();
     let rebuilt = 0;
     for (const ck of propDirty) { if (rebuilt++ >= 2) break; propDirty.delete(ck); const rc = rchunks.get(ck); if (rc) rebuildProps(rc); } // at most two chunks a frame
+    if (ULTRA) { const y = groundY(P.x / TS, P.y / TS); stepY = Math.abs(y - stepY) > 4 ? y : lerp(stepY, y, Math.min(1, dt * 14)); } // big jumps (travel) snap
     updateCamera(dt);
     updateAim();
     updateLighting(dt);
@@ -11482,7 +11568,7 @@ window.View = {
     syncInterior();
     syncWorldObjects(dt);
     syncParticles(dt);
-    composer.render(dt);
+    if (ULTRA && !CFG.pixel) renderer.render(scene, camera); else composer.render(dt); // ultra potato skips every post effect
   },
   // x,z in tiles, y = height above the ground there -> overlay coords (320x180)
   project(x, y, z, abs) {
