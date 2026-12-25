@@ -3432,7 +3432,7 @@ const Voice = {
     if (P.wade === 2 && !P.mount && !G.deepMsg) { G.deepMsg = true; toast('Deep water! Swim back to shore before your air runs out.', 3500); }
     let slopeK = 1; // climbing slows you: a gentle hill a little, a mountainside to under half, the steep lip of a rock almost to a stop
     if ((mx || my) && !P.fly && !P.flyDown && !P.inside && !P.sky) {
-      const tx = P.x / TS, ty = P.y / TS, H = window.View && View.groundY ? View.groundY : (x, y) => World.groundH(x, y), h0 = H(tx, ty);
+      const tx = P.x / TS, ty = P.y / TS, H = window.View && View.slopeY ? View.slopeY : (x, y) => World.groundH(x, y), h0 = H(tx, ty);
       const rise = Math.max((H(tx + mx * 0.15, ty + my * 0.15) - h0) / 0.15, (H(tx + mx * 0.7, ty + my * 0.7) - h0) / 0.7) - 0.06; // (small bumps don't count)
       if (rise > 0) slopeK = Math.max(0.15, 1 / (1 + rise * 2.2));
     }
@@ -11531,7 +11531,7 @@ window.View = {
   get yaw() { return yaw; },
   get fps() { return true; }, // spells always follow the crosshair
   get firstPerson() { return fps; },
-  groundY,
+  slopeY: ULTRA ? (x, y) => W.groundH(x, y) : groundY, // the ground the uphill slowdown reads: in ultra potato the smooth land, or every half-block step would count as a cliff
   reloadAt(x, y) { for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) { const k = (Math.floor(x / CS) + dx) + ',' + (Math.floor(y / CS) + dz); hcache.delete(k); if (rchunks.has(k)) unloadChunk(k); } }, // rebuilt next frames (a new house, its levelled ground)
   get look() { return look; },
   get aimPoint() { return aimPointV; },
