@@ -277,7 +277,7 @@ body.playing #nav { display: none; }
 .mb.go { background: var(--violet); border-color: var(--violet); color: #fff; } .mb.go:hover { background: #8558ea; }
 .card { background: rgba(23, 19, 31, .97); border-radius: .75em; padding: 1.1em 1.2em; }
 .home2 { display: grid; grid-template-columns: 41.5fr 58.5fr; gap: 1.6em 1em; padding: 2.4em 4.1% 1.6em; }
-.badge { width: min(17em, 34vh); min-width: 9em; aspect-ratio: 1; border-radius: 22%; overflow: hidden; } .badge svg { display: block; width: 100%; height: 100%; }
+.badge { display: block; width: min(17em, 34vh); min-width: 9em; aspect-ratio: 1; }
 .near { justify-self: end; align-self: center; width: min(22em, 100%); } .near h2 { font-size: 1.35em; margin: 0; }
 .menu table { width: 100%; border-collapse: collapse; } .menu td, .menu th { padding: .42em .35em; text-align: left; border-bottom: 1px solid var(--line); font-size: .9em; } .menu th { color: var(--mute); font-weight: 400; } .menu td:last-child, .menu th:last-child { text-align: right; } .menu tr.me td { background: #35245c; }
 .cta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .7em; align-items: center; }
@@ -464,7 +464,7 @@ const LOADING = (() => {
   <nav id="nav" aria-label="Main menu"><b>Incant</b><div><button data-go="home" class="on">Home</button><button data-go="play">Play</button><button data-go="spells">Spells</button><button data-go="wizard">Wizard</button><button data-go="tutorial">Tutorial</button><button data-go="settings">Settings</button></div></nav>
   <div id="title" class="overlay menu">
     <div class="page home2" data-page="home">
-      <div class="badge"><svg viewBox="0 0 100 100" role="img" aria-label="Incant"><rect width="100" height="100" fill="#1f1536"/><path d="M52 0h22L34 100H12zM92 0h8v40L76 100H60z" fill="#2a1c4a"/><g transform="translate(14.500 7) scale(2.150)"><path d="M8 24 14 7Q16 2 23 4L20 8 25 24Z" fill="#8a63f0"/><path d="M9.400 20 8 24H25L23.800 20Z" fill="#ffcf4a"/><ellipse cx="16" cy="25.500" rx="15" ry="4" fill="#8a63f0"/><path d="M27 6 28.300 9.700 32 11 28.300 12.300 27 16 25.700 12.300 22 11 25.700 9.700Z" fill="#ffe07a"/></g><path d="M16 74.500H89L83.500 92.500H10.500z" fill="#7447dc"/><text x="49.700" y="88.300" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-style="italic" font-size="14" fill="#fff">INCANT</text></svg></div>
+      <img class="badge" alt="Incant">
       <div class="card near" id="homeNear"></div>
       <div class="cta"><button class="mb go" data-go="start" data-start>Play</button><button class="mb" data-go="play" id="homeNew">New world</button><span id="voicenote" class="note"></span></div>
       <div class="card" id="homeWiz"></div>
@@ -5035,6 +5035,7 @@ const Voice = {
   const openTut = (e) => { if (e) e.stopPropagation(); $('tutorial').classList.remove('hide'); $('tutList').scrollTop = 0; };
   const closeTut = () => $('tutorial').classList.add('hide');
   $('tutClose').addEventListener('click', closeTut); $('helpTut').addEventListener('click', openTut);
+  document.querySelector('.badge').src = document.querySelector('link[rel="icon"]').href; // the logo is the tab icon itself
   goPage('home');
   $('look').addEventListener('click', (e) => e.stopPropagation());
 
