@@ -105,31 +105,19 @@ kbd { font: inherit; font-size: .9em; padding: 0 .35em; border: 1px solid rgba(2
 
 .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: rgba(10, 9, 8, .8); }
 .overlay.hide { display: none; }
-#title { cursor: default; }
-.home { display: flex; flex-direction: column; gap: .5em; width: 13em; margin-bottom: 1.4em; }
-.home .btn { width: 100%; font-size: .85em; padding: .55em 1em; }
-.home .btn.big { font-size: 1.05em; padding: .7em 1em; border-color: rgba(201, 166, 107, .7); }
-.howto { max-width: 40em; cursor: pointer; } .howto summary { color: #c9a66b; margin-bottom: .4em; }
 .logo { font-weight: 600; font-size: 5.2em; letter-spacing: .04em; color: #f1e7cf; text-shadow: 0 3px 12px rgba(0, 0, 0, .7); }
 .logo.small { font-size: 2.2em; }
 .sub { color: #bdb4a2; font-style: italic; font-size: .95em; margin: .1em 0 2em; }
 .box { font-size: .78em; color: #d8cfbd; margin-bottom: 1.5em; line-height: 1.7; }
 .box p { margin: .2em 0; }
-#helpspells { max-width: min(44em, 82%); margin-left: auto; margin-right: auto; } /* the hint wraps in a readable column instead of running edge to edge */
-#help { gap: .35em; }
-#help > .box { width: min(54em, 78vw); max-width: 54em; margin: 0 0 .35em; }
-#help > .box p { line-height: 1.35; }
-#help .btnrow { margin-top: .2em; }
 #voicenote { color: #9fb4c8; }
-.go { color: #ece4d4; font-size: .9em; animation: pulse 2.4s infinite; }
 .spell-line { color: var(--c); }
-#title .btnrow { margin-bottom: 1.4em; }
 .btnrow { display: flex; gap: .8em; }
-.btn, #resetBtn { font: inherit; font-size: .74em; cursor: pointer; padding: .5em 1.4em; color: #ece4d4; background: rgba(30, 27, 23, .9);
+.btn { font: inherit; font-size: .74em; cursor: pointer; padding: .5em 1.4em; color: #ece4d4; background: rgba(30, 27, 23, .9);
   border: 1px solid rgba(236, 228, 212, .28); border-radius: 2px; }
-.btn:hover, #resetBtn:hover { background: rgba(52, 46, 38, .95); border-color: rgba(236, 228, 212, .5); }
-.btn.danger, #resetBtn { color: #e3a493; border-color: rgba(227, 164, 147, .45); }
-#settings, #look, #inv, #shop, #reader { z-index: 5; }
+.btn:hover { background: rgba(52, 46, 38, .95); border-color: rgba(236, 228, 212, .5); }
+.btn.danger { color: #e3a493; border-color: rgba(227, 164, 147, .45); }
+#look, #inv, #shop, #reader { z-index: 5; }
 #touch { display: none; }
 body.touch #wrap { touch-action: none; -webkit-user-select: none; user-select: none; }
 body.touch #touch { display: block; position: absolute; inset: 0; pointer-events: none; z-index: 2; }
@@ -265,9 +253,170 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
 .sw button { width: 1.6em; height: 1.6em; padding: 0; cursor: pointer; border: 1px solid rgba(0, 0, 0, .6); border-radius: 2px; }
 .sw button.on { outline: 2px solid #ece4d4; outline-offset: 1px; }
 .sw button.txt { width: auto; padding: 0 .7em; font: inherit; font-size: .9em; color: #ece4d4; background: rgba(30, 27, 23, .9); border-color: rgba(236, 228, 212, .28); }
+/* ---------- loading screen, main menu and pause menu ---------- */
+:root { --ink: #17131f; --tile: #221c2e; --line: #3b3250; --text: #f7f1e3; --mute: #aaa1bb; --violet: #7447dc; --violet2: #a884ff; --gold: #ffcf4a; --mono: 'JetBrains Mono', Consolas, monospace; }
+#loading { position: fixed; inset: 0; z-index: 50; background: #120e1c; color: var(--text); font-family: var(--mono); transition: opacity .35s; }
+#loading.out { opacity: 0; pointer-events: none; } #loading.gone { display: none; }
+#ldArt { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.ld-head { position: absolute; left: 7.2%; top: 8%; } .ld-head h1 { margin: 0; font-size: clamp(44px, 8vw, 150px); line-height: 1.1; font-weight: 800; letter-spacing: .02em; } .ld-head p { margin: .5em 0 0; font-size: clamp(13px, 1.15vw, 22px); color: #cdc4dc; }
+.ld-foot { position: absolute; left: 7.2%; right: 7.2%; bottom: 4.5%; } .ld-row { display: flex; justify-content: space-between; font-weight: 700; font-size: clamp(14px, 1.1vw, 21px); }
+.ld-bar { height: 6px; margin: 12px 0; background: #3a3348; overflow: hidden; } .ld-bar div { height: 100%; background: var(--violet2); transform: scaleX(0); transform-origin: left; transition: transform .35s ease-out; }
+#ldTip { margin: 0; min-height: 1.4em; font-size: clamp(12px, .9vw, 17px); color: var(--mute); }
+body:not(.playing) #hud, body:not(.playing) #touch { display: none !important; }
+body:not(.playing) .overlay { padding-top: 48px; }
+#nav { position: absolute; left: 0; right: 0; top: 0; height: 48px; z-index: 8; display: flex; align-items: center; justify-content: space-between; padding: 0 4.6%; background: rgba(23, 19, 31, .96); border-bottom: 1px solid var(--line); font: 700 17px var(--mono); }
+body.playing #nav { display: none; }
+#nav div { display: flex; height: 100%; overflow-x: auto; } #nav button { padding: 0 14px; height: 100%; font: 700 14px var(--mono); color: var(--mute); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; } #nav button:hover { color: var(--text); } #nav button.on { color: #fff; border-color: var(--violet2); }
+.menu { justify-content: flex-start; overflow-y: auto; text-align: left; color: var(--text); font-family: var(--mono); font-size: clamp(12px, calc(var(--s) * 2.9px), 19px); line-height: 1.4; }
+#title.menu { background: linear-gradient(90deg, rgba(18, 14, 28, .86), rgba(18, 14, 28, .3) 48%, rgba(18, 14, 28, .1)); } #help.menu { background: rgba(10, 8, 16, .5); padding: 18px 0; }
+.menu button, .menu select, .menu input, .menu textarea { font-family: var(--mono); }
+.menu h2 { margin: 0 0 .7em; font-size: 1.7em; line-height: 1.2; } .menu h3 { margin: 1.5em 0 .5em; padding-bottom: .35em; font-size: 1.08em; border-bottom: 1px solid var(--line); } .menu p { margin: .4em 0; } .menu .note { color: var(--mute); font-size: .87em; }
+.page { width: 100%; } .page.hide { display: none; }
+#nav button:focus-visible, .menu :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.mb { padding: .8em 1.5em; font-size: 1em; font-weight: 700; color: var(--text); background: var(--tile); border: 1px solid var(--line); border-radius: .5em; cursor: pointer; } .mb:hover { background: #322943; }
+.mb.go { background: var(--violet); border-color: var(--violet); color: #fff; } .mb.go:hover { background: #8558ea; }
+.card { background: rgba(23, 19, 31, .97); border-radius: .75em; padding: 1.1em 1.2em; }
+.home2 { display: grid; grid-template-columns: 41.5fr 58.5fr; gap: 1.6em 1em; padding: 2.4em 4.1% 1.6em; }
+.badge { width: min(17em, 34vh); min-width: 9em; aspect-ratio: 1; border-radius: 22%; overflow: hidden; } .badge svg { display: block; width: 100%; height: 100%; }
+.near { justify-self: end; align-self: center; width: min(22em, 100%); } .near h2 { font-size: 1.35em; margin: 0; }
+.menu table { width: 100%; border-collapse: collapse; } .menu td, .menu th { padding: .42em .35em; text-align: left; border-bottom: 1px solid var(--line); font-size: .9em; } .menu th { color: var(--mute); font-weight: 400; } .menu td:last-child, .menu th:last-child { text-align: right; } .menu tr.me td { background: #35245c; }
+.cta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .7em; align-items: center; }
+.wiz { display: flex; justify-content: space-between; gap: 1em; } .wiz h2 { font-size: 1.35em; margin: 0; } .wiz .r { text-align: right; } .wiz .r b { font-size: 1.3em; color: var(--gold); } .goal { color: var(--violet2); font-weight: 700; }
+.two { display: grid; grid-template-columns: 1.15fr 1fr; gap: 1em; margin: .8em 0; } .tbl { background: var(--tile); border: 1px solid var(--line); border-radius: .5em; overflow: hidden; align-self: start; } .tbl td:first-child { padding-left: .8em; } .tbl td:last-child { padding-right: .8em; } .tbl tr:last-child td { border: 0; }
+.orb { display: inline-block; width: .8em; height: .8em; margin-right: .5em; border-radius: 50%; background: var(--c); vertical-align: -.06em; } .stars { color: var(--gold); letter-spacing: .05em; }
+.stat { display: grid; grid-template-columns: 1fr 1fr; gap: .7em; align-content: start; } .stat span { display: block; color: var(--mute); font-size: .87em; } .stat .w { grid-column: 1 / -1; } .meter { height: .4em; margin-top: .4em; border-radius: 1em; background: var(--line); overflow: hidden; } .meter i { display: block; height: 100%; background: var(--violet2); }
+.cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: .5em; } .sc { position: relative; padding: 1.6em .3em .5em; text-align: center; border: 2px solid var(--c); border-radius: .6em; background: radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--c) 45%, #17131f), #17131f 72%); font-size: .82em; overflow: hidden; } .sc .rk { position: absolute; left: 0; top: 0; padding: .1em .45em; font-size: 1.15em; font-weight: 700; color: #fff; background: var(--violet); border-radius: 0 0 .4em 0; } .sc .big { width: 2.6em; height: 2.6em; margin: 0 auto .5em; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #fff, var(--c) 42%, transparent 74%); } .sc b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sc small { color: var(--gold); }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: .65em; margin-top: .8em; } .tiles button { display: grid; grid-template-columns: auto 1fr; gap: .1em .7em; align-items: center; min-height: 6.2em; padding: .9em; text-align: left; font-size: 1em; color: var(--text); background: var(--tile); border: 1px solid var(--line); border-radius: .5em; cursor: pointer; align-content: center; } .tiles button:hover { background: #322943; border-color: var(--violet2); } .tiles svg { width: 1.5em; height: 1.5em; fill: none; stroke: var(--violet2); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .tiles small { grid-column: 1 / -1; color: var(--mute); font-size: .87em; }
+.sheet { box-sizing: border-box; width: min(41em, 94%); margin: 1.2em auto; padding: 1.9em 2em; background: rgba(23, 19, 31, .98); border: 1px solid var(--line); border-radius: .75em; } .sheet > .mb.go { width: 100%; }
+.three { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5em; margin: .5em 0 1.1em; } .three .mb { padding: 1em .5em; }
+.now { text-align: center; border: 2px solid var(--violet2); border-radius: .6em; background: var(--tile); padding: 1em; margin-bottom: 1em; } .now b { font-size: 1.2em; } .now .mb { width: 100%; margin-top: .55em; }
+.seg { display: flex; flex: 0 1 auto; border: 1px solid var(--line); border-radius: .5em; overflow: hidden; background: var(--tile); } .seg button { padding: .5em .8em; font-size: .87em; color: var(--text); background: none; border: 0; border-left: 1px solid var(--line); cursor: pointer; } .seg button:first-child { border-left: 0; } .seg button:hover { background: #322943; } .seg button.on { background: var(--violet); color: #fff; font-weight: 700; } #setTabs button { flex: 1; padding: .8em .3em; font-size: .95em; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 1em; min-height: 2.3em; margin: .45em 0; } .opt span { flex: 1 1 auto; } .opt output { width: 3.4em; text-align: right; color: var(--mute); } .opt b { color: var(--gold); }
+.menu select, .menu input:not([type]), .menu textarea { padding: .5em .7em; font-size: .9em; color: var(--text); background: var(--tile); border: 1px solid var(--line); border-radius: .4em; } .menu textarea { width: 100%; box-sizing: border-box; height: 5em; word-break: break-all; resize: vertical; }
+.menu input[type=range] { -webkit-appearance: none; appearance: none; flex: 0 1 16em; min-width: 0; height: 28px; margin: 0; background: linear-gradient(90deg, var(--violet2) var(--f, 50%), var(--line) 0) center / 100% 6px no-repeat; cursor: pointer; } .menu input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--violet2); } .menu input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--violet2); }
+.btns { display: flex; flex-wrap: wrap; gap: .5em; margin: .6em 0; } .mb.on { background: var(--violet); border-color: var(--violet); }
+#songs { max-height: 15em; margin: .7em 0; padding: 0; overflow-y: auto; list-style: none; border: 1px solid var(--line); border-radius: .5em; } #songs:empty { display: none; } #songs li { display: flex; align-items: center; } #songs li + li { border-top: 1px solid var(--line); } #songs button { padding: .65em .8em; font-size: .95em; color: var(--text); text-align: left; background: none; border: 0; cursor: pointer; } #songs button:hover:not(:disabled) { text-decoration: underline; } #songs button:disabled { color: var(--mute); } #songs .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #songs .rm { color: var(--mute); font-size: .85em; } #songs [aria-current] { color: var(--violet2); font-weight: 700; }
+#songs .grip { flex: none; align-self: stretch; width: 36px; padding: 10px 11px; cursor: grab; touch-action: none; background: radial-gradient(circle, var(--mute) 1.4px, transparent 1.7px) center / 6px 6px content-box; } #songs .moving { background: #35245c; }
+.hide2 { display: none !important; }
+.panel:not(.spellbk) { background: rgba(23, 19, 31, .96); border-color: var(--line); border-radius: .7em; } .overlay .btn { background: var(--tile); border-color: var(--line); border-radius: .5em; } .overlay .btn:hover { background: #322943; border-color: var(--violet2); }
+@media (max-width: 900px) { .home2 { grid-template-columns: 1fr; } .near { justify-self: stretch; width: auto; } .badge { width: 9em; } }
+@media (max-width: 620px) { .two, .stat { grid-template-columns: 1fr; } .tiles { grid-template-columns: 1fr 1fr; } .cards { grid-template-columns: repeat(3, 1fr); } .sheet { padding: 1.2em 1em; } .opt { flex-wrap: wrap; } #nav b { display: none; } #nav { padding: 0 4px; } #nav button { padding: 0 9px; font-size: 12px; } #setTabs { flex-wrap: wrap; } }
 </style>
 </head>
 <body>
+<div id="loading" role="status">
+  <canvas id="ldArt"></canvas>
+  <div class="ld-head"><h1>Incant</h1><p>A voice-cast adventure</p></div>
+  <div class="ld-foot"><div class="ld-row"><span id="ldWhat">Loading</span><span id="ldPct">0%</span></div><div class="ld-bar"><div id="ldFill"></div></div><p id="ldTip"></p></div>
+</div>
+<script>
+// ===== loading screen: first on the page, so it shows while everything below is still being read =====
+function loadArt(W, H) { // the loading picture, painted pixel by pixel: returns draw(progress 0-1, seconds) -> RGBA bytes
+  const base = new Uint8ClampedArray(W * H * 4), out = new Uint8ClampedArray(W * H * 4), BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  let to = base;
+  const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+  const px = (x, y, c, a = 1) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 4; for (let k = 0; k < 3; k++) to[i + k] += (c[k] - to[i + k]) * a; to[i + 3] = 255; };
+  const rect = (x, y, w, h, c, a) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) px(x + i, y + j, c, a); };
+  const dith = (x, y) => (BAY[(y & 3) * 4 + (x & 3)] + 0.5) / 16;
+  const INK = hex('#120e1c'), FAR = hex('#4a2c78'), NEAR = hex('#33205a'), STONE = hex('#21163a'), STONE2 = hex('#2c1e4c'), GOLD = hex('#ffcf4a'), CREAM = hex('#fff6dc'), VIOLET = hex('#a884ff');
+  const SKY = [[0, '#120e1c'], [0.28, '#1d1432'], [0.52, '#3a2068'], [0.74, '#7a3f9a'], [0.9, '#cf6f8e'], [1, '#f2b46a']].map(([p, c]) => [p, hex(c)]);
+  const land = Math.round(H * 0.825), hz = Math.round(H * 0.74); // the ground line; where the sky's glow is strongest
+  const bands = Array.from({ length: 23 }, (_, n) => { const t = n / 22; let i = 0; while (i < SKY.length - 2 && t > SKY[i + 1][0]) i++; const [p0, a] = SKY[i], [p1, b] = SKY[i + 1], k = (t - p0) / (p1 - p0); return a.map((v, j) => v + (b[j] - v) * k); });
+  for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) { // sky: 22 bands, dithered into each other
+    const c = bands[Math.max(0, Math.min(22, Math.floor(y / hz * 22 + dith(x, y) - 0.5)))]; base[i] = c[0]; base[i + 1] = c[1]; base[i + 2] = c[2]; base[i + 3] = 255;
+  }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const stars = Array.from({ length: Math.round(W * H / 1100) }, () => [rnd() * W | 0, rnd() * hz * 0.6 | 0, rnd() * 6.28]);
+  const mx = Math.round(W * 0.72), my = Math.round(H * 0.6), mr = Math.round(Math.min(H * 0.15, W * 0.13)); // the moon, low behind the hills, with a dithered halo
+  for (let y = -mr * 3; y <= mr * 3; y++) for (let x = -mr * 3; x <= mr * 3; x++) {
+    const d = Math.hypot(x, y) / mr;
+    if (d <= 1) px(mx + x, my + y, CREAM); else if (d < 2.7 && dith(mx + x, my + y) < 0.62 * (1 - (d - 1) / 1.7)) px(mx + x, my + y, hex('#ffdca8'));
+  }
+  for (const [a, b, r] of [[-0.35, -0.3, 0.2], [0.3, 0.05, 0.14], [-0.05, 0.35, 0.12], [0.2, -0.5, 0.1]]) for (let y = -mr; y <= mr; y++) for (let x = -mr; x <= mr; x++) if (Math.hypot(x / mr - a, y / mr - b) < r) px(mx + x, my + y, hex('#ecd9b4'));
+  const ridge = (pts, c) => { for (let x = 0; x < W; x++) { const u = x / W; let i = 0; while (i < pts.length - 2 && u > pts[i + 1][0]) i++; const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], y = Math.round((y0 + (y1 - y0) * (u - x0) / (x1 - x0)) * H / 2) * 2; rect(x, y, 1, land + 8 - y, c); } };
+  ridge([[0, 0.7], [0.09, 0.63], [0.17, 0.7], [0.25, 0.57], [0.36, 0.68], [0.52, 0.62], [0.63, 0.7], [0.7, 0.645], [0.8, 0.71], [0.9, 0.6], [1, 0.68]], FAR);
+  ridge([[0, 0.78], [0.14, 0.72], [0.3, 0.78], [0.62, 0.77], [0.78, 0.73], [0.9, 0.77], [1, 0.74]], NEAR);
+  // the castle on its hill
+  const u = Math.max(1, Math.round(Math.min(H / 230, W / 420))), cx = Math.round(W * 0.43), windows = [], flags = [];
+  const groundY = (x) => land - Math.round(H * 0.035 * Math.exp(-(((x - cx) / (W * 0.24)) ** 2))) + Math.round(1.5 * Math.sin(x / W * 19));
+  const foot = groundY(cx);
+  const tower = (dx, w, h, roof) => {
+    const x = cx + dx * u - Math.floor(w * u / 2), y = foot - h * u;
+    rect(x, y, w * u, h * u + 8 * u, STONE); rect(x, y, 2 * u, h * u + 8 * u, STONE2); // lit edge
+    rect(x - u, y, (w + 2) * u, 2 * u, STONE2);
+    if (roof) { for (let j = 0; j < roof * u; j++) { const hw = Math.floor((w / 2 + 2) * u * (j + 1) / (roof * u)); rect(cx + dx * u - hw, y - roof * u + j, hw * 2 + 1, 1, hex('#5a2a9a')); rect(cx + dx * u - hw, y - roof * u + j, Math.max(1, hw >> 1), 1, hex('#7a48c8')); } rect(cx + dx * u, y - (roof + 7) * u, u, 7 * u, STONE); flags.push([cx + dx * u + u, y - (roof + 7) * u]); }
+    else for (let i = 0; i < w; i += 4) rect(x + i * u, y - 2 * u, 2 * u, 2 * u, STONE);
+    for (let j = 7; j < h - 6; j += 9) windows.push([cx + dx * u - u, y + j * u, rnd() * 6.28]);
+  };
+  tower(0, 26, 54, 24); tower(-24, 14, 40, 15); tower(24, 14, 44, 16);
+  rect(cx - 62 * u, foot - 21 * u, 124 * u, 30 * u, STONE); rect(cx - 62 * u, foot - 21 * u, 124 * u, 2 * u, STONE2);
+  for (let i = -62; i < 62; i += 6) rect(cx + i * u, foot - 24 * u, 3 * u, 3 * u, STONE);
+  tower(-62, 15, 35, 14); tower(62, 15, 35, 14);
+  for (let i = -48; i <= 48; i += 12) if (Math.abs(i) > 10) windows.push([cx + i * u, foot - 13 * u, rnd() * 6.28]);
+  for (let j = 0; j < 13 * u; j++) { const hw = Math.floor(5 * u * Math.min(1, Math.sqrt((j + 1) / (5 * u)))); rect(cx - hw, foot - 13 * u + j, hw * 2, 1, hex('#ffb84a')); } // the gate, glowing
+  for (let i = -4; i <= 4; i += 2) rect(cx + i * u, foot - 12 * u, Math.max(1, u >> 1), 13 * u, STONE);
+  for (let x = 0; x < W; x++) { const y = groundY(x); rect(x, y, 1, H - y, INK); }
+  // pine trees along the ground
+  for (const f of [0.2, 0.235, 0.255, 0.655, 0.675, 0.7, 0.955, 0.985, 0.015]) { const x = Math.round(f * W), h = (15 + rnd() * 9) * u, y = groundY(x) + 1; for (let j = 0; j < h; j++) { const hw = Math.floor((j % (5 * u)) / (5 * u) * 2.4 * u + j / h * 3.6 * u); rect(x - hw, y - h + j, hw * 2 + 1, 1, INK); } }
+  // a standing stone ring on the right: where the spell is bound
+  const rx = Math.round(W * 0.86), ry = groundY(rx), rr = 17 * u;
+  for (let y = -rr; y <= rr; y++) for (let x = -rr; x <= rr; x++) { const d = Math.hypot(x, y); if (d <= rr && d > rr - 5 * u) px(rx + x, ry - rr + 3 * u + y, (Math.atan2(y, x) * 8 / Math.PI + 16) % 2 < 0.22 ? INK : hex('#d8cfe8')); }
+  rect(rx - rr - u, ry - 2 * u, rr * 2 + 2 * u, 4 * u, hex('#d8cfe8'));
+  // the wizard, a dark shape with a gold hatband
+  const wx = Math.round(W * 0.1), wy = groundY(wx) + 1, B = hex('#0b0813'), RIM = hex('#6a45b8');
+  for (let j = 0; j < 30 * u; j++) { const k = j / (30 * u), l = Math.round((4 + 7.5 * k * k) * u), r = Math.round((4 + 6 * k) * u); rect(wx - l, wy - 30 * u + j, l + r, 1, B); px(wx + r - 1, wy - 30 * u + j, RIM); } // robe
+  rect(wx - 3 * u, wy - 37 * u, 7 * u, 8 * u, B); for (let j = 0; j < 9 * u; j++) rect(wx + u + (j >> 2), wy - 33 * u + j, Math.max(1, 5 * u - Math.floor(j * 0.55)), 1, hex('#cfc4e6')); // head and beard
+  rect(wx - 9 * u, wy - 39 * u, 19 * u, 2 * u, B); rect(wx - 5 * u, wy - 41 * u, 11 * u, 2 * u, GOLD); // brim and band
+  for (let j = 0; j < 17 * u; j++) { const k = j / (17 * u), hw = Math.round(5.2 * u * (1 - k)), sw = Math.round(-6 * u * k * k); rect(wx + sw - hw, wy - 42 * u - j, hw * 2 + u, 1, B); } // the hat, bent back
+  const hx = wx + 17 * u, hy = wy - 35 * u; // the hand
+  for (let i = 0; i <= 40; i++) { const k = i / 40; rect(wx + 3 * u + (hx - wx - 3 * u) * k, wy - 27 * u + (hy - wy + 27 * u) * k, 3 * u, Math.round((5 - 2 * k) * u), B); } // raised arm
+  for (let i = 0; i <= 60; i++) { const k = i / 60; rect(hx - 3 * u + 13 * u * k, hy + 3 * u - 13 * u * k, Math.max(1, u), Math.max(1, u), hex('#c9a66b')); } // wand
+  const tipX = hx + 10 * u, tipY = hy - 10 * u, endX = rx, endY = ry - rr + 3 * u, top = Math.min(tipY, endY) - H * 0.2;
+  const arc = (k) => [tipX + (endX - tipX) * k, (1 - k) * (1 - k) * tipY + 2 * k * (1 - k) * (top - (tipY + endY) * 0.1) + k * k * endY];
+  const CLOUD = [[0, 0.33, 40], [0.13, 0.48, 34], [0.5, 0.41, 30], [0.76, 0.27, 48], [0.93, 0.5, 60]];
+  return (p, t) => {
+    out.set(base); to = out;
+    for (const [x, y, f] of stars) { const a = 0.35 + 0.4 * Math.sin(t * 1.6 + f); if (a > 0.1) px(x, y, CREAM, a); }
+    for (const [f, y, w] of CLOUD) { const cw = w * u, x = ((f * W + t * 1.5) % (W + cw)) - cw / 2, cy = Math.round(y * H); rect(x + cw * 0.2, cy - 5 * u, cw * 0.42, 5 * u, CREAM, 0.2); rect(x + cw * 0.06, cy, cw * 0.86, 3 * u, CREAM, 0.2); rect(x, cy + 3 * u, cw, 2 * u, CREAM, 0.2); }
+    { const x = mx + mr * 1.9 - ((t * 7) % (mr * 5)), y = my - mr * 0.75 + Math.sin(t * 1.4) * 2 * u; // someone crossing the moon on a broom
+      rect(x - 8 * u, y, 15 * u, u, B); rect(x + 5 * u, y - u, 5 * u, 3 * u, B); rect(x - 2 * u, y - 5 * u, 4 * u, 5 * u, B); rect(x - 2 * u, y - 7 * u, 3 * u, 2 * u, B); rect(x - 3 * u, y - 8 * u, 5 * u, u, B); rect(x - u, y - 11 * u, 2 * u, 3 * u, B); }
+    for (const [x, y, f] of windows) rect(x, y, 2 * u, 3 * u, Math.sin(t * 0.9 + f * 3) > -0.86 ? GOLD : STONE2);
+    for (const [x, y] of flags) for (let i = 0; i < 7 * u; i++) rect(x + i, y + Math.round(Math.sin(t * 5 - i / u) * 0.6 * u), 1, Math.max(1, 3 * u - (i >> 1)), VIOLET);
+    for (let i = 26; i >= 1; i--) { const k = p - i * 0.011; if (k <= 0) continue; const [x, y] = arc(k), j = Math.sin(i * 12.9) * i * 0.13 * u; if (i % 2 === 0 || i < 9) rect(x, y + j, i < 9 ? 2 * u : u, i < 9 ? 2 * u : u, i % 3 ? VIOLET : GOLD, 1 - i / 30); } // sparks trailing behind
+    const [ox, oy] = arc(p), R = 5.5 * u;
+    for (let y = -R * 2.4; y <= R * 2.4; y++) for (let x = -R * 2.4; x <= R * 2.4; x++) { const d = Math.hypot(x, y) / R; if (d < 0.55) px(ox + x, oy + y, CREAM); else if (d < 1) px(ox + x, oy + y, VIOLET); else if (d < 2.3 && dith(ox + x & 1023, oy + y & 1023) < 0.55 * (1 - (d - 1) / 1.3)) px(ox + x, oy + y, VIOLET); } // the spell flies as far as the loading has come
+    return out;
+  };
+}
+const LOADING = (() => {
+  const $ = (id) => document.getElementById(id), box = $('loading'), cv = $('ldArt'), c2 = cv.getContext('2d');
+  const TIPS = ['Hold V and say a spell by its name, or by its plain words.', 'Rather not speak? Press Enter and type the spell.', 'Steep slopes slow you down. Go round, or take a broom.', 'Monsters that stray into a village burn away.',
+    'Click a village you have visited on the map to travel there.', 'Every seventh night the moon runs red.', '30 logs and the words “timber rise” raise a house.', 'Apparition needs a full bar of mana and charted land.',
+    'The dragon’s lair stays hidden until a strong monster drops the map.', 'Stronger foes drop stronger spell books.', 'Your companion follows, attacks or stays: press T beside it.'];
+  let art = null, img = null, shown = 0, size = '', drawn = -1e3, t0 = performance.now(), least = 900;
+  const L = { on: true, first: true, p: 0, frames: 0,
+    set(p, what) { L.p = Math.max(L.p, Math.min(1, p)); if (what) $('ldWhat').textContent = what; $('ldFill').style.transform = `scaleX(${L.p})`; $('ldPct').textContent = Math.round(L.p * 100) + '%'; },
+    step(p, what) { L.set(p, what); return new Promise((ok) => { requestAnimationFrame(() => setTimeout(ok)); setTimeout(ok, 90); }); }, // lets the picture catch up between heavy steps (the timer covers a hidden tab)
+    show(what) { L.on = true; L.p = shown = L.frames = 0; t0 = performance.now(); least = 700; $('ldTip').textContent = TIPS[(Math.random() * TIPS.length) | 0]; box.classList.remove('out', 'gone'); L.set(0.03, what || 'Loading'); requestAnimationFrame(paint); },
+    done() { L.set(1); if (performance.now() - t0 < least) return; L.on = L.first = false; box.classList.add('out'); setTimeout(() => { if (!L.on) box.classList.add('gone'); }, 380); },
+    fail(msg) { if (!L.on || !L.first) return; $('ldWhat').textContent = 'The game could not start'; $('ldTip').textContent = msg + ' Reload the page to try again.'; } };
+  function paint(now) {
+    if (box.classList.contains('gone')) return;
+    requestAnimationFrame(paint);
+    if (now - drawn < 40) return;
+    drawn = now;
+    const px = Math.max(2, Math.round(Math.max(innerWidth / 480, innerHeight / 420))), W = Math.max(60, Math.ceil(innerWidth / px)), H = Math.max(60, Math.ceil(innerHeight / px));
+    if (size !== W + 'x' + H) { size = W + 'x' + H; cv.width = W; cv.height = H; art = loadArt(W, H); img = c2.createImageData(W, H); }
+    shown += (L.p - shown) * 0.12;
+    img.data.set(art(Math.min(1, shown), now / 1000)); c2.putImageData(img, 0, 0);
+  }
+  $('ldTip').textContent = TIPS[(Math.random() * TIPS.length) | 0];
+  L.set(0.05); paint(performance.now());
+  addEventListener('error', (e) => { if (e.message) L.fail(e.message + '.'); });
+  addEventListener('unhandledrejection', (e) => L.fail(String((e.reason && e.reason.message) || e.reason) + '.'));
+  return L;
+})();
+</script>
 <div id="wrap">
   <canvas id="view"></canvas>
   <canvas id="game" width="1280" height="720"></canvas>
@@ -304,34 +453,85 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     <div id="dialog"><b id="dlgName"></b><p id="dlgText"></p><div id="dlgOpts"></div></div>
     <div id="typebox"><strong>Type a spell</strong><input id="typein" autocomplete="off" spellcheck="false"></div>
   </div>
-  <div id="title" class="overlay">
-    <div class="logo">Incant</div>
-    <div class="sub">a voice-cast adventure</div>
-    <div class="home">
-      <button id="homePlay" class="btn big">Play</button>
-      <button id="titleTut" class="btn">Tutorial</button>
-      <button id="titleLook" class="btn">Wizard</button>
-      <button id="titleSettings" class="btn">Settings</button>
-      <button id="homeNew" class="btn danger">New world</button>
+  <nav id="nav" aria-label="Main menu"><b>Incant</b><div><button data-go="home" class="on">Home</button><button data-go="play">Play</button><button data-go="spells">Spells</button><button data-go="wizard">Wizard</button><button data-go="tutorial">Tutorial</button><button data-go="settings">Settings</button></div></nav>
+  <div id="title" class="overlay menu">
+    <div class="page home2" data-page="home">
+      <div class="badge"><svg viewBox="0 0 100 100" role="img" aria-label="Incant"><rect width="100" height="100" fill="#7447dc"/><path d="M52 0h22L34 100H12zM92 0h8v40L76 100H60z" fill="#6236c8"/><path d="M27 58 45 18Q50 7 66 12L59 21 72 58Z" fill="#fff6dc"/><path d="M30.5 50 27 58H72L69 49Z" fill="#ffcf4a"/><ellipse cx="50" cy="60" rx="34" ry="7" fill="#fff6dc"/><path d="M79 18l2.6 7.4L89 28l-7.4 2.6L79 38l-2.6-7.4L69 28l7.4-2.6z" fill="#ffcf4a"/><path d="M16 72H88L82 91H10z" fill="#17131f"/><text x="49" y="86.500" text-anchor="middle" font-family="JetBrains Mono, monospace" font-weight="800" font-style="italic" font-size="14" fill="#fff">INCANT</text></svg></div>
+      <div class="card near" id="homeNear"></div>
+      <div class="cta"><button class="mb go" data-go="start" data-start>Play</button><button class="mb" data-go="play" id="homeNew">New world</button><span id="voicenote" class="note"></span></div>
+      <div class="card" id="homeWiz"></div>
+      <div class="card"><h2 style="font-size:1.35em;margin:0">Explore</h2><div class="tiles" id="homeTiles"></div></div>
     </div>
-    <details class="box howto"><summary>How to play</summary>
-      <p>Speak an incantation to cast it (hold V). Tab opens your spellbook.</p>
-      <p>Every world rolls its own spells. Your first comes from your first slime; after that, monsters sometimes drop spell books, stronger foes stronger spells. Village waystones let you travel from the map.</p>
-      <p>WASD: move &middot; Mouse: look &amp; aim (click to lock) &middot; Wheel: zoom &middot; F: switch view &middot; Space: jump</p>
-      <p>1: wand (spells) &middot; 2: sword &middot; 3: axe &middot; 4-7: hold a potion &middot; 8: hold a book &middot; click: use &middot; I: inventory &middot; M: map &middot; Shift: dodge &middot; T: talk / use; near your companion, press T to cycle follow / attack / stay &middot; R: ride &middot; B or 9: broomstick (unavailable near foes; Space up, C down) &middot; V: hold to speak &middot; Enter: type &middot; H: menu</p>
-    </details>
-    <p id="voicenote" class="hint"></p>
+    <div class="page hide" data-page="play"><div class="sheet">
+      <h2>Play</h2>
+      <div class="now"><b id="playNow"></b><p class="note" id="playSub"></p><button class="mb go" data-go="start" data-start>Play</button></div>
+      <div class="opt"><span>Speaking spells</span><div class="seg" data-key="ptt"><button data-v="true">Hold V</button><button data-v="false">Always listening</button></div></div>
+      <div class="opt"><span>Quality</span><select data-key="quality" aria-label="Quality"><option value="ultra">Ultra potato (just blocks)</option><option value="lowest">Lowest</option><option value="potato">Potato</option><option value="verylow">Very low</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+      <div class="opt"><span>Full screen</span><div class="seg" data-key="fullscreen"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <div class="opt"><span>Pixel look</span><div class="seg" data-key="pixel"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+      <div class="opt"><span>Music</span><div class="seg" data-key="musicFrom"><button data-v="game">Game music</button><button data-v="songs">Your playlist</button></div></div>
+      <h3>New world</h3>
+      <p class="note">Every world has its own land, spells and creatures. The same seed always makes the same world. Starting one erases this one, so copy your save code first if you want to keep it.</p>
+      <div class="opt"><span>Seed</span><input id="playSeed" placeholder="random" spellcheck="false" autocomplete="off"></div>
+      <div class="btns"><button class="mb" id="playNew">Start a new world</button></div>
+    </div></div>
+    <div class="page hide" data-page="settings"><div class="sheet" id="setSlot"><h2>Settings</h2><div id="setform">
+  <div class="seg" id="setTabs"><button data-tab="game">Game</button><button data-tab="picture">Picture</button><button data-tab="sound">Sound</button><button data-tab="controls">Controls</button><button data-tab="world">World</button></div>
+  <section data-sec="game">
+    <h3>How you play</h3>
+    <div class="opt"><span>Speaking spells</span><div class="seg" data-key="ptt"><button data-v="true">Hold V</button><button data-v="false">Always listening</button></div></div>
+    <p class="note">“Hold V” only listens while the key is down, so talking never casts a spell by accident.</p>
+    <div class="opt"><span>Look sensitivity</span><input type="range" data-key="sens" min="0.2" max="3" step="0.1" aria-label="sens"><output data-out="sens"></output></div>
+    <div class="opt"><span>Invert up and down</span><div class="seg" data-key="invertY"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+    <div class="opt"><span>Field of view</span><input type="range" data-key="fov" min="45" max="100" step="1" aria-label="fov"><output data-out="fov"></output></div>
+  </section>
+  <section data-sec="picture">
+    <h3>Picture</h3>
+    <div class="opt"><span>Quality</span><select data-key="quality" aria-label="Quality"><option value="ultra">Ultra potato (just blocks)</option><option value="lowest">Lowest</option><option value="potato">Potato</option><option value="verylow">Very low</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+    <div class="opt"><span>Full screen</span><div class="seg" data-key="fullscreen"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+    <div class="opt"><span>Pixel look</span><div class="seg" data-key="pixel"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+    <div class="opt"><span>How far you see</span><input type="range" data-key="view" min="2" max="6" step="1" aria-label="view"><output data-out="view"></output></div>
+    <div class="opt"><span>Fog</span><div class="seg" data-key="fog"><button data-v="none">None</button><button data-v="light">Light</button><button data-v="normal">Normal</button><button data-v="thick">Thick</button></div></div>
+    <div class="opt"><span>Extra detail</span><div class="seg" data-key="detail"><button data-v="true">On</button><button data-v="false">Off</button></div></div>
+    <p class="note">Extra detail adds surface grain, thicker grass and sharper shadows, and needs a strong computer. Changing it, or going to or from Ultra potato, reloads the game. Your progress is saved first.</p>
+  </section>
+  <section data-sec="sound">
+    <h3>Volume</h3>
+    <div class="opt"><span>Effects</span><input type="range" data-key="volume" min="0" max="1" step="0.05" aria-label="volume"><output data-out="volume"></output></div>
+    <div class="opt"><span>Game music</span><input type="range" data-key="music" min="0" max="1" step="0.05" aria-label="music"><output data-out="music"></output></div>
+    <div class="opt"><span>Your playlist</span><input type="range" data-key="songs" min="0" max="1" step="0.05" aria-label="songs"><output data-out="songs"></output></div>
+    <div class="opt"><span>Play</span><div class="seg" data-key="musicFrom"><button data-v="game">Game music</button><button data-v="songs">Your playlist</button></div></div>
+    <h3>Your playlist</h3>
+    <p class="note">Your own MP3, M4A or MP4 files. They stay in this browser.</p>
+    <ul id="songs"></ul>
+    <div class="btns"><button class="mb" id="songsAdd">Add songs</button><button class="mb" id="songsNext">Next song</button><button class="mb" id="songsRepeat" aria-pressed="false">Repeat this song</button><button class="mb" id="songsShuffle" aria-pressed="false">Shuffle</button></div>
+    <input type="file" id="songsFile" class="hide2" accept=".mp3,.m4a,.mp4,audio/*" multiple>
+    <p class="note" id="songsNote" role="status"></p>
+  </section>
+  <section data-sec="controls">
+    <h3>Controls</h3>
+    <div class="btns"><button class="mb" id="helpTut">Open the tutorial</button></div>
+    <table><tr><td><b>W A S D</b></td><td>Move</td></tr><tr><td><b>Mouse</b></td><td>Look and aim (click to lock)</td></tr><tr><td><b>Wheel</b></td><td>Zoom, or change what you hold in first person</td></tr><tr><td><b>F</b></td><td>Switch view: shoulder, first person, top-down</td></tr><tr><td><b>Q / E</b></td><td>Turn</td></tr><tr><td><b>Space</b></td><td>Jump, or rise on a broom</td></tr><tr><td><b>C</b></td><td>Sink on a broom</td></tr><tr><td><b>Shift</b></td><td>Dodge</td></tr><tr><td><b>V</b></td><td>Hold to speak a spell</td></tr><tr><td><b>Enter</b></td><td>Type a spell</td></tr><tr><td><b>Click</b></td><td>Use what you hold</td></tr><tr><td><b>1, 2, 3</b></td><td>Wand, sword, axe</td></tr><tr><td><b>4 to 7</b></td><td>Hold a potion</td></tr><tr><td><b>8, 9, 0</b></td><td>Book, broom, fishing rod</td></tr><tr><td><b>T</b></td><td>Talk, enter, use, or change what your companion does</td></tr><tr><td><b>R</b></td><td>Ride a horse</td></tr><tr><td><b>G</b></td><td>Make furniture in your own house</td></tr><tr><td><b>Tab</b></td><td>Spellbook</td></tr><tr><td><b>I</b></td><td>Inventory</td></tr><tr><td><b>M</b></td><td>Map</td></tr><tr><td><b>H / Esc</b></td><td>Pause</td></tr></table>
+  </section>
+  <section data-sec="world">
+    <h3>This world</h3>
+    <div class="opt"><span>Seed</span><b id="seedNow"></b></div>
+    <div class="opt"><span>Seed for a new world</span><input id="setSeed" placeholder="random" spellcheck="false" autocomplete="off"></div>
+    <div class="btns"><button class="mb" id="newWorldBtn">Start a new world</button></div>
+    <h3>Save code</h3>
+    <p class="note">One code holds your world, all progress and your wizard. Copy it to keep it, or paste one here to load it.</p>
+    <textarea id="saveCode" spellcheck="false" placeholder="Paste a save code here"></textarea>
+    <div class="btns"><button id="saveCopy" class="mb">Copy my save code</button><button id="saveLoad" class="mb">Load pasted code</button></div>
+    <p id="saveMsg" class="note" role="status"></p>
+  </section>
+</div></div></div>
   </div>
-  <div id="help" class="overlay hide">
-    <div class="logo small">Paused</div>
-    <div class="box" id="helpspells"></div>
-    <div class="box">
-      <p>WASD: move &middot; Mouse: look &amp; aim (click to lock, or drag) &middot; Wheel: zoom</p>
-      <p>Speak a spell &middot; Enter: type it &middot; Tab: spellbook &middot; Space: jump &middot; Shift: dodge &middot; Click: sword &middot; T: talk / enter / use &middot; R: ride &middot; B: broom</p>
-      <p>F: switch view (shoulder / first person / top-down) &middot; 1: wand &middot; 2: sword &middot; 3: axe &middot; 4-7: potions &middot; 8: book &middot; click: use &middot; I: inventory &middot; M: map &middot; Q/E: turn &middot; Walk up to your companion and press T to cycle follow / attack / stay &middot; V: hold to speak &middot; H / Esc: close</p>
-    </div>
-    <div class="btnrow"><button id="helpTut" class="btn">Tutorial</button><button id="helpLook" class="btn">Wizard</button><button id="helpSettings" class="btn">Settings</button><button id="resetBtn">New world</button></div>
-  </div>
+  <div id="help" class="overlay hide menu"><div class="sheet" id="pauseSlot">
+    <h2>Paused</h2>
+    <button class="mb go" id="resumeBtn">Resume</button>
+    <div class="three"><button class="mb" id="helpBook">Spellbook</button><button class="mb" id="helpLook">Wizard</button><button class="mb" id="saveLeave">Save and leave</button></div>
+    <p class="note" id="helpspells"></p>
+  </div></div>
   <div id="book" class="overlay hide">
     <div class="logo small">Spellbook</div>
     <input id="bookSearch" autocomplete="off" spellcheck="false" placeholder="Search your spells: name, plain words or what it does">
@@ -430,36 +630,6 @@ body.touch #items { pointer-events: auto; } body.touch #bookhint, body.touch #mi
     <div class="logo small">Wizard</div>
     <div class="panel" id="lookList"></div>
     <div class="btnrow"><button id="lookRandom" class="btn">Randomize</button><button id="lookBack" class="btn">Done</button></div>
-  </div>
-  <div id="settings" class="overlay hide">
-    <div class="logo small">Settings</div>
-    <div class="panel">
-      <h3>Controls</h3>
-      <label>Mouse sensitivity <span><input type="range" data-key="sens" min="0.2" max="3" step="0.1"><output></output></span></label>
-      <label>Invert mouse Y <input type="checkbox" data-key="invertY"></label>
-      <label>Field of view <span><input type="range" data-key="fov" min="45" max="100" step="1"><output></output></span></label>
-      <h3>Graphics</h3>
-      <label>Quality <select data-key="quality"><option value="ultra">Ultra potato (just blocks; reloads)</option><option value="lowest">Lowest</option><option value="potato">Potato</option><option value="verylow">Very low</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
-      <label>Fullscreen <input type="checkbox" data-key="fullscreen"></label>
-      <label>Render distance (how far you see) <span><input type="range" data-key="view" min="2" max="6" step="1"><output></output></span></label>
-      <label>Fog (haze) <select data-key="fog"><option value="none">None</option><option value="light">Light</option><option value="normal">Normal</option><option value="thick">Thick</option></select></label>
-      <label>Pixel mode (retro low-res look) <input type="checkbox" data-key="pixel"></label>
-      <label>Extra detail (surface grain on everything, thicker grass, more flowers and pebbles, bushes, sharper image and shadows; needs a strong GPU; reloads) <input type="checkbox" data-key="detail"></label>
-      <h3>Audio &amp; voice</h3>
-      <label>Sound volume <span><input type="range" data-key="volume" min="0" max="1" step="0.05"><output></output></span></label>
-      <label>Music volume <span><input type="range" data-key="music" min="0" max="1" step="0.05"><output></output></span></label>
-      <label>Push-to-talk (hold V to speak spells) <input type="checkbox" data-key="ptt"></label>
-      <h3>World</h3>
-      <label>Current seed <b id="seedNow"></b></label>
-      <label>Seed for next world <input id="setSeed" placeholder="random" spellcheck="false"></label>
-      <button id="newWorldBtn" class="btn danger">Create new world</button>
-      <h3>Save code</h3>
-      <p class="hint">One code holds your world seed, all progress and your wizard. Copy it to keep it; paste one here to load it.</p>
-      <textarea id="saveCode" spellcheck="false" placeholder="Paste a save code here"></textarea>
-      <div class="btnrow"><button id="saveCopy" class="btn">Copy my save code</button><button id="saveLoad" class="btn">Load pasted code</button></div>
-      <p id="saveMsg" class="hint"></p>
-    </div>
-    <button id="settingsBack" class="btn">Back</button>
   </div>
 </div>
 <script>
@@ -1683,7 +1853,7 @@ const Voice = {
 (() => {
   let VW = 320; // overlay units: always 180 tall, width follows the window's aspect (see fit)
   const VH = 180, TS = 16, SAVE_KEY = 'incant-save-v5', SETTINGS_KEY = 'incant-settings';
-  const SETTINGS = Object.assign({ sens: 1, invertY: false, fov: 60, quality: 'high', volume: 0.8, music: 0.6, fullscreen: true, pixel: false, detail: false, view: 3, fog: 'normal', ptt: true },
+  const SETTINGS = Object.assign({ sens: 1, invertY: false, fov: 60, quality: 'high', volume: 0.8, music: 0.6, fullscreen: true, pixel: false, detail: false, view: 3, fog: 'normal', ptt: true, songs: 0.6, musicFrom: 'game', shuffle: false, repeat: false, song: null },
     JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'));
   const $ = (id) => document.getElementById(id);
   const cv = $('game'), ctx = cv.getContext('2d');
@@ -3718,6 +3888,7 @@ const Voice = {
     ctx.setTransform(cv.width / VW, 0, 0, cv.height / VH, 0, 0);
     if (!window.View) return;
     View.render();
+    if (!G.started) return; // the menu shows the world without names, bars or a crosshair
     const pr = (x, y, h, abs) => View.project(x / TS, h, y / TS, abs);
     const prompt = (str, x, y, h, col = '#ffe9a8') => PROMPTS.set(str, { x, y, h, col, a: PROMPTS.has(str) ? PROMPTS.get(str).a : 0, on: true }); // a label fixed over its object, like the foes' names; drawn below
     const PROMPT_AT = { second: [1.75, 0.42, 1.3], stairs: [1.75, 0.42, 1.3], coinstore: [4.38, 0.53, 0.8], potionstore: [4.5, 3.1, 1.25], herbs: [4.2, 2.97, 0.75], cauldron: [1, 3.1, 0.7], bed: [0.75, 1.05, 0.7], shelf: [4.45, 1.1, 1.45], chest: [4.2, 2.97, 0.65], door: [2.5, 3.7, 1.3] }; // house-local x, y and height above the floor: the top of each thing
@@ -4222,11 +4393,11 @@ const Voice = {
     mctx.putImageData(mmImg, 0, 0);
   }
   function buildHelp() {
-    $('helpspells').innerHTML = `<p style="color:#8ac0ff">${nextHint()}</p>`; // the pause menu shows only the next hint; spells live in the spellbook (Tab)
+    $('helpspells').textContent = nextHint(); // the pause menu shows only the next hint; spells live in the spellbook (Tab)
   }
   function toggleHelp() {
     const el = $('help'), show = el.classList.contains('hide');
-    if (show) buildHelp();
+    if (show) { buildHelp(); $('pauseSlot').append($('setform')); syncForm(); if (document.pointerLockElement) document.exitPointerLock(); }
     el.classList.toggle('hide', !show);
     G.paused = show;
   }
@@ -4304,13 +4475,17 @@ const Voice = {
   });
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
-    if (!$('settings').classList.contains('hide')) { if (k === 'escape') closeSettings(); return; }
+    if (LOADING.on) return;
+    if (e.target.closest && e.target.closest('.menu input, .menu select, .menu textarea')) { if (k !== 'escape') return; e.target.blur(); } // typing a seed or moving a slider isn't playing
+    if (!$('help').classList.contains('hide') && [' ', 'tab', 'enter'].includes(k)) return; // these work the pause menu's buttons
+    if (!G.started && k === 'escape' && $('book').classList.contains('hide')) { goPage('home'); return; }
     if (!$('respawn').classList.contains('hide')) return; // choose where to wake first
     if (SHELF.open) { if (k === 'escape') closeShelf(); return; }
     if (!$('furnp').classList.contains('hide')) { if (k === 'escape' || k === 'g') closeFurn(); return; }
     if (CAUL.open) { if (k === 'escape' || k === 't') closeCauldron(); return; } // typing in your shelf
     if (!$('tutorial').classList.contains('hide')) { if (k === 'escape') $('tutorial').classList.add('hide'); return; }
-    if (document.activeElement === typeIn || !G.started) return;
+    if (document.activeElement === typeIn) return;
+    if (!G.started) { if (k === 'escape') goPage('home'); return; }
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab'].includes(k)) e.preventDefault();
     if (dialogOpen()) { if (k === 'y' || k === 'enter') closeDialog(true); else if (k === 'n' || k === 't' || k === 'escape') closeDialog(false); return; }
     if (SHOP.open) { if (k === 't' || k === 'escape') closeShop(); return; }
@@ -4402,7 +4577,7 @@ const Voice = {
       const d = await unpackSave($('saveCode').value);
       localStorage.setItem(SAVE_KEY, JSON.stringify(d.save));
       if (d.look) localStorage.setItem('incant-look', JSON.stringify(d.look));
-      G.noSave = true; location.reload();
+      G.noSave = true; reloadGame();
     } catch (err) { $('saveMsg').textContent = "That code didn't load. Make sure it was copied whole."; }
   });
 
@@ -4411,49 +4586,177 @@ const Voice = {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS));
     if (window.View && View.applySettings) View.applySettings();
   }
-  let settingsFrom = null;
-  function openSettings(from) {
-    settingsFrom = from;
-    $('help').classList.add('hide');
-    if (from === 'title') $('title').classList.add('hide');
-    $('settings').classList.remove('hide');
+  const reloadGame = () => { LOADING.show(); setTimeout(() => location.reload(), 80); }; // the picture is up before the page goes
+  // the settings form: one block that moves between the main menu and the pause menu; every control with the same data-key stays in step
+  function syncForm() {
     $('seedNow').textContent = World.seed;
-    if (document.pointerLockElement) document.exitPointerLock();
-    if (G.started) G.paused = true;
+    for (const el of document.querySelectorAll('.menu [data-key]')) {
+      const v = SETTINGS[el.dataset.key];
+      if (el.classList.contains('seg')) for (const b of el.children) { const on = b.dataset.v === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+      else { el.value = v; if (el.type === 'range') el.style.setProperty('--f', (el.value - el.min) / (el.max - el.min) * 100 + '%'); }
+    }
+    for (const o of document.querySelectorAll('.menu [data-out]')) { const k = o.dataset.out; o.textContent = ['volume', 'music', 'songs'].includes(k) ? Math.round(SETTINGS[k] * 100) + '%' : SETTINGS[k]; }
+    for (const [id, k] of [['songsRepeat', 'repeat'], ['songsShuffle', 'shuffle']]) { $(id).classList.toggle('on', !!SETTINGS[k]); $(id).setAttribute('aria-pressed', !!SETTINGS[k]); }
   }
-  function closeSettings() {
-    $('settings').classList.add('hide');
-    if (settingsFrom === 'title') $('title').classList.remove('hide');
-    if (settingsFrom === 'help') { buildHelp(); $('help').classList.remove('hide'); } else if (G.started) G.paused = false;
+  function setOpt(key, v) {
+    if (SETTINGS[key] === v) return;
+    const wasUltra = SETTINGS.quality === 'ultra';
+    SETTINGS[key] = v; syncForm();
+    if (key === 'fullscreen' && G.started) setFullscreen(v);
+    saveSettings();
+    if (key === 'detail' || (SETTINGS.quality === 'ultra') !== wasUltra) { save(); reloadGame(); } // surface detail and ultra potato's blocks are built in at load, so the page reloads (your game is saved)
   }
-  for (const el of document.querySelectorAll('#settings [data-key]')) {
-    const key = el.dataset.key, out = el.parentElement.querySelector('output');
-    const show = () => { if (out) out.textContent = key === 'volume' || key === 'music' ? Math.round(SETTINGS[key] * 100) + '%' : SETTINGS[key]; };
-    if (el.type === 'checkbox') el.checked = SETTINGS[key]; else el.value = SETTINGS[key];
-    show();
-    el.addEventListener('input', () => {
-      const wasUltra = SETTINGS.quality === 'ultra';
-      SETTINGS[key] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? +el.value : el.value;
-      show();
-      if (key === 'fullscreen' && G.started) setFullscreen(SETTINGS.fullscreen);
-      if (key === 'detail' || (SETTINGS.quality === 'ultra') !== wasUltra) { saveSettings(); save(); location.reload(); return; } // surface detail and ultra potato's blocks are built in at load, so the page reloads (your game is saved)
-      saveSettings();
-    });
+  document.addEventListener('click', (e) => { const b = e.target.closest('.menu .seg[data-key] button'); if (b) { const v = b.dataset.v; setOpt(b.parentElement.dataset.key, v === 'true' ? true : v === 'false' ? false : v); } });
+  document.addEventListener('input', (e) => { const el = e.target; if (el.dataset.key && el.closest('.menu')) setOpt(el.dataset.key, el.type === 'range' ? +el.value : el.value); });
+  function setTab(t) {
+    for (const b of $('setTabs').children) b.classList.toggle('on', b.dataset.tab === t);
+    for (const sec of document.querySelectorAll('[data-sec]')) sec.classList.toggle('hide2', sec.dataset.sec !== t);
   }
+  $('setTabs').addEventListener('click', (e) => { if (e.target.dataset.tab) setTab(e.target.dataset.tab); });
+  setTab('game');
   function setFullscreen(on) {
     if (on && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
     else if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }
-  $('titleSettings').addEventListener('click', (e) => { e.stopPropagation(); openSettings('title'); });
-  $('helpSettings').addEventListener('click', () => openSettings('help'));
-  $('settingsBack').addEventListener('click', closeSettings);
-  $('newWorldBtn').addEventListener('click', () => {
+  function newWorld(seed) {
     if (!confirm('Start a new world? Your current progress will be erased.')) return;
-    const typed = $('setSeed').value.trim();
-    if (typed) sessionStorage.setItem('incant-next-seed', typed);
-    G.noSave = true; localStorage.removeItem(SAVE_KEY); location.reload();
-  });
-  $('resetBtn').addEventListener('click', () => $('newWorldBtn').click());
+    if (seed.trim()) sessionStorage.setItem('incant-next-seed', seed.trim());
+    G.noSave = true; localStorage.removeItem(SAVE_KEY); reloadGame();
+  }
+  $('newWorldBtn').addEventListener('click', () => newWorld($('setSeed').value));
+  $('playNew').addEventListener('click', () => newWorld($('playSeed').value));
+  $('resumeBtn').addEventListener('click', toggleHelp);
+  $('helpBook').addEventListener('click', () => { toggleHelp(); toggleBook(); });
+  $('saveLeave').addEventListener('click', () => { save(); reloadGame(); }); // back to the main menu
+
+  // ---------- main menu ----------
+  let PAGE = 'home';
+  const ICON = { play: 'M7 4l13 8-13 8z', spells: 'M4 5q4-2 8 1 4-3 8-1v14q-4-2-8 1-4-3-8-1zM12 6v14', wizard: 'M7 17l4-12q1-3 5-2l-2 3 3 11M3 18q9 4 18 0', tutorial: 'M9 9a3 3 0 1 1 4 3q-1 .5-1 2M12 18v.1M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0', sound: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M20 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0', picture: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 5', controls: 'M3 7h18v10H3zM7 11v.1M12 11v.1M17 11v.1M8 14h8', code: 'M12 3v12M7 10l5 5 5-5M4 20h16', world: 'M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3q5 4 5 9t-5 9q-5-4-5-9t5-9' };
+  function buildHome() {
+    const tx = P.x / TS, ty = P.y / TS, rl = World.realmAt(Math.floor(tx), Math.floor(ty)), when = `${season()[0]}, day ${Math.floor(G.time / 360) % SEASON_DAYS + 1}`;
+    const near = World.villagesNear(tx, ty, 300).map((v) => ({ v, d: Math.hypot(v.x - tx, v.y - ty) })).sort((a, b) => a.d - b.d).slice(0, 4);
+    $('homeNear').innerHTML = `<h2>${rl.name}</h2><p class="note">${when}, danger ${rl.lvl}</p><table><tr><th>Village</th><th>Way</th><th>Steps</th></tr>`
+      + near.map(({ v, d }, i) => `<tr${i ? '' : ' class="me"'}><td>${villageName(v)}</td><td>${d < 12 ? 'here' : compassTo(v.x, v.y)}</td><td>${Math.round(d)}</td></tr>`).join('') + '</table>';
+    const known = ORDER.filter((id) => P.known.has(id)), used = [...known].sort((a, b) => (P.casts[b] || 0) - (P.casts[a] || 0)).slice(0, 5), best = [...known].sort((a, b) => SPELLS[b].rank - SPELLS[a].rank || (P.casts[b] || 0) - (P.casts[a] || 0)).slice(0, 6);
+    const stat = (k, v, w) => `<div${w ? ' class="w"' : ''}><span>${k}</span><b>${v}</b></div>`;
+    $('homeWiz').innerHTML = `<div class="wiz"><div><h2>Your wizard</h2><div class="note">Level ${P.level}, ${rl.name}</div><div class="goal">${P.dragon ? 'The dragon is slain' : P.lairKnown ? 'The dragon’s lair is on your map' : 'Find and slay the dragon'}</div></div><div class="r"><b>${P.coins}</b><div class="note">coins</div></div></div>`
+      + '<div class="two"><div class="tbl"><table>' + (used.length ? used.map((id, i) => `<tr${i ? '' : ' class="me"'}><td><i class="orb" style="--c:${SPELLS[id].col}"></i>${SPELLS[id].name}</td><td class="stars">${'★'.repeat(masteryLvl(id))}${'☆'.repeat(4 - masteryLvl(id))}</td><td>${P.casts[id] || 0}</td></tr>`).join('') : '<tr><td>No spells yet. Your first comes from your first slime.</td></tr>') + '</table></div>'
+      + '<div class="stat">' + stat('Health', `${Math.ceil(P.hp)} / ${P.maxHp}`) + stat('Mana', P.maxMana) + stat('Spells learned', `${P.known.size} / ${ORDER.length}`) + stat('Bosses beaten', P.bosses.length)
+      + `<div class="w"><span>Next level</span><b>${Math.floor(P.xp)} / ${xpNeed(P.level)} XP</b><div class="meter"><i style="width:${Math.min(100, P.xp / xpNeed(P.level) * 100)}%"></i></div></div></div></div>`
+      + '<div class="cards">' + best.map((id) => { const sp = SPELLS[id]; return `<div class="sc" style="--c:${sp.col}"><span class="rk">${sp.rank}</span><div class="big"></div><b title="${sp.name}">${sp.name}</b><small>${spellCost(id)} MP</small></div>`; }).join('') + '</div>';
+    $('homeTiles').innerHTML = [['start', 'play', resumed ? 'Carry on' : 'Play', 'Back into your world'], ['spells', 'spells', 'Spellbook', 'Every spell you know'], ['wizard', 'wizard', 'Wizard', 'Robe, hat, hair and staff'],
+      ['tutorial', 'tutorial', 'Tutorial', 'Learn it step by step'], ['settings:controls', 'controls', 'Controls', 'Every key'], ['settings:sound', 'sound', 'Your playlist', 'Play your own songs'],
+      ['settings:picture', 'picture', 'Picture', 'From potato to extra detail'], ['settings:world', 'code', 'Save code', 'Keep or move your world'], ['play', 'world', 'New world', 'New land, new spells']]
+      .map(([go, ic, name, sub]) => `<button data-go="${go}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[ic]}"/></svg><b>${name}</b><small>${sub}</small></button>`).join('');
+    $('playNow').textContent = resumed ? `Level ${P.level} wizard, ${rl.name}` : 'A brand new world';
+    $('playSub').textContent = resumed ? `${when}. ${P.known.size} of ${ORDER.length} spells learned.` : 'You start with a sword. Your first slime teaches you your first spell.';
+  }
+  function goPage(to) {
+    const [page, tab] = to.split(':');
+    if (page === 'start') { if (!LOADING.on) startGame(); return; }
+    $('look').classList.add('hide'); $('tutorial').classList.add('hide');
+    if (!$('book').classList.contains('hide')) toggleBook();
+    if (page === 'wizard') return openLook('title');
+    $('title').classList.remove('hide');
+    if (page === 'spells') return toggleBook();
+    if (page === 'tutorial') return openTut();
+    PAGE = page;
+    if (page === 'home' || page === 'play') buildHome();
+    for (const el of document.querySelectorAll('[data-page]')) el.classList.toggle('hide', el.dataset.page !== page);
+    if (tab) setTab(tab);
+    $('title').scrollTop = 0; syncForm();
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b && !G.started) goPage(b.dataset.go); });
+  function syncNav() { // underline the page that is open
+    const shown = (id) => !$(id).classList.contains('hide'), at = shown('look') ? 'wizard' : shown('book') ? 'spells' : shown('tutorial') ? 'tutorial' : PAGE;
+    if (syncNav.at !== at) { syncNav.at = at; for (const b of document.querySelectorAll('#nav [data-go]')) b.classList.toggle('on', b.dataset.go === at); }
+  }
+
+  // ---------- your playlist: your own songs, kept in this browser (IndexedDB), played instead of the game's music ----------
+  const SONGS = { list: [], now: null, level: 0, url: null, el: document.createElement('audio'), touched: false }, SONG_KIND = /\.(mp3|m4a|mp4)$/i;
+  function songStore(mode, run) {
+    return new Promise((ok, no) => {
+      const q = indexedDB.open('incant-songs', 1);
+      q.onupgradeneeded = () => q.result.createObjectStore('songs', { keyPath: 'id' });
+      q.onerror = () => no(q.error);
+      q.onsuccess = () => { const db = q.result, tx = db.transaction('songs', mode), r = run(tx.objectStore('songs')); tx.oncomplete = () => { db.close(); ok(r && r.result); }; tx.onerror = tx.onabort = () => { db.close(); no(tx.error); }; };
+    });
+  }
+  function saveOrder() { try { localStorage.setItem('incant-songs-order', JSON.stringify(SONGS.list.map((s) => s.id))); } catch (err) { /* only the order is lost */ } }
+  function playSong(song) {
+    if (SONGS.url) URL.revokeObjectURL(SONGS.url);
+    SONGS.now = song; SONGS.url = null;
+    if (song) { SONGS.url = URL.createObjectURL(song.file); SONGS.el.src = SONGS.url; SETTINGS.song = song.id; localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); if (SONGS.level) SONGS.el.play().catch(() => {}); }
+    else { SONGS.el.pause(); SONGS.el.removeAttribute('src'); }
+    drawSongs();
+  }
+  function nextSong(from = SONGS.list.indexOf(SONGS.now)) {
+    const can = SONGS.list.filter((s) => !s.bad), others = can.filter((s) => s !== SONGS.now);
+    if (SETTINGS.shuffle && others.length) return playSong(others[(Math.random() * others.length) | 0]);
+    playSong(SONGS.list.slice(from + 1).find((s) => !s.bad) || can[0] || null);
+  }
+  SONGS.el.addEventListener('ended', () => { if (SETTINGS.repeat && SONGS.now) { SONGS.el.currentTime = 0; SONGS.el.play().catch(() => {}); } else nextSong(); });
+  SONGS.el.addEventListener('error', () => { if (SONGS.now && SONGS.url) { SONGS.now.bad = true; nextSong(); } });
+  function tickSongs() { // each frame: whether your songs should sound, and how loud (hushed while you speak a spell)
+    const want = SETTINGS.musicFrom === 'songs' && SONGS.touched && !document.hidden && SONGS.list.some((s) => !s.bad) ? SETTINGS.songs * (Voice.held ? 0.2 : 1) : 0;
+    if (want === SONGS.level) return;
+    const was = SONGS.level; SONGS.level = want;
+    if (!want) { SONGS.el.pause(); return; }
+    SONGS.el.volume = want;
+    if (!SONGS.now) { const last = SONGS.list.find((s) => s.id === SETTINGS.song && !s.bad); if (last) playSong(last); else nextSong(); } else if (!was) SONGS.el.play().catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) tickSongs(); }); // no frames run while hidden
+  for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => { SONGS.touched = true; }, true); // browsers allow sound only after you touch the page
+  async function addSongs(files) {
+    const good = files.filter((f) => SONG_KIND.test(f.name)), wrong = files.length - good.length, first = !SONGS.list.length;
+    let id = Math.max(Date.now(), ...SONGS.list.map((s) => s.id + 1));
+    const fresh = good.map((f) => ({ id: id++, name: f.name.replace(SONG_KIND, ''), file: f }));
+    SONGS.list.push(...fresh);
+    $('songsNote').textContent = wrong ? `${wrong} file${wrong > 1 ? 's were' : ' was'} left out: only MP3, M4A and MP4 work.` : '';
+    if (first && fresh.length) setOpt('musicFrom', 'songs');
+    drawSongs();
+    try { if (fresh.length) await songStore('readwrite', (st) => { for (const s of fresh) st.put({ id: s.id, name: s.name, file: s.file }); }); }
+    catch (err) { $('songsNote').textContent = 'This browser could not keep the songs, so they will be gone when you close the game.'; }
+  }
+  function drawSongs() {
+    const box = $('songs');
+    if (box.querySelector('.moving')) return;
+    const top = box.scrollTop, btn = (cls, text, label) => { const b = document.createElement('button'); b.className = cls; b.textContent = text; b.setAttribute('aria-label', label); return b; };
+    box.replaceChildren(...SONGS.list.map((song) => {
+      const li = document.createElement('li'), grip = btn('grip', '', `Move ${song.name}: drag, or press up or down`), nm = btn('nm', song.bad ? `${song.name} (this browser can’t play it)` : song.name, `Play ${song.name}`), rm = btn('rm', 'Remove', `Remove ${song.name}`);
+      const at = () => [...box.children].indexOf(li), move = (to) => { SONGS.list = SONGS.list.filter((s) => s !== song); SONGS.list.splice(to, 0, song); saveOrder(); drawSongs(); };
+      nm.disabled = !!song.bad; if (song === SONGS.now) nm.setAttribute('aria-current', 'true');
+      nm.addEventListener('click', () => { setOpt('musicFrom', 'songs'); playSong(song); });
+      rm.addEventListener('click', () => { const i = SONGS.list.indexOf(song); SONGS.list.splice(i, 1); if (song === SONGS.now) nextSong(i - 1); else drawSongs(); songStore('readwrite', (st) => st.delete(song.id)).catch(() => {}); });
+      grip.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); grip.setPointerCapture(e.pointerId); li.classList.add('moving'); });
+      grip.addEventListener('pointermove', (e) => {
+        if (!li.classList.contains('moving')) return;
+        const mid = (r) => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; };
+        let r; while ((r = li.previousElementSibling) && e.clientY < mid(r)) li.after(r);
+        while ((r = li.nextElementSibling) && e.clientY > mid(r)) li.before(r);
+        li.scrollIntoView({ block: 'nearest' });
+      });
+      for (const ev of ['pointerup', 'pointercancel']) grip.addEventListener(ev, () => { if (li.classList.contains('moving')) { li.classList.remove('moving'); move(at()); } });
+      grip.addEventListener('keydown', (e) => {
+        const to = at() + ({ ArrowUp: -1, ArrowDown: 1 }[e.key] || 0);
+        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+        e.preventDefault(); e.stopPropagation();
+        if (to >= 0 && to < SONGS.list.length) { move(to); box.children[to].querySelector('.grip').focus(); }
+      });
+      li.append(grip, nm, rm);
+      return li;
+    }));
+    box.scrollTop = top;
+  }
+  $('songsAdd').addEventListener('click', () => $('songsFile').click());
+  $('songsFile').addEventListener('change', (e) => { const files = [...e.target.files]; e.target.value = ''; addSongs(files); });
+  $('songsNext').addEventListener('click', () => nextSong());
+  for (const [id, k] of [['songsRepeat', 'repeat'], ['songsShuffle', 'shuffle']]) $(id).addEventListener('click', () => setOpt(k, !SETTINGS[k]));
+  songStore('readonly', (st) => st.getAll()).then((all) => {
+    let order = []; try { order = JSON.parse(localStorage.getItem('incant-songs-order')) || []; } catch (err) { /* keep the order they were added in */ }
+    const place = (s) => { const i = order.indexOf(s.id); return i < 0 ? order.length : i; };
+    SONGS.list = [...all.sort((a, b) => place(a) - place(b) || a.id - b.id), ...SONGS.list]; drawSongs();
+  }).catch(() => {});
   addEventListener('beforeunload', save); addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
@@ -4521,7 +4824,7 @@ const Voice = {
   $('voicenote').textContent = Voice.supported
     ? 'Hold V and speak a spell. Your browser will ask for microphone access.'
     : 'Voice needs Chrome or Edge. You can still type spells with Enter.';
-  $('homePlay').textContent = resumed ? 'Continue' : 'Play';
+  for (const b of document.querySelectorAll('[data-start]')) b.textContent = resumed ? 'Carry on' : 'Play';
 
   // ---------- music and ambience (all synthesized, nothing loaded) ----------
   let NOISE = null;
@@ -4564,7 +4867,7 @@ const Voice = {
     if ((MUS.t -= dt) > 0) return;
     const M = MOODS[mood], e8 = 30 / M.bpm, st = MUS.step++, bar = (st >> 4) % 4, [cr, q] = M.prog[bar], root = M.root + cr, third = q === 'M' ? 4 : 3, mv = SETTINGS.music;
     MUS.t = e8 + Math.max(MUS.t, -e8);
-    if (!(mv > 0)) return;
+    if (!(mv > 0) || SONGS.level) return; // your own songs play instead
     if (st % 16 === 0) for (const iv of [0, third, 7]) pad(hz(root + iv + 12), e8 * 16, 0.014 * mv);
     if (st % (M.drums ? 2 : 4) === 0) tone(hz(root - 12), e8 * (M.drums ? 1.6 : 3.5), 'triangle', 0.045 * mv);
     if (M.arp && st % 2 === 1) tone(hz(root + 12 + [0, third, 7, 12][(st >> 1) % 4]), e8 * 1.5, 'triangle', 0.012 * mv);
@@ -4612,8 +4915,10 @@ const Voice = {
 
   function startGame(msg) {
     if (G.started) { if (msg) toast(msg, 4000); return; }
-    $('title').classList.add('hide');
-    G.started = true;
+    if (!$('book').classList.contains('hide')) toggleBook();
+    for (const id of ['title', 'look', 'tutorial']) $(id).classList.add('hide');
+    document.body.classList.add('playing');
+    G.started = true; G.paused = false;
     G.realmId = null; G.realmT = 0; // announce the region you start in, now that the screen is visible
     if (SETTINGS.fullscreen) setFullscreen(true);
     try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (err) { AC = null; }
@@ -4626,14 +4931,26 @@ const Voice = {
       setTimeout(() => toast('Your final quest: slay the dragon. Its lair lies far away and no one knows where; strong monsters (level 12+) sometimes carry a scorched map to it.', 8000), 11500);
     }
   }
-  $('homePlay').addEventListener('click', () => startGame());
-  $('homeNew').addEventListener('click', () => $('newWorldBtn').click());
 
+  const WAS = { x: null, y: 0 };
+  function watchLoading() { // the loading screen: up while the land around you is built, at the start and after any long jump (travel, apparition, waking elsewhere)
+    if (!window.View) return;
+    const far = WAS.x !== null && Math.hypot(P.x - WAS.x, P.y - WAS.y) > 40 * TS;
+    WAS.x = P.x; WAS.y = P.y;
+    if (far && !LOADING.on && View.missing(1)) LOADING.show('Travelling');
+    if (!LOADING.on) return;
+    const left = View.missing(2), from = LOADING.first ? 0.76 : 0.05;
+    LOADING.set(from + (0.98 - from) * (1 - left / 25), LOADING.first ? 'Growing the forests' : null);
+    if (!left && ++LOADING.frames > 3) LOADING.done(); // a few frames more, so the first picture is ready behind it
+  }
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (G.started && !G.paused) update(dt);
+    if (G.started && !G.paused && !LOADING.on) update(dt);
+    watchLoading();
+    if (!G.started) syncNav();
+    tickSongs();
     render();
     G.mmT -= dt;
     if (G.mmT <= 0) { G.mmT = 0.25; drawMinimap(); }
@@ -4687,11 +5004,11 @@ const Voice = {
   $('lookList').addEventListener('click', (e) => { const b = e.target.closest('button[data-k]'); if (!b) return; LOOK[b.dataset.k] = b.dataset.c; saveLook(); buildLook(); });
   $('lookRandom').addEventListener('click', () => { randomLook(); buildLook(); });
   $('lookBack').addEventListener('click', closeLook);
-  $('titleLook').addEventListener('click', (e) => { e.stopPropagation(); openLook('title'); });
   $('helpLook').addEventListener('click', () => openLook('help'));
   const openTut = (e) => { if (e) e.stopPropagation(); $('tutorial').classList.remove('hide'); $('tutList').scrollTop = 0; };
   const closeTut = () => $('tutorial').classList.add('hide');
-  $('titleTut').addEventListener('click', openTut); $('helpTut').addEventListener('click', openTut); $('tutClose').addEventListener('click', closeTut);
+  $('tutClose').addEventListener('click', closeTut); $('helpTut').addEventListener('click', openTut);
+  goPage('home');
   $('look').addEventListener('click', (e) => e.stopPropagation());
 
   // ---------- touch controls (phones and tablets): stick to move, drag to look, buttons press the same keys ----------
@@ -9137,6 +9454,7 @@ void main() {
 /* THREE-LIB-END */</script>
 <script type="module">
 // ===== view3d (Three.js renderer) =====
+await LOADING.step(0.35, 'Mixing the colours');
 // Incant HD renderer: real-time 3D world (Three.js r160) built from World tiles.
 // game.js owns all gameplay; this module only draws it and exposes window.View (camera, aim, projection).
 const { THREE: THREE_FULL, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, ShaderPass, SMAAPass, Sky, mergeGeometries, mergeVertices } = window.THREE_LIB; // bundled above (offline)
@@ -9668,6 +9986,7 @@ const PROP_KINDS = [ // [items key, geometry, material, casts shadow, small (dis
   ['shroomCap', shroomCapGeo, M.leaves, true], ['snag', snagGeo, M.bark, true], ['pineBare', pineBareGeo, M.pine, true],
 ].filter((k) => !ULTRA || !k[4]); // ultra potato never builds the small plants
 
+await LOADING.step(0.5, 'Raising the houses');
 // ---------- village: houses + lanterns ----------
 const houseGroups = new Map(); // "x,y" -> exterior group (hidden while you are inside)
 // furnished room built on the house footprint; low cutaway walls so the overhead camera sees in
@@ -10124,6 +10443,7 @@ function refreshLists() {
 function streamChunks(all) {
   const pcx = Math.floor(P.x / TS / CS), pcz = Math.floor(P.y / TS / CS);
   for (const [k, rc] of rchunks) if (Math.abs(rc.cx - pcx) > UNLOAD_R || Math.abs(rc.cz - pcz) > UNLOAD_R) unloadChunk(k);
+  const until = LOADING.on ? performance.now() + 24 : 0; // behind the loading screen: as many as fit in a frame
   for (;;) { // nearest missing chunk first; one per frame while playing so the frame rate holds
     let best = null, bd = Infinity;
     for (let dz = -LOAD_R; dz <= LOAD_R; dz++) for (let dx = -LOAD_R; dx <= LOAD_R; dx++) {
@@ -10132,7 +10452,7 @@ function streamChunks(all) {
     }
     if (!best) return;
     buildChunk(...best);
-    if (!all || bd > 2) return;
+    if (all ? bd > 2 : performance.now() > until) return;
   }
 }
 // half-tile vertex g lies in chunk floor(g / 2CS); on a border it is shared with the previous chunk
@@ -10155,6 +10475,7 @@ function recolor(tx, tz) {
   }
   for (const rc of touched) rc.geo.attributes.color.needsUpdate = true;
 }
+await LOADING.step(0.62, 'Shaping the land');
 streamChunks(true); // the chunks right around the player before the first frame
 
 // ---------- characters ----------
@@ -10699,6 +11020,7 @@ function makeSky(scale) {
   u.turbidity.value = 4; u.rayleigh.value = 1.3; u.mieCoefficient.value = 0.005; u.mieDirectionalG.value = 0.8;
   return s;
 }
+await LOADING.step(0.72, 'Lighting the sky');
 const sky = makeSky(350);
 if (ULTRA) sky.visible = false; // the horizon box is the sky
 scene.add(sky);
@@ -11008,6 +11330,17 @@ function updateCamera(dt) {
     if (Math.abs(camera.fov - 38) > 0.1) { camera.fov = 38; camera.updateProjectionMatrix(); }
     camera.position.set(px + Math.sin(yaw) * 3.6 - rx * 0.8, gy + 1.05, pz + Math.cos(yaw) * 3.6 - rz * 0.8);
     camera.lookAt(px - rx * 0.8, gy + 0.7, pz - rz * 0.8);
+    camera.updateMatrixWorld();
+    POINT_SCALE.value = (lastH || 720) * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    return;
+  }
+  if (!G.started) { // behind the main menu: circling slowly round your wizard, who stands in the clear upper part of the screen
+    const px = P.x / TS, pz = P.y / TS, gy = pGround(px, pz) + P.z, a = performance.now() * 0.00004 + 0.6, el = 0.4;
+    if (Math.abs(camera.fov - 55) > 0.1) { camera.fov = 55; camera.updateProjectionMatrix(); }
+    head.set(px, gy + 1, pz); fwd.set(Math.sin(a) * Math.cos(el), Math.sin(el), Math.cos(a) * Math.cos(el));
+    let d = 1; while (d < 9 && !blocksCamera(head.x + fwd.x * (d + 0.25), head.y + fwd.y * (d + 0.25), head.z + fwd.z * (d + 0.25))) d += 0.25;
+    camDist = Math.min(lerp(camDist, d, Math.min(1, dt * 2)), d);
+    camera.position.copy(head).addScaledVector(fwd, camDist); camera.lookAt(px, gy + 1 - camDist * 0.2, pz);
     camera.updateMatrixWorld();
     POINT_SCALE.value = (lastH || 720) * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     return;
@@ -11527,6 +11860,11 @@ function syncParticles(dt) {
 let last = performance.now();
 const _p = new THREE.Vector3();
 window.View = {
+  missing(r) { // land within r chunks of you that isn't built yet
+    const x = Math.floor(P.x / TS / CS), z = Math.floor(P.y / TS / CS); let n = 0;
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!rchunks.has((x + i) + ',' + (z + j))) n++;
+    return n;
+  },
   lookBy(dx, dy) { yaw -= dx * 0.006 * CFG.sens; pitch += dy * 0.006 * CFG.sens * (CFG.invertY ? -1 : 1); }, // touch drag
   get yaw() { return yaw; },
   get fps() { return true; }, // spells always follow the crosshair
